@@ -7,7 +7,7 @@ import {
 import { CHARACTERS, ELEMENTS, type Element, type Stats } from '../data/characters';
 import { assetUrl } from '../render/assets';
 import { canvas, drawGear, drawSupply } from '../render/placeholders';
-import { css, esc, fmt, panel, portraits } from './common';
+import { css, esc, fmt, panel, portraits, tint } from './common';
 
 const SLOT_NAME: Record<Slot, string> = {
   arma: 'Arma', cabeza: 'Casco', torso: 'Peto', brazos: 'Guanteletes', piernas: 'Cintura', zapatos: 'Botas', anillo: 'Anillo', brazalete: 'Brazalete',
@@ -97,12 +97,12 @@ const setRows = (d: SaveData, sets: ReadySet[], sure: string | undefined, wear: 
 const findSet = (sets: ReadySet[], key: string) => sets.find((r) => `${r.family}-${r.rarity}` === key)!;
 
 /** Repinta sin perder el foco del teclado ni la posición de la lista. */
-function repaint(cls: string, color: number, html: string): HTMLElement {
+function repaint(cls: string, who: Element, html: string): HTMLElement {
   const old = document.querySelector<HTMLElement>(`.panel.${cls}`);
   const focus = (document.activeElement as HTMLElement | null)?.dataset?.act;
   const scroll = old?.querySelector('.list, .scroll:not(.complete)')?.scrollTop ?? 0;
   const el = panel(cls, html);
-  el.style.setProperty('--c', css(color));
+  tint(el, who);
   const list = el.querySelector('.list, .scroll:not(.complete)');
   if (list) list.scrollTop = scroll;
   if (focus) el.querySelector<HTMLElement>(`[data-act="${focus}"]`)?.focus();
@@ -149,7 +149,7 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
     const effect = SET_EFFECTS[who];
     const tiles = (l: typeof items) => l.map((i) => `<button class="tile" data-act="item:${i.id}" aria-pressed="${i.id === chosen}" aria-label="${itemName(i, who)}, ${RARITIES[i.rarity].name}${i.n > 1 ? `, tienes ${i.n}` : ''}" style="--r:${rarityColor(i)}">${itemTile(i, who)}${worn.includes(i) ? '<i class="worn" title="Puesta"></i>' : ''}${count(i.n)}</button>`).join('');
 
-    const el = repaint('gear', CHARACTERS[who].color, `${head('Equipo', d.coins)}
+    const el = repaint('gear', who, `${head('Equipo', d.coins)}
       ${note ? `<p class="run">${note}</p>` : ''}${heroNav(d, who, onHero ? ELEMENTS : [who])}
       <div class="cols">
         <section class="doll">
@@ -267,7 +267,7 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
 
   const draw = () => {
     const d = shell.get();
-    const el = repaint('shop', CHARACTERS[who].color, `${head('Tienda', d.coins)}
+    const el = repaint('shop', who, `${head('Tienda', d.coins)}
       ${heroNav(d, who, ELEMENTS)}
       <div class="tabs"><button class="plain" data-act="tab:buy" aria-pressed="${!selling}">Comprar</button><button class="plain" data-act="tab:sell" aria-pressed="${selling}">Vender</button></div>
       <div class="scroll">${selling ? wares(d) : goods(d)}</div>`);

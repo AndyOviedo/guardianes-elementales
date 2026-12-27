@@ -1,3 +1,4 @@
+import { want } from './assets';
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
 import { STAR, ZERO, type World } from '../core/world';
@@ -38,7 +39,11 @@ export class Vfx {
   constructor(private scene: Phaser.Scene) {}
 
   get count(): number { return this.live.length; }
-  has(key: string): boolean { return this.scene.textures.exists(`efectos/${key}`); }
+  has(key: string): boolean {
+    const there = this.scene.textures.exists(`efectos/${key}`);
+    if (!there) want(this.scene, `efectos/${key}`);
+    return there;
+  }
 
   add(key: string, x: number, y: number, p: Part): void {
     if (this.live.length < MAX && this.has(key)) this.live.push({ ...p, key: `efectos/${key}`, x, y, age: -(p.delay ?? 0), offset: Math.random() * 60 });
@@ -511,7 +516,7 @@ export class Aura {
     else for (let i = 0; i < 4; i++) { const a = rnd(0, TAU); this.v.add('chispa', x + Math.cos(a) * r, y + Math.sin(a) * r, { size: 18, life: 0.7, add: true, tint: i % 2 ? 0xff3f7a : 0xb060ff, vy: -110, vx: -Math.cos(a) * 60, fade: [0.1, 0.6] }); }
   }
 
-  /** En la prueba de habilidades se puede quitar en plena partida. */
+  /** Se puede quitar en plena partida. */
   hide(): void { this.size = 0; this.show(false); }
   private show(on: boolean): void { if (this.base.visible !== on) for (const s of [this.base, this.inner, ...this.bits]) s.setVisible(on); }
 

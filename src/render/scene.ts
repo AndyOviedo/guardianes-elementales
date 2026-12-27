@@ -5,7 +5,7 @@ import { RARITIES } from '../core/gear';
 import type { Biome } from '../data/biomes';
 import { CELL, DECOR_SCALE, type Prop } from '../core/terrain';
 import { FOOT } from '../core/world';
-import { buildAnimations, preloadAssets, spriteConfig, type Anim, type Pose, type View } from './assets';
+import { keysOf, loadPacks, spares, spriteConfig, unload, type Pack, type Anim, type Pose, type View } from './assets';
 import { FxLayer } from './fx';
 import { MONSTERS, SMALL, canvas, drawCharacter, drawGround } from './placeholders';
 
@@ -14,6 +14,8 @@ const POTION = ['objetos/vida', 'objetos/vida_mediana', 'objetos/vida_grande'];
 /** Lo mínimo que se ve de lado a lado. */
 const VIEW_WIDTH = 640;
 const VIEW_HEIGHT = 800;
+/** En un celular tumbado se ve menos alto, para que los personajes no queden diminutos. */
+const LOW_SCREEN = 500, LOW_VIEW_HEIGHT = 510;
 const HERO_HEIGHT = 88;
 /** Segundos en calma antes de recargar, y entre una recarga y la siguiente. */
 const RELOAD_AFTER = 1.5, RELOAD_EVERY = 5;
@@ -61,7 +63,9 @@ export class GameScene extends Phaser.Scene {
   onReady: () => void = () => {};
   onLoading: (part: number) => void = () => {};
 
-  private ground!: Phaser.GameObjects.TileSprite;
+  private ground?: Phaser.GameObjects.TileSprite;
+  /** Bioma que se está cargando. */
+  private coming?: Biome;
   private biome?: Biome;
   private decorAlpha = 1;
   private decor: Prop[] = [];
@@ -96,16 +100,33 @@ export class GameScene extends Phaser.Scene {
 
   constructor() { super('juego'); }
 
-  preload(): void {
-    this.load.on('progress', (part: number) => this.onLoading(part));
-    preloadAssets(this);
+  create(): void {
+    this.scale.on('resize', this.fit, this);
+    loadPacks(this, ['base'], (part) => this.onLoading(part)).then(() => {
+      this.addPlaceholders();
+      this.onReady();
+      // Mientras se elige personaje se van trayendo los monstruos.
+      return loadPacks(this, ['enemigos']);
+    });
   }
 
-  create(): void {
-    buildAnimations(this);
+  /** Trae lo que necesita una partida y suelta lo de la anterior. */
+  async prepare(world: World): Promise<void> {
+    const packs: Pack[] = ['base', 'enemigos', `heroe/${world.element}`, `bioma/${world.biome.id}`];
+    const old = spares(packs);
+    if (old.length) {
+      this.clear();
+      unload(this, old);
+    }
+    await loadPacks(this, packs, (part) => this.onLoading(part));
     this.addPlaceholders();
-    this.scale.on('resize', this.fit, this);
-    this.onReady();
+  }
+
+  private clear(): void {
+    this.world = undefined;
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    this.ground = undefined;
   }
 
   private addPlaceholders(): void {
@@ -119,11 +140,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   start(world: World): void {
-    this.children.removeAll(true);
-    this.tweens.killAll();
+    this.clear();
     this.world = world;
     this.paused = false;
-    this.biome = undefined;
+    this.biome = this.coming = undefined;
     this.shadows = this.add.graphics().setDepth(GROUND_DEPTH + 5);
     this.fxLayer = new FxLayer(this, this.add.graphics().setDepth(GROUND_DEPTH + 1), CHARACTERS[world.element].color);
     this.acting = false;
@@ -143,7 +163,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Entra en un bioma: su suelo aparece poco a poco sobre el anterior. */
   private enter(biome: Biome): void {
-    const old = this.biome && this.ground, own = `escenarios/${biome.id}/suelo`;
+    const was = this.biome, old = was && this.ground, own = `escenarios/${biome.id}/suelo`;
     this.biome = biome;
     this.decor = [];
     this.decorAt = '';
@@ -152,14 +172,25 @@ export class GameScene extends Phaser.Scene {
     this.fit();
     if (!old) return;
     old.setDepth(GROUND_DEPTH);
-    this.tweens.add({ targets: this.ground.setAlpha(0), alpha: 1, duration: 1400, onComplete: () => old.destroy() });
+    this.tweens.add({ targets: this.ground.setAlpha(0), alpha: 1, duration: 1400, onComplete: () => {
+      old.destroy();
+      if (was && was !== this.biome) unload(this, keysOf(`bioma/${was.id}`));
+    } });
+  }
+
+  /** Trae el bioma nuevo; mientras llega se sigue viendo el anterior. */
+  private approach(w: World): void {
+    const biome = w.biome;
+    if (this.coming === biome) return;
+    this.coming = biome;
+    loadPacks(this, [`bioma/${biome.id}`]).then(() => { if (this.world === w && w.biome === biome) this.enter(biome); });
   }
 
   /** Adornos cercanos. Los sólidos tapan a quien pasa por detrás; el resto queda pegado al suelo. */
   private scatter(w: World): void {
     const sheet = `escenarios/${w.biome.id}/adornos`;
     const cx = Math.round(w.x / CELL), cy = Math.round(w.y / CELL), at = `${cx},${cy},${w.view.w}`;
-    if (at !== this.decorAt && this.textures.exists(sheet)) {
+    if (at !== this.decorAt && w.biome === this.biome && this.textures.exists(sheet)) {
       this.decorAt = at;
       const nx = Math.ceil((w.view.w + 130) / CELL) + 1, ny = Math.ceil((w.view.h + 130) / CELL) + 1;
       this.decor = [];
@@ -200,7 +231,7 @@ export class GameScene extends Phaser.Scene {
     s.play(pick(pose), true);
     const still = e.frozen > 0;
     s.anims.timeScale = still ? 0 : 1;
-    const k = ((e.r * 2.7) / cfg.alto!) * (cfg.escala ?? 1);
+    const k = ((e.r * 2.7) / s.frame.height) * (cfg.escala ?? 1);
     const t = still ? m.seed : w.time * (4 + e.speed * 0.05) + m.seed, floats = FLOATERS.has(e.type.id), walks = pose === 'caminar';
     const hop = floats ? (0.5 + 0.5 * Math.sin(t * 0.6)) * e.r * 0.4 : walks ? Math.abs(Math.sin(t)) * e.r * 0.16 : 0;
     const squash = walks ? Math.cos(t * 2) * 0.03 : 0;
@@ -212,7 +243,7 @@ export class GameScene extends Phaser.Scene {
   private fit(): void {
     if (!this.ground) return;
     // En vertical se aleja la cámara: si no, apenas se vería a los lados.
-    const zoom = Math.min(this.scale.height / VIEW_HEIGHT, this.scale.width / VIEW_WIDTH), tall = this.scale.height / zoom;
+    const zoom = Math.min(this.scale.height / (innerHeight < LOW_SCREEN ? LOW_VIEW_HEIGHT : VIEW_HEIGHT), this.scale.width / VIEW_WIDTH), tall = this.scale.height / zoom;
     this.cameras.main.setZoom(zoom);
     if (this.world) this.world.view = { w: this.scale.width / zoom / 2, h: tall / 2 };
     this.ground.setSize(this.scale.width / zoom + 1100, tall + 1100);
@@ -245,12 +276,12 @@ export class GameScene extends Phaser.Scene {
 
   private draw(w: World, dt: number): void {
     this.cameras.main.centerOn(w.x, w.y);
-    if (w.biome !== this.biome) this.enter(w.biome);
+    if (w.biome !== this.biome) this.approach(w);
     this.decorAlpha = Math.min(1, this.decorAlpha + dt / 1.4);
     this.shadows.clear().fillStyle(0x080612, 0.3).fillEllipse(w.x, w.y + FEET - 20, 40, 13, 16);
     this.scatter(w);
-    const tw = this.ground.frame.width, th = this.ground.frame.height;
-    this.ground.setPosition(Math.round(w.x / tw) * tw, Math.round(w.y / th) * th);
+    const ground = this.ground!, tw = ground.frame.width, th = ground.frame.height;
+    ground.setPosition(Math.round(w.x / tw) * tw, Math.round(w.y / th) * th);
 
     const folder = `personajes/${w.element}`;
     this.aiming -= dt;
@@ -477,8 +508,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Lo que hay que subir el dibujo para que pise en el mismo sitio que los demás. */
   private lift(folder: string): number {
-    const { pie } = spriteConfig(folder), h = this.hero;
-    return pie && h.texture.key.startsWith(folder) ? (pie - h.frame.height / 2) * h.scaleY - FEET : 0;
+    const { pie, alto } = spriteConfig(folder), h = this.hero;
+    return pie && h.texture.key.startsWith(folder) ? (pie / alto! - 0.5) * h.frame.height * h.scaleY - FEET : 0;
   }
 
   /** Dibuja el disparo actual, quieto o en marcha, y se queda en su último cuadro. */

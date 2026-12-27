@@ -1,11 +1,11 @@
-import { ELEMENTS, type Element } from '../data/characters';
+import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { assetUrl, pixelArt, spriteConfig } from '../render/assets';
 import { canvas, drawCharacter } from '../render/placeholders';
 
 export const root = document.getElementById('ui')!;
 // Aspecto de los menús según los recursos que haya. Guía en assets/LEEME.md.
 root.classList.toggle('pixel', pixelArt);
-for (const name of ['marco', 'fondo']) {
+for (const name of ['fondo']) {
   const url = assetUrl(`interfaz/${name}`);
   if (!url) continue;
   root.classList.add(`con-${name}`);
@@ -13,6 +13,24 @@ for (const name of ['marco', 'fondo']) {
 }
 
 export const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+/** Color y botones del personaje. Las pantallas que no son de nadie siguen con los del último. */
+export function tint(el: HTMLElement, who: Element): void {
+  for (const t of [root, el]) {
+    t.style.setProperty('--c', css(CHARACTERS[who].color));
+    t.style.setProperty('--boton', `url("${assetUrl(`interfaz/botones/${who}`) ?? ''}")`);
+    t.style.setProperty('--boton-lleno', `url("${assetUrl(`interfaz/botones/${who}_lleno`) ?? ''}")`);
+  }
+}
+/** Encoge una fila de botones para que quepa entera, sea cual sea la letra del dispositivo. */
+export function fitRow(row: HTMLElement): void {
+  const fit = () => {
+    row.style.zoom = '1';
+    if (getComputedStyle(row).flexWrap === 'nowrap' && row.scrollWidth > row.clientWidth) row.style.zoom = String(Math.floor(row.clientWidth / row.scrollWidth * 990) / 1000);
+  };
+  const watch = new ResizeObserver(fit);
+  for (const el of [row.parentElement!, ...row.children]) watch.observe(el);
+  fit();
+}
 export const fmt = (n: number) => Math.floor(n).toLocaleString('es');
 
 export const portraits = Object.fromEntries(ELEMENTS.map((e) => [e,
@@ -42,3 +60,6 @@ export function panel(cls: string, html: string): HTMLElement {
 }
 export const closePanel = () => root.querySelector('.panel')?.remove();
 export const click = (el: ParentNode, sel: string, fn: () => void) => el.querySelector<HTMLElement>(sel)!.addEventListener('click', fn);
+tint(root, 'fuego');
+// Los botones se piden ya, para que no parpadeen al cambiar de personaje.
+for (const e of ELEMENTS) for (const n of [e, `${e}_lleno`]) { const u = assetUrl(`interfaz/botones/${n}`); if (u) new Image().src = u; }

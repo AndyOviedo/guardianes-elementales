@@ -52,48 +52,129 @@ export const isAnim = (key: string): boolean =>
 /** Efectos con varios cuadros: tiras de cuadros cuadrados, salvo lo que diga su sprite.json. */
 const isFx = (key: string) => /^efectos\/(tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|onda|vidrio|meteorito|roca|coloso|esfera)(_\w+)?$/.test(key);
 
-export function preloadAssets(scene: Phaser.Scene): void {
-  for (const [key, url] of images) {
-    if (!key.startsWith('interfaz/') && !key.startsWith('equipo/') && !/\/(retrato|seleccion|especial)$/.test(key)) {
-      scene.load.image(isAnim(key) ? `hoja:${key}` : key, url);
-    }
+// --- Carga por partes ----------------------------------------------------------
+
+/** `base` y `enemigos` se quedan siempre; de personajes y biomas solo está en memoria lo de la partida. */
+export type Pack = 'base' | 'enemigos' | `heroe/${string}` | `bioma/${string}`;
+
+/** Efectos de otro elemento que también usa cada personaje. */
+const BORROWED: Record<string, string[]> = { rayo: ['brasas_fuego', 'estallido_fuego', 'zona_fuego'] };
+
+/** Lo que falta aquí (menús, equipo, ilustraciones) lo carga la página cuando lo muestra. */
+export function packOf(key: string): Pack | undefined {
+  if (/^(interfaz|equipo)\//.test(key) || /\/(retrato|seleccion|especial)$/.test(key)) return undefined;
+  const [group, name] = key.split('/');
+  if (group === 'personajes') return `heroe/${name}`;
+  if (group === 'monstruos' || group === 'jefes') return 'enemigos';
+  if (group === 'escenarios' && key.includes('/', group.length + 1)) return `bioma/${name}`;
+  const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo)(_|$)/.exec(name)?.[1];
+  return element ? `heroe/${element}` : 'base';
+}
+export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) => packOf(k) === pack
+  || (pack.startsWith('heroe/') && !!BORROWED[pack.slice(6)]?.some((b) => k === `efectos/${b}`)));
+
+/** En un móvil casi todo se dibuja a menos de la mitad. Personajes y jefes se ven más grandes y necesitan más detalle. */
+const PHONE = Math.min(screen.width, screen.height) < 600;
+const shrinkOf = (key: string) => (!PHONE ? 1 : /^(personajes|jefes)\//.test(key) ? 0.75 : 0.5);
+
+/** Lo que hay en memoria, con las animaciones de cada imagen. */
+const installed = new Map<string, { texture: string; anims: string[] }>();
+const loading = new Map<string, Promise<void>>();
+
+async function fetchImage(url: string): Promise<HTMLImageElement> {
+  for (let tries = 0; ; tries++) {
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); return img; } catch (e) { if (tries) throw e; }
   }
 }
 
-/** Corta las tiras en cuadros. Por defecto los cuadros son cuadrados, del alto de la imagen. */
-export function buildAnimations(scene: Phaser.Scene): void {
-  for (const [path, cfg] of Object.entries(configs)) {
-    const folder = path.slice('/assets/'.length, -'/sprite.json'.length), sheet = `${folder}/hoja`;
-    if (!cfg.animaciones || !scene.textures.exists(sheet)) continue;
-    const source = scene.textures.get(sheet).getSourceImage() as HTMLImageElement;
-    const texture = `${folder}/cuadros`;
-    scene.textures.remove(sheet);
-    scene.textures.addSpriteSheet(texture, source, { frameWidth: cfg.ancho as number, frameHeight: cfg.alto! });
-    for (const [anim, frames] of Object.entries(cfg.animaciones)) {
-      const key = `${folder}/${anim}`;
-      scene.anims.create({ key, frames: frames.map((frame) => ({ key: texture, frame })), frameRate: perPose(cfg.fps, anim) ?? FPS[poseOf(anim)], repeat: LOOPS.test(key) ? -1 : 0 });
+/** Reduce cuadro a cuadro, para que los vecinos no se mezclen por el borde. */
+function shrink(img: HTMLImageElement, fw: number, fh: number, by: number): { source: HTMLImageElement; fw: number; fh: number } {
+  if (by === 1) return { source: img, fw, fh };
+  const cols = Math.floor(img.width / fw), rows = Math.floor(img.height / fh);
+  const w = Math.round(fw * by), h = Math.round(fh * by), el = document.createElement('canvas');
+  el.width = cols * w;
+  el.height = rows * h;
+  const c = el.getContext('2d')!;
+  c.imageSmoothingQuality = 'high';
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) c.drawImage(img, x * fw, y * fh, fw, fh, x * w, y * h, w, h);
+  // Phaser acepta también un lienzo como hoja de cuadros, aunque sus tipos no lo digan.
+  return { source: el as unknown as HTMLImageElement, fw: w, fh: h };
+}
+
+/** Pasa una imagen a Phaser. Las tiras se cortan en cuadros: por defecto cuadrados, del alto de la imagen. */
+function install(scene: Phaser.Scene, key: string, img: HTMLImageElement): void {
+  const { textures, anims } = scene, slash = key.lastIndexOf('/'), folder = key.slice(0, slash), anim = key.slice(slash + 1), cfg = spriteConfig(folder);
+  const made: string[] = [];
+  const animate = (name: string, frames: Phaser.Types.Animations.AnimationFrame[], fallback?: number) => {
+    anims.create({ key: name, frames, frameRate: perPose(cfg.fps, name.slice(slash + 1)) ?? FPS[poseOf(name.slice(slash + 1))] ?? fallback, repeat: LOOPS.test(name) ? -1 : 0 });
+    made.push(name);
+  };
+  let texture = key;
+  if (cfg.animaciones && anim === 'hoja') {
+    texture = `${folder}/cuadros`;
+    const s = shrink(img, cfg.ancho as number, cfg.alto!, shrinkOf(key));
+    textures.addSpriteSheet(texture, s.source, { frameWidth: s.fw, frameHeight: s.fh });
+    for (const [name, frames] of Object.entries(cfg.animaciones)) animate(`${folder}/${name}`, frames.map((frame) => ({ key: texture, frame })));
+  } else {
+    // Puede haber una figura provisional con el mismo nombre.
+    if (textures.exists(key)) textures.remove(key);
+    if (isAnim(key)) {
+      const fh = Math.min(cfg.alto ?? img.height, img.height), s = shrink(img, Math.min(perPose(cfg.ancho, anim) ?? fh, img.width), fh, shrinkOf(key));
+      textures.addSpriteSheet(key, s.source, { frameWidth: s.fw, frameHeight: s.fh });
+      animate(key, anims.generateFrameNumbers(key), 24);
+    } else {
+      textures.addImage(key, img);
+      decor[`/assets/${key}.json`]?.forEach(([x, y, w, h], i) => textures.get(key).add(i, 0, x, y, w, h));
     }
+    sharpen(textures.get(key), key);
   }
-  for (const [path, boxes] of Object.entries(decor)) {
-    const key = path.slice('/assets/'.length, -'.json'.length);
-    if (scene.textures.exists(key)) boxes.forEach(([x, y, w, h], i) => scene.textures.get(key).add(i, 0, x, y, w, h));
+  installed.set(key, { texture, anims: made });
+}
+
+function load(scene: Phaser.Scene, key: string): Promise<void> {
+  let p = loading.get(key);
+  if (!p) {
+    p = fetchImage(images.get(key)!).then((img) => install(scene, key, img))
+      .catch((e) => console.warn('Imagen no disponible:', key, e)).finally(() => loading.delete(key));
+    loading.set(key, p);
   }
-  for (const key of images.keys()) {
-    if (scene.textures.exists(key)) sharpen(scene.textures.get(key), key);
-    const sheet = `hoja:${key}`;
-    if (!isAnim(key) || !scene.textures.exists(sheet)) continue;
-    const slash = key.lastIndexOf('/');
-    const cfg = spriteConfig(key.slice(0, slash));
-    const anim = key.slice(slash + 1);
-    const source = scene.textures.get(sheet).getSourceImage() as HTMLImageElement;
-    const frameHeight = Math.min(cfg.alto ?? source.height, source.height);
-    const frameWidth = Math.min(perPose(cfg.ancho, anim) ?? frameHeight, source.width);
-    sharpen(scene.textures.addSpriteSheet(key, source, { frameWidth, frameHeight })!, key);
-    scene.anims.create({
-      key, frames: scene.anims.generateFrameNumbers(key), frameRate: perPose(cfg.fps, anim) ?? FPS[poseOf(anim)] ?? 24,
-      repeat: LOOPS.test(key) ? -1 : 0,
-    });
+  return p;
+}
+
+const missing = (packs: Pack[]) => [...new Set(packs.flatMap(keysOf))].filter((k) => !installed.has(k));
+
+/** Carga lo que falte, unas pocas a la vez para no llenar la memoria de golpe. */
+export async function loadPacks(scene: Phaser.Scene, packs: Pack[], onPart: (part: number) => void = () => {}): Promise<void> {
+  const todo = missing(packs), total = todo.length;
+  let done = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let key = todo.shift(); key; key = todo.shift()) { await load(scene, key); onPart(++done / total); }
+  }));
+}
+
+/** Lo que sobra si solo hacen falta estas partes. */
+export function spares(packs: Pack[]): string[] {
+  const keep = new Set(packs.flatMap(keysOf));
+  return [...installed.keys()].filter((k) => !keep.has(k));
+}
+
+export function unload(scene: Phaser.Scene, keys: string[]): void {
+  for (const key of keys) {
+    const it = installed.get(key);
+    if (!it) continue;
+    it.anims.forEach((a) => scene.anims.remove(a));
+    scene.textures.remove(it.texture);
+    installed.delete(key);
   }
+}
+
+/** Efecto que nadie había previsto: se trae para la próxima vez. */
+export function want(scene: Phaser.Scene, key: string): void {
+  if (!images.has(key) || installed.has(key) || loading.has(key)) return;
+  if (import.meta.env.DEV) console.warn('Efecto fuera de su grupo:', key);
+  void load(scene, key);
 }
 
 function sharpen(texture: Phaser.Textures.Texture, key: string): void {

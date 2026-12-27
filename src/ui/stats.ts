@@ -4,7 +4,7 @@ import { heroName, wornBy, type SaveData } from '../core/save';
 import type { World } from '../core/world';
 import { CHARACTERS, type Element } from '../data/characters';
 import { EVOLUTION_NAMES, EVOLVE_LEVEL, SKILLS } from '../data/skills';
-import { click, css, esc, fmt, panel, posterTag } from './common';
+import { click, esc, fmt, panel, posterTag, tint } from './common';
 import { setInfo, statRows, wornList } from './gear';
 
 const level = (n: number) => (n > EVOLVE_LEVEL ? `Evolución ${n - EVOLVE_LEVEL} de 3` : `Nivel ${n} de ${EVOLVE_LEVEL}`);
@@ -32,6 +32,6 @@ export function showStats(save: SaveData, who: Element, onClose: () => void, wor
         <li><strong>${c.special.name}</strong><small>Especial, tecla F</small><p>${c.special.text}</p></li>
         <li class="${set.on ? 'evolved' : 'off'} setrow"><strong>${SET_EFFECTS[who].name}</strong><small>${set.title}</small>${set.bonus}<p>${set.effect}</p></li></ul>
       <button class="go">${world ? 'Seguir jugando' : 'Volver'}</button></div>`);
-  el.style.setProperty('--c', css(c.color));
+  tint(el, who);
   click(el, '.go', onClose);
 }

@@ -7,11 +7,12 @@ import { RARITIES, type SetProgress } from './core/gear';
 import { RESTOCK_AFTER, bank, heroName, loadSave, ownedBy, STACK_MAX, readySets, restock, spendSupply, stackOf, waiting, writeSave, wornBy, type SaveData, type Store, type Supply } from './core/save';
 import { World } from './core/world';
 import { CHARACTERS, type Element } from './data/characters';
+import { density } from './render/density';
 import { GameScene } from './render/scene';
 import { STATUS_TEXT, askWhich, showAccount, showSetup, showSignIn } from './ui/account';
 import { showCutIn } from './ui/cutin';
+import { askToTurn } from './ui/fullscreen';
 import { itemName, rarityColor, setName, showGear, showShop } from './ui/gear';
-import { showLab } from './ui/lab';
 import { showStats } from './ui/stats';
 import { isTouch, joystick } from './ui/touch';
 import * as ui from './ui/ui';
@@ -53,7 +54,6 @@ addEventListener('keydown', (e) => {
   if (!e.ctrlKey && !e.metaKey) {
     if (e.code === 'KeyC') toggleStats();
     if (e.code === 'KeyB') toggleGear();
-    if (e.code === 'KeyH') toggleLab();
     if (e.code === 'KeyF') useSpecial();
     if (e.code === 'Space') dash();
   }
@@ -72,36 +72,42 @@ addEventListener('blur', () => {
   if (world?.state === 'playing' && !scene.paused) togglePause();
 });
 addEventListener('pagehide', () => bankRun());
+const upright = askToTurn((blocked) => {
+  stick.release();
+  if (blocked && world?.state === 'playing' && !scene.paused) togglePause();
+});
 
 // --- Partida ----------------------------------------------------------------
 
 /** Guarda solo lo ganado desde la última vez. */
 function bankRun(): void {
   if (!world) return;
-  // En una prueba el tiempo no cuenta como récord.
-  save = bank(save, world.element, world.totalXp - banked.xp, world.coins - banked.coins, trial ? 0 : world.time, world.loot.slice(banked.loot));
+  save = bank(save, world.element, world.totalXp - banked.xp, world.coins - banked.coins, world.time, world.loot.slice(banked.loot));
   banked = { xp: world.totalXp, coins: world.coins, loot: world.loot.length };
   sinceBank = 0;
   writeSave(store, save);
   sync?.touch(30_000);
 }
 
-function play(element: Element): void {
+let starting: World | undefined;
+async function play(element: Element): Promise<void> {
+  if (starting) return;
   last = element;
   banked = { xp: 0, coins: 0, loot: 0 };
   shown = undefined;
   before = save.characters[element];
-  trial = testing;
-  recordBefore = trial ? Infinity : Math.max(60, save.bestTime);
-  world = new World(element, before.level, Math.random, wornBy(save, element), ownedBy(save, element));
-  // La prueba empieza con los niveles de la vez anterior.
-  if (trial) for (const [id, n] of tuned[element] ?? []) world.tune(id, n);
+  recordBefore = Math.max(60, save.bestTime);
+  const next = starting = new World(element, before.level, Math.random, wornBy(save, element), ownedBy(save, element));
+  await scene.prepare(next);
+  starting = undefined;
+  world = next;
   scene.start(world);
-  ui.showHud(world, { supply: useSupply, special: useSpecial, dash, stats: toggleStats, gear: toggleGear, skills: toggleLab, pause: togglePause }, trial);
+  ui.showHud(world, { supply: useSupply, special: useSpecial, dash, stats: toggleStats, gear: toggleGear, pause: togglePause });
   ui.updateSupplies(save);
   charged = false;
   setMood('partida', element);
-  if (trial) toggleLab();
+  // Si se cambió de ventana mientras cargaba, el combate espera.
+  if (away || upright()) togglePause();
 }
 
 function dash(): void {
@@ -117,7 +123,7 @@ function useSpecial(): void {
     if (world !== mine) return;
     mine.releaseSpecial();
     // Si se cambió de ventana durante la viñeta, el combate espera.
-    if (away) togglePause();
+    if (away || upright()) togglePause();
   });
 }
 
@@ -164,21 +170,6 @@ function useSupply(s: Supply): void {
   ui.updateSupplies(save);
 }
 
-/** Prueba de habilidades: cada combate empieza eligiendo el nivel de cada ataque. */
-const TRIAL = 'guardianes-elementales:prueba-habilidades';
-let testing = (() => { try { return (localStorage.getItem(TRIAL) ?? (import.meta.env.DEV ? 'si' : 'no')) !== 'no'; } catch { return false; } })();
-let trial = false;
-const tuned: Partial<Record<Element, [string, number][]>> = {};
-function toggleLab(): void {
-  if (!trial || !world || world.state !== 'playing') return;
-  if (scene.paused) return togglePause();
-  const mine = world;
-  scene.paused = true;
-  showLab(mine, () => {
-    tuned[mine.element] = [[mine.element, mine.mastery + 1], ...mine.skills];
-    togglePause();
-  });
-}
 let before = save.characters.fuego;
 let recordBefore = 0;
 let charged = false;
@@ -240,10 +231,10 @@ function menu(): void {
   if (sync && (sync.status === 'pendiente' || sync.dirty)) sync.touch(0);
   if (!save.player) return namePlayer();
   ui.showMenu(save, last, {
+    pick: (e) => { last = e; },
     play: pick,
     player: namePlayer,
     sound: () => ui.showSound(menu),
-    trial: { on: testing, toggle: () => { testing = !testing; try { localStorage.setItem(TRIAL, testing ? 'si' : 'no'); } catch { /* dura hasta cerrar */ } menu(); } },
     account: canSignIn ? { label: accountLabel(), open: account } : undefined,
     rename: (e) => nameHero(e, 'Guardar', menu),
     stats: (e) => { last = e; showStats(save, e, menu); },
@@ -376,16 +367,27 @@ scene.onReady = () => {
 };
 ui.showLoading(0);
 
+/** El lienzo tiene los píxeles reales de la pantalla y se encoge al tamaño de la página. */
+function measure(): { width: number; height: number; zoom: number } {
+  const d = density(innerWidth, innerHeight, devicePixelRatio);
+  return { width: Math.round(innerWidth * d), height: Math.round(innerHeight * d), zoom: 1 / d };
+}
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#171a28',
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  scale: { mode: Phaser.Scale.NONE, ...measure() },
   audio: { noAudio: true },
   // El teclado y los dedos los lleva este archivo.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   banner: false,
   scene,
+});
+
+addEventListener('resize', () => {
+  const { width, height, zoom } = measure();
+  game.scale.setZoom(zoom);
+  game.scale.resize(width, height);
 });
 
 if (import.meta.env.DEV) Object.assign(window, { juego: { game, scene, play, get world() { return world; } } });

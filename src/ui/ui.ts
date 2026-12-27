@@ -6,7 +6,8 @@ import { NAME_MAX, SUPPLIES, cleanName, heroName, type SaveData, type Supply } f
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { assetUrl } from '../render/assets';
 import { nowPlaying, say, setVolume, sfx, volumes, type Volumes } from '../audio/audio';
-import { click, closePanel, css, fmt, esc, panel, posterTag, root } from './common';
+import { click, closePanel, css, fmt, esc, fitRow, panel, posterTag, root, tint } from './common';
+import { fullButton } from './fullscreen';
 import { isTouch, tap } from './touch';
 import { SUPPLY_INFO, emptyTile, itemName, itemTile, rarityColor, setInfo, slotName, supplyIcon } from './gear';
 
@@ -24,11 +25,11 @@ export function showLoading(part: number): void {
 
 const bar = (label: string, v: number) => `<li><span>${label}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
 
-export function showMenu(save: SaveData, selected: Element, go: { play: (e: Element) => void; gear: (e: Element) => void; shop: (e: Element) => void; stats: (e: Element) => void; rename: (e: Element) => void; player: () => void; sound: () => void; trial: { on: boolean; toggle: () => void }; account?: { label: string; open: () => void } }): void {
+export function showMenu(save: SaveData, selected: Element, go: { pick: (e: Element) => void; play: (e: Element) => void; gear: (e: Element) => void; shop: (e: Element) => void; stats: (e: Element) => void; rename: (e: Element) => void; player: () => void; sound: () => void; account?: { label: string; open: () => void } }): void {
   hideHud();
   const el = panel('menu', `
     <header><h1>Guardianes Elementales</h1>
-      <p><button class="who" title="Cambiar tu nombre">${esc(save.player)}</button>${go.account ? `<button class="who cloud" data-go="account">${go.account.label}</button>` : ''}<b class="coin">${fmt(save.coins)}</b><button class="who" data-go="trial" aria-pressed="${go.trial.on}" title="Empieza cada combate eligiendo el nivel y la evolución de cada habilidad">Prueba de habilidades: ${go.trial.on ? 'sí' : 'no'}</button>${save.bestTime ? `<span>Mejor tiempo ${clock(save.bestTime)}</span>` : ''}</p></header>
+      <p><button class="who" title="Cambiar tu nombre">${esc(save.player)}</button>${go.account ? `<button class="who cloud" data-go="account">${go.account.label}</button>` : ''}<b class="coin">${fmt(save.coins)}</b>${save.bestTime ? `<span>Mejor tiempo ${clock(save.bestTime)}</span>` : ''}</p></header>
     <div class="roster">${ELEMENTS.map((id) => {
       const c = CHARACTERS[id], p = save.characters[id];
       return `<button class="hero" data-id="${id}" style="--c:${css(c.color)}">
@@ -38,10 +39,10 @@ export function showMenu(save: SaveData, selected: Element, go: { play: (e: Elem
             <ul>${bar('Daño', c.stats.attack / 30)}${bar('Ritmo', 0.28 / c.weapon.interval)}${bar('Velocidad', (c.stats.moveSpeed - 120) / 110)}${bar('Vida', c.stats.maxHp / 140)}</ul>
           </span></span></button>`;
     }).join('')}</div>
-    <footer><p class="touch">Arrastra el dedo para moverte. Los ataques salen solos.</p><p class="keys">Muévete con WASD o las flechas. Espacio: dash. F: especial. Esc: pausa.</p><div><button class="side" data-go="sound">Sonido</button><button class="side" data-go="rename">Renombrar</button><button class="side" data-go="stats">Estadísticas</button><button class="side" data-go="gear">Equipo</button><button class="side" data-go="shop">Tienda</button><button class="go">Jugar</button></div></footer>`);
+    <footer><p class="touch">Arrastra el dedo para moverte. Los ataques salen solos.</p><p class="keys">Muévete con WASD o las flechas. Espacio: dash. F: especial. Esc: pausa.</p><div>${fullButton('side')}<button class="side" data-go="sound">Sonido</button><button class="side" data-go="rename">Renombrar</button><button class="side" data-go="stats">Estadísticas</button><button class="side" data-go="gear">Equipo</button><button class="side" data-go="shop">Tienda</button><button class="go">Jugar</button></div></footer>`);
   const pick = (id: Element) => {
-    selected = id;
-    el.style.setProperty('--c', css(CHARACTERS[id].color));
+    selected = id; go.pick(id);
+    tint(el, id);
     el.querySelectorAll<HTMLElement>('.hero').forEach((h) => h.setAttribute('aria-pressed', String(h.dataset.id === id)));
   };
   el.querySelectorAll<HTMLElement>('.hero').forEach((h) => {
@@ -52,12 +53,12 @@ export function showMenu(save: SaveData, selected: Element, go: { play: (e: Elem
   click(el, '.who', go.player);
   if (go.account) click(el, '[data-go=account]', go.account.open);
   click(el, '[data-go=sound]', go.sound);
-  click(el, '[data-go=trial]', go.trial.toggle);
   click(el, '[data-go=rename]', () => go.rename(selected));
   click(el, '[data-go=stats]', () => go.stats(selected));
   click(el, '[data-go=gear]', () => go.gear(selected));
   click(el, '[data-go=shop]', () => go.shop(selected));
   pick(selected);
+  el.querySelectorAll<HTMLElement>('header, footer > div').forEach(fitRow);
 }
 
 export function updateAccount(label: string): void {
@@ -79,7 +80,7 @@ export function showNameForm(f: NameForm): void {
     <form autocomplete="off"><h2>${f.title}</h2><p>${f.text}</p>
       <label>${f.label}<input name="name" maxlength="${NAME_MAX}" spellcheck="false" value="${esc(f.value)}" placeholder="${esc(f.placeholder)}"></label>
       <div><button class="go">${f.submit}</button>${f.skip ? `<button type="button" class="plain">${f.skip[0]}</button>` : ''}</div></form>`);
-  if (f.who) el.style.setProperty('--c', css(CHARACTERS[f.who].color));
+  if (f.who) tint(el, f.who);
   const input = el.querySelector('input')!;
   el.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); f.onDone(cleanName(input.value)); });
   if (f.skip) {
@@ -95,14 +96,14 @@ export function showNameForm(f: NameForm): void {
 let hud: HTMLElement | undefined;
 let parts: Record<string, HTMLElement> = {};
 
-export interface HudActions { supply: (s: Supply) => void; special: () => void; dash: () => void; stats: () => void; gear: () => void; skills: () => void; pause: () => void }
+export interface HudActions { supply: (s: Supply) => void; special: () => void; dash: () => void; stats: () => void; gear: () => void; pause: () => void }
 
-export function showHud(w: World, on: HudActions, lab = false): void {
+export function showHud(w: World, on: HudActions): void {
   hideHud();
   closePanel();
   hud = document.createElement('div');
   hud.className = 'hud';
-  hud.style.setProperty('--c', css(CHARACTERS[w.element].color));
+  tint(hud, w.element);
   shownGear = undefined;
   const pic = (name: string) => assetUrl(`interfaz/${name}`) ?? '';
   hud.innerHTML = `<div class="vitals">
@@ -112,7 +113,7 @@ export function showHud(w: World, on: HudActions, lab = false): void {
     <div class="right"><span data-p="kills"></span><span class="coin" data-p="coins"></span></div>
     <div class="boss" data-p="boss" hidden><span data-p="bossName"></span><div><i data-p="bossHp"></i></div></div>
     <div class="feed" data-p="feed" role="log"></div>
-    <div class="tools"><button tabindex="-1" class="pause" data-do="pause"><i></i><span>Pausa</span></button>${lab ? `<button tabindex="-1" data-do="skills"><img class="fine" src="${assetUrl(`interfaz/cartas/${w.element}`) ?? ''}" alt=""><kbd>H</kbd><span>Habilidades</span></button>` : ''}<button tabindex="-1" data-do="stats"><img class="fine" src="${pic('estadisticas')}" alt=""><kbd>C</kbd><span>Estadísticas</span></button><button tabindex="-1" data-do="gear"><img class="fine" src="${pic('morral')}" alt=""><kbd>B</kbd><span>Equipo</span></button></div>
+    <div class="tools"><button tabindex="-1" class="pause" data-do="pause"><i></i><span>Pausa</span></button><button tabindex="-1" data-do="stats"><img class="fine" src="${pic('estadisticas')}" alt=""><kbd>C</kbd><span>Estadísticas</span></button><button tabindex="-1" data-do="gear"><img class="fine" src="${pic('morral')}" alt=""><kbd>B</kbd><span>Equipo</span></button></div>
     <button class="special" tabindex="-1" data-do="special" data-p="special"><img class="fine" src="${pic(`especial_${w.element}_vacia`)}" alt=""><img class="fine full" data-p="charge" src="${pic(`especial_${w.element}_llena`)}" alt=""><canvas></canvas><span data-p="chargeText"></span></button>
     <div class="dock"><button tabindex="-1" class="dash" data-do="dash" title="Dash"><img class="fine" src="${pic('dash')}" alt="Dash"><i data-p="dash"></i><kbd>Espacio</kbd></button>
       <div class="kit" data-p="kit"><p data-p="setText"></p><div data-p="pieces"></div></div></div>
@@ -224,7 +225,7 @@ export function showCards(w: World, onPick: (id: string) => void): void {
     <button class="card framed ${c.kind}" data-id="${c.id}" style="background-image:url('${frame}');--len:${Math.max(17, c.name.length)}">
       <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span><kbd>${i + 1}</kbd></button>` : `
     <button class="card ${c.kind}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
-  el.style.setProperty('--c', css(CHARACTERS[w.element].color));
+  tint(el, w.element);
   el.querySelectorAll<HTMLElement>('.card').forEach((b) => b.addEventListener('click', () => onPick(b.dataset.id!)));
 }
 
@@ -245,21 +246,20 @@ export function showSound(onBack: () => void): void {
 }
 
 export function showPause(onResume: () => void, onQuit: () => void): void {
-  const el = panel('box', `<h2>Pausa</h2>${mixer()}<button class="go">Continuar</button><button class="plain">Terminar partida</button>`);
+  const el = panel('box duo', `<h2>Pausa</h2>${mixer()}<div class="acts"><button class="go">Continuar</button>${fullButton('side')}<button class="side">Terminar partida y salir</button></div>`);
   wireMixer(el);
   click(el, '.go', onResume);
-  click(el, '.plain', onQuit);
+  click(el, '.side:not(.full)', onQuit);
 }
 
 export function showResult(w: World, name: string, before: PermProgress, after: PermProgress, onRetry: () => void, onMenu: () => void): void {
-  const c = CHARACTERS[w.element];
-  const el = panel('box result', `<h2>${w.state === 'dead' ? 'Has caído' : 'Partida terminada'}</h2>
-    <dl><dt>Tiempo</dt><dd>${clock(w.time)}</dd><dt>Bajas</dt><dd>${fmt(w.kills)}</dd><dt>Nivel de partida</dt><dd>${w.level}</dd><dt>Monedas</dt><dd>+${fmt(w.coins)}</dd></dl>
+  const el = panel('box duo result', `<h2>${w.state === 'dead' ? 'Has caído' : 'Partida terminada'}</h2>
+    <div class="tally"><dl><dt>Tiempo</dt><dd>${clock(w.time)}</dd><dt>Bajas</dt><dd>${fmt(w.kills)}</dd><dt>Nivel de partida</dt><dd>${w.level}</dd><dt>Monedas</dt><dd>+${fmt(w.coins)}</dd></dl>
     <p>${esc(name)}: nivel ${before.level}${after.level > before.level ? ` → <b>${after.level}</b>` : ''} de 1000</p>
     <div class="meter"><i style="transform:scaleX(${after.xp / permXpToNext(after.level)})"></i></div>
     ${w.loot.length ? `<div class="loot">${[...w.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 12).map((i) => `<div style="--r:${rarityColor(i)}">${itemTile(i, w.element)}<span>${itemName(i, w.element)}<small>${RARITIES[i.rarity].name}</small></span></div>`).join('')}</div>${w.loot.length > 12 ? `<p>y ${w.loot.length - 12} piezas más en tu inventario</p>` : ''}` : ''}
-    <button class="go">Otra partida</button><button class="plain">Volver al menú</button>`);
-  el.style.setProperty('--c', css(c.color));
+    </div><div class="acts"><button class="go">Otra partida</button><button class="side">Volver al menú</button></div>`);
+  tint(el, w.element);
   click(el, '.go', onRetry);
-  click(el, '.plain', onMenu);
+  click(el, '.side', onMenu);
 }

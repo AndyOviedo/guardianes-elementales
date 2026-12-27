@@ -112,9 +112,9 @@ Si falta uno, el juego dibuja el efecto con formas.
 
 | Archivo | Uso |
 |---|---|
-| `interfaz/marco.png` | Marco de cartas y botones, 16 × 16, con bordes de 5 px que se estiran |
+| `interfaz/botones/<elemento>.webp` y `<elemento>_lleno.webp` | Botón normal y principal, 344 × 144: los 166 px de cada lado quedan fijos y el centro se estira. Los genera `herramientas/interfaz/botones.py` a partir de las barras del especial |
 | `interfaz/fondo.png` | Fondo de los menús, se repite |
-| `interfaz/cartas/marco_<elemento>.webp` | Carta de mejora de cada elemento, 370 × 584. El nombre, el icono y el texto se colocan encima, así que conserva la posición de los huecos. Si falta, usa `marco.png` |
+| `interfaz/cartas/marco_<elemento>.webp` | Carta de mejora de cada elemento, 370 × 584. El nombre, el icono y el texto se colocan encima, así que conserva la posición de los huecos. Si falta, se usa una carta sencilla |
 | `interfaz/vida_marco.webp`, `vida_relleno`, `exp_marco`, `exp_relleno` | Barras de vida y experiencia: el marco lleva el hueco transparente y el relleno se ve por debajo |
 | `interfaz/dash.webp`, `morral.webp` | Botones de dash y de equipo en la partida |
 | `interfaz/cartas/<id>.png` | Icono de cada carta. Mira los nombres en la carpeta |

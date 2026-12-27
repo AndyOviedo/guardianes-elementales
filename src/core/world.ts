@@ -246,7 +246,7 @@ export class World implements CardTarget {
     this.setPower = set?.active ? SET_EFFECTS[this.element].value(set.rarity + 1) * (set.full ? FULL_SET : 1) : 0;
   }
 
-  /** Prueba de habilidades: pone el arma (1 a 13) o una habilidad (0 a 13) a un nivel y vuelve a medir desde cero. */
+  /** Para las pruebas de equilibrio: pone el arma (1 a 13) o una habilidad (0 a 13) a un nivel y vuelve a medir desde cero. */
   tune(id: string, level: number): void {
     if (id === this.element) this.mastery = Math.max(1, level) - 1;
     else if (level) this.skills.set(id, level);
