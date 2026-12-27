@@ -36,7 +36,7 @@ function setup(save: SaveData, link: Link | null, remote: Remote | null) {
   };
   const host: SyncHost = {
     get: () => s.save, adopt: (d) => { s.save = d; }, canReplace: () => !s.busy, link: () => s.link, setLink: (l) => { s.link = l; },
-    archive: (d) => { s.archived.push(d); }, ask: async () => { s.asked++; return s.answer; }, fresh: () => blank, onStatus: () => {},
+    archive: (d) => { s.archived.push(d); }, forget: () => { s.archived = []; }, ask: async () => { s.asked++; return s.answer; }, fresh: () => blank, onStatus: () => {},
   };
   return { s, sync: new CloudSync(backend, host) };
 }
@@ -101,5 +101,22 @@ describe('CloudSync', () => {
     s.offline = false;
     expect(await sync.leave(out)).toBe(true);
     expect([coins(s.remote), s.save.coins, s.link, sync.status]).toEqual([6, 0, null, 'invitado']);
+  });
+  it('borrar la cuenta no deja nada, ni en la nube ni en el equipo', async () => {
+    const { s, sync } = setup(game(5), null, null);
+    await sync.setUser(ana);
+    s.archived = ['vieja'];
+    s.save = game(6);
+    sync.touch(2000);
+    await sync.erase(async () => { s.remote = null; });
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([s.remote, s.save.coins, s.link, s.archived, sync.status]).toEqual([null, 0, null, [], 'invitado']);
+  });
+  it('si no se pudo borrar, no se pierde nada y vuelve a quedar guardado', async () => {
+    const { s, sync } = setup(game(5), null, null);
+    await sync.setUser(ana);
+    await expect(sync.erase(async () => { s.remote = null; throw new Error('sin red'); })).rejects.toThrow('sin red');
+    await vi.advanceTimersByTimeAsync(10);
+    expect([coins(s.remote), s.save.coins, sync.status]).toEqual([5, 5, 'guardado']);
   });
 });

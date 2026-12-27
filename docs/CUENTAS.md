@@ -23,4 +23,5 @@ Prueba la entrada con Google en Chrome o Edge, en `http://localhost:5173`. El pa
 ## Antes de publicar
 
 - La partida la calcula el navegador, así que alguien con conocimientos puede hacer trampas en la suya. No afecta a los demás, pero habrá que validarla en un servidor si algún día hay clasificación o compras con dinero.
-- Al guardar correos de jugadores necesitarás una política de privacidad y una forma de borrar la cuenta. Todavía no están hechas.
+- La política de privacidad está en `public/privacidad.html`. Si cambian los datos que guarda el juego o el correo de contacto, actualízala junto con su fecha.
+- Para que **Borrar mi cuenta** funcione, las reglas publicadas en Firebase tienen que coincidir con `firestore.rules`, que incluye `allow delete`.

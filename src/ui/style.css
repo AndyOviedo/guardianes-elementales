@@ -263,6 +263,10 @@ button:disabled { cursor: default; opacity: .45; }
 .account .form > div { display: flex; align-items: center; gap: 14px; }
 .account .google { padding: 12px 18px; font-size: 20px; color: #1f1f1f; background: #fff; }
 .account .google:hover { background: #e8ecf6; }
+.account .privacy { color: var(--dim); font-size: 15px; }
+.account form > div { flex-wrap: wrap; }
+.account .privacy:hover { color: var(--text); }
+.account .danger { color: #ffb4b4; }
 .note:empty { display: none; }
 .note.bad { color: #ff9a9a; }
 .which .row > div { display: grid; gap: 14px; align-content: space-between; width: 300px; padding: 20px; background: #20253a; }
@@ -500,6 +504,11 @@ html:not(.tactil) .touch, .tactil .keys, .tactil #ui kbd { display: none; }
   .stats dl { font-size: 15px; gap: 2px 14px; }
   .naming { gap: 28px; padding-top: 10px; padding-bottom: 10px; overflow-y: auto; }
   .naming form, .account .form { gap: 9px; }
+  /* Entrar cabe sin desplazar: correo y contraseña, lado a lado. */
+  .account form { gap: 7px; width: min(620px, 100%); grid-template-columns: 1fr 1fr; }
+  .account form > * { grid-column: 1 / -1; }
+  .account form > label:has(+ label), .account form > label + label { grid-column: auto; }
+  .account .google { padding: 8px 16px; }
   .naming input { padding: 7px 12px; font-size: 19px; }
 }
 @media (max-height: 380px) {

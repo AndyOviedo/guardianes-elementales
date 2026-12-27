@@ -11,6 +11,8 @@ service cloud.firestore {
       }
       allow read: if mine();
       allow create: if mine() && valid() && request.resource.data.rev == 1;
+      // Para borrar la cuenta desde el juego.
+      allow delete: if mine();
       allow update: if mine() && valid() && request.resource.data.rev == resource.data.rev + 1;
     }
   }

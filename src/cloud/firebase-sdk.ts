@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
+import { GoogleAuthProvider, EmailAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, getAuth, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
+import { connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
 import type { Backend, Remote, User } from '../core/cloud';
 import { emulator } from './firebase';
 import { firebaseConfig } from './firebase.config';
@@ -17,9 +17,11 @@ const MESSAGES: Record<string, string> = {
   'auth/password-does-not-meet-requirements': 'La contraseña no cumple los requisitos de seguridad.',
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
   'auth/network-request-failed': 'No hay conexión. Inténtalo de nuevo.',
+  unavailable: 'No hay conexión. Inténtalo de nuevo.',
   'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
   'auth/popup-closed-by-user': 'Se cerró la ventana de Google antes de terminar.',
   'auth/cancelled-popup-request': 'Se cerró la ventana de Google antes de terminar.',
+  'auth/user-mismatch': 'Esa no es la cuenta con la que entraste. Elige la misma.',
   'auth/user-disabled': 'Esta cuenta está desactivada.',
   'auth/operation-not-allowed': 'Esta forma de entrar no está activada en Firebase.',
   'auth/unauthorized-domain': 'Falta autorizar esta dirección en Firebase (Authentication, Configuración, Dominios autorizados).',
@@ -42,7 +44,10 @@ export function connect() {
   const backend: Backend = {
     read: async (uid) => {
       const snap = await getDoc(place(uid));
-      return snap.exists() ? (({ rev, data }) => ({ rev, data }))(snap.data() as Remote) : null;
+      if (snap.exists()) return (({ rev, data }) => ({ rev, data }))(snap.data() as Remote);
+      // Sin partida puede que la cuenta se borrara en otro equipo. Entonces esto falla y cierra la sesión, en vez de volver a subirla.
+      await auth.currentUser?.reload();
+      return null;
     },
     write: (uid, data, expected) => runTransaction(db, async (t) => {
       const snap = await t.get(place(uid));
@@ -64,6 +69,20 @@ export function connect() {
     google: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     reset: (email: string) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth),
+    /** Con qué se confirma quién es antes de borrar la cuenta. */
+    method: (): 'google' | 'password' => (auth.currentUser?.providerData.some((p) => p.providerId === 'google.com') ? 'google' : 'password'),
+    /** Firebase exige haber entrado hace poco para borrar la cuenta. */
+    confirm: async (password?: string) => {
+      const user = auth.currentUser!;
+      if (password === undefined) await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password));
+    },
+    /** Primero la partida: sin la cuenta ya no habría permiso para borrarla. */
+    erase: async () => {
+      const user = auth.currentUser!;
+      await deleteDoc(place(user.uid));
+      await deleteUser(user);
+    },
   };
 }
 export type Cloud = ReturnType<typeof connect>;

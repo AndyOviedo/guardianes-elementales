@@ -49,6 +49,8 @@ export interface SyncHost {
   setLink(l: Link | null): void;
   /** Aparta el progreso que se va a reemplazar. */
   archive(data: string): void;
+  /** Borra el progreso apartado. */
+  forget(): void;
   ask(local: SaveData, remote: SaveData | null): Promise<'equipo' | 'nube'>;
   /** Partida nueva. */
   fresh(): SaveData;
@@ -159,5 +161,26 @@ export class CloudSync {
     this.host.setLink(null);
     this.host.adopt(this.host.fresh());
     return true;
+  }
+
+  /** Borra la cuenta con `remove` y después lo que queda en este equipo. Si falla, todo sigue como estaba. */
+  async erase(remove: () => Promise<void>): Promise<void> {
+    await this.running;
+    clearTimeout(this.timer);
+    this.due = Infinity;
+    const { user } = this;
+    // Sin usuario no se sube nada mientras se borra.
+    this.user = null;
+    try {
+      await remove();
+    } catch (e) {
+      this.user = user;
+      this.touch(0);
+      throw e;
+    }
+    await this.setUser(null);
+    this.host.setLink(null);
+    this.host.adopt(this.host.fresh());
+    this.host.forget();
   }
 }

@@ -9,7 +9,7 @@ import { World } from './core/world';
 import { CHARACTERS, type Element } from './data/characters';
 import { density } from './render/density';
 import { GameScene } from './render/scene';
-import { STATUS_TEXT, askWhich, showAccount, showSetup, showSignIn } from './ui/account';
+import { STATUS_TEXT, askWhich, showAccount, showErase, showSetup, showSignIn } from './ui/account';
 import { showCutIn } from './ui/cutin';
 import { askToTurn } from './ui/fullscreen';
 import { itemName, rarityColor, setName, showGear, showShop } from './ui/gear';
@@ -259,6 +259,8 @@ let cloud: Cloud | undefined;
 let sync: CloudSync | undefined;
 let explain: (e: unknown) => string = String;
 let replaced = false;
+/** Mientras se borra la cuenta, su pantalla manda: nada vuelve al menú por su cuenta. */
+let erasing = false;
 
 /** Firebase se carga aparte, para no retrasar el menú ni a quien juega como invitado. */
 async function connectCloud(): Promise<void> {
@@ -277,18 +279,19 @@ async function connectCloud(): Promise<void> {
     link: () => { try { return JSON.parse(localStorage.getItem(LINK) ?? 'null') as Link | null; } catch { return null; } },
     setLink: (l) => { if (l) localStorage.setItem(LINK, JSON.stringify(l)); else localStorage.removeItem(LINK); },
     archive: (data) => { try { localStorage.setItem('guardianes-elementales:anterior', data); } catch { /* sin sitio: es solo una copia extra */ } },
+    forget: () => localStorage.removeItem('guardianes-elementales:anterior'),
     ask: (mine, other) => askWhich(mine, other).then((keep) => { menu(); return keep; }),
     fresh: () => stocked(loadSave({ getItem: () => null, setItem: () => {} })),
     onStatus: (s) => {
       ui.updateAccount(accountLabel());
       // La partida que se estaba viendo ya es otra.
-      if (replaced && s !== 'sincronizando' && !world && document.querySelector('.panel.menu, .panel.alone')) menu();
+      if (!erasing && replaced && s !== 'sincronizando' && !world && document.querySelector('.panel.menu, .panel.alone')) menu();
     },
   });
   let first = true;
   cloud.onUser(async (user) => {
     if (user || !first) await sync!.setUser(user);
-    if (!world && (user ? !!document.querySelector('.panel.account') : first && !save.player && !document.querySelector<HTMLInputElement>('.naming input')?.value)) menu();
+    if (!world && !erasing && (user ? !!document.querySelector('.panel.account') : first && !save.player && !document.querySelector<HTMLInputElement>('.naming input')?.value)) menu();
     first = false;
   });
   addEventListener('online', () => sync!.touch(0));
@@ -305,7 +308,15 @@ function account(): void {
       const left = await sync!.leave(cloud!.signOut);
       if (left) menu();
       return left;
-    }, menu);
+    }, () => showErase(user.email, {
+      method: cloud!.method(),
+      erase: async (password) => {
+        await cloud!.confirm(password);
+        erasing = true;
+        try { await sync!.erase(cloud!.erase); } finally { erasing = false; }
+      },
+      explain, back: account, done: menu,
+    }), menu);
   } else showSignIn({ ...cloud, explain, back: menu });
 }
 
