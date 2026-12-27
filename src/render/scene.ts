@@ -6,7 +6,8 @@ import type { Biome } from '../data/biomes';
 import { CELL, DECOR_SCALE, type Prop } from '../core/terrain';
 import { FOOT } from '../core/world';
 import { keysOf, loadPacks, spares, spriteConfig, unload, type Pack, type Anim, type Pose, type View } from './assets';
-import { FxLayer } from './fx';
+import { FxLayer, woven } from './fx';
+import { RISE } from './vfx';
 import { MONSTERS, SMALL, canvas, drawCharacter, drawGround } from './placeholders';
 
 type Sprite = Phaser.GameObjects.Sprite;
@@ -321,7 +322,7 @@ export class GameScene extends Phaser.Scene {
       else this.hero.setAngle(-90).setAlpha(0.6);
     } else if (w.act && w.element === 'rayo') {
       this.spinHero(w, folder);
-    } else if (w.act && w.element === 'hielo') {
+    } else if (w.act && (w.element === 'hielo' || w.element === 'luz')) {
       this.carver(w, folder);
     } else if (w.act) {
       if (!this.acting) this.look(this.hero, folder, 'habilidad', HERO_HEIGHT);
@@ -343,6 +344,7 @@ export class GameScene extends Phaser.Scene {
       : w.moving && !w.act && this.playing('atacar') && !this.anims.exists(`${folder}/atacar_caminando`) ? Math.abs(Math.sin(w.time * 11)) * 3 : 0;
     this.hero.setPosition(w.x, w.y - 18 - bob - this.lift(folder)).setDepth(w.act ? OVER_DEPTH : w.y);
     if (!w.spin) this.hero.setFlipX((this.view.endsWith('_izquierda') || (this.view !== '' && w.facing < 0)) && !this.fixedView(folder));
+    if (w.act && w.element === 'luz') this.hero.y -= RISE * Math.min(1, Math.max(0, w.act.t - 0.3) / 0.3, Math.max(0, w.act.total - w.act.t) / 0.3);
     if (w.phantom) this.hero.setPosition(w.phantom.x, w.phantom.y - 18).setFlipX(Math.cos(w.phantom.angle) < 0);
     this.drawLegs(w, folder, dt);
     // Con dibujo de daño no hace falta teñirlo de rojo.
@@ -365,8 +367,9 @@ export class GameScene extends Phaser.Scene {
     });
     this.pools.shots.sync(w.shots, (s, o) => {
       const shot = o as World['shots'][number];
-      const key = shot.hostile ? 'efectos/proyectil_enemigo' : shot.cross ? 'efectos/cruz_hielo' : shot.charged ? 'efectos/proyectil_rayo_carga' : shot.by === ICICLES ? 'efectos/carambano_hielo' : `efectos/proyectil_${w.element}`;
-      s.setTexture(key, shot.by === ICICLES ? 0 : undefined).clearTint().setScale((shot.hostile ? 30 : (shot.by === ICICLES ? 6.4 : shot.cross ? 2.9 : shot.helix ? 2.3 : 3.8) * shot.r) / s.width).setDepth(OVER_DEPTH - 1).setRotation(shot.cross ? 0 : Math.atan2(shot.vy, shot.vx));
+      const bullet = w.element === 'rayo' && !shot.hostile;
+      const key = shot.hostile ? 'efectos/proyectil_enemigo' : shot.cross ? 'efectos/cruz_hielo' : bullet ? (shot.charged ? 'efectos/bala_carga_rayo' : 'efectos/bala_rayo') : shot.by === ICICLES ? 'efectos/carambano_hielo' : `efectos/proyectil_${w.element}`;
+      s.setTexture(key, bullet || shot.by === ICICLES ? 0 : undefined).clearTint().setScale((shot.hostile ? 30 : (shot.by === ICICLES ? 6.4 : shot.cross ? 2.9 : bullet ? 7.2 : 3.8) * shot.r) / s.width).setDepth(OVER_DEPTH - 1).setRotation(shot.cross ? 0 : Math.atan2(shot.vy, shot.vx));
       // Las lanzas de luz se estiran con la velocidad.
       if (w.element === 'luz' && !shot.hostile) s.scaleX *= Math.min(1.6, Math.hypot(shot.vx, shot.vy) / 900);
     }, (s, o) => {
@@ -377,10 +380,20 @@ export class GameScene extends Phaser.Scene {
         s.setFrame(Math.floor(w.time * 26 + shot.vx) % 12 >>> 0).setScale((6.4 * shot.r * Math.min(1, 0.35 + (0.85 - shot.life) * 7)) / s.width);
         this.shadows.fillEllipse(shot.x, shot.y + 26, shot.r * (2 + 2.6 * Math.abs(shot.vx) / 620), shot.r * (0.7 + 1.5 * Math.abs(shot.vy) / 620), 12);
       }
+      if (w.element !== 'rayo' || shot.hostile) return;
+      // Bala de metal que gira sobre su eje y deja sombra en el suelo.
+      const at = shot.arm ? woven(shot) : shot;
+      s.setPosition(at.x, at.y).setFrame(Math.floor(w.time * 34 + shot.damage + (h?.side ?? 0) * 3) % 16);
+      const lean = Math.abs(shot.vx) / Math.hypot(shot.vx, shot.vy);
+      this.shadows.fillEllipse(at.x, at.y + 24 + shot.r * 0.4, shot.r * (1.5 + 2 * lean), shot.r * (1.7 - 0.8 * lean), 12);
+      if (shot.arm) {
+        const z = (at as { z: number }).z;
+        s.setScale((5.6 * shot.r * (1 + 0.3 * z)) / s.width).setDepth(OVER_DEPTH + (z > 0 ? 0 : -2));
+      }
       if (!h) return;
       // La bala que pasa por delante se ve mayor y tapa a la otra.
       const z = Math.cos(helixAt(h, h.gone).phase) * h.side;
-      s.setScale((shot.charged ? 3.2 : 3.3) * shot.r * (1 + (shot.charged ? 0.28 : 0.42) * z) / s.width).setDepth(OVER_DEPTH + (z > 0 ? 0 : -2));
+      s.setScale((shot.charged ? 4.3 * shot.r : 42 + 2 * shot.r) * (1 + (shot.charged ? 0.28 : 0.34) * z) / s.width).setDepth(OVER_DEPTH + (z > 0 ? 0 : -2));
       if (shot.charged) return;
       // La del fondo se oscurece, y cada una apunta hacia donde se curva.
       const dim = Math.round(255 - 95 * Math.max(0, -z));
@@ -581,8 +594,9 @@ export class GameScene extends Phaser.Scene {
       if (!this.playing('herido') && !(this.dashing > 0 && this.anims.exists(`personajes/${this.world.element}/dash`))) this.aim(f.angle, f.every);
     } else if (f.t === 'hit') this.number(f);
     else if (f.t === 'dash') { this.dashing = 0.1; this.ghost(f); }
-    else if (f.t === 'special') { if (this.world?.element === 'hielo') cam.shake(220, 0.006); else cam.shake(f.life * 800, 0.008); }
+    else if (f.t === 'special') { if (this.world?.element === 'hielo' || this.world?.element === 'luz') cam.shake(220, 0.005); else cam.shake(f.life * 800, 0.008); }
     else if (f.t === 'cut') cam.shake(70, 0.004);
+    else if (f.t === 'edge') cam.shake(95, 0.0085, true);
     else if (f.t === 'daggers') cam.shake(260, 0.014);
     else if (f.t === 'shatter' || f.t === 'finale') cam.shake(480, 0.012);
     else if (f.t === 'hurt') {
@@ -594,19 +608,20 @@ export class GameScene extends Phaser.Scene {
     else if (f.t === 'death') this.corpse(f.enemy);
   }
 
-  /** Cero absoluto: corre por la estrella dejando copias de sí misma y vuelve al centro para el golpe final. */
+  /** Hielo y Luz cruzan la pantalla dejando copias de sí mismas y vuelven al centro para el golpe final. */
   private carver(w: World, folder: string): void {
     const p = w.phantom, running = this.hero.anims.getName() === `${folder}/dash`;
     if (p) {
       this.look(this.hero, folder, 'dash', HERO_HEIGHT * 1.25);
       // Se inclina con la carrera, sin llegar a ponerse cabeza abajo.
       const right = Math.cos(p.angle) >= 0, tilt = Math.asin(Math.sin(p.angle));
-      this.hero.setRotation((right ? tilt : -tilt) * 0.7);
+      // En el dibujo de Luz la lanza ya apunta hacia abajo: se endereza para que vaya por delante.
+      this.hero.setRotation(w.element === 'luz' ? (right ? tilt - 0.42 : -tilt + 0.42) * 0.8 : (right ? tilt : -tilt) * 0.7);
       this.shadows.clear();
       this.ghost({ x: p.x, y: p.y }, 380);
     } else if (running || !this.acting) {
       this.hero.setRotation(0);
-      this.look(this.hero, folder, 'habilidad', HERO_HEIGHT);
+      this.look(this.hero, folder, w.element === 'luz' && this.anims.exists(`${folder}/invocar`) ? 'invocar' : 'habilidad', HERO_HEIGHT * (w.element === 'luz' ? 1.25 : 1));
     }
   }
 

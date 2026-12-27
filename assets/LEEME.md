@@ -32,6 +32,7 @@ Archivos dentro de cada carpeta (todos opcionales):
 | `recargar.png` | Opcional: tras un rato quieto y sin atacar (personajes) |
 | `herido.png`, `herido_grave.png` | Al recibir un golpe, y si le quita el 20 % de la vida o más (personajes) |
 | `habilidad.png` | Lo que hace durante el ataque especial (personajes). Si falta, usa `atacar.png` |
+| `invocar.png` | Luz alza la lanza al empezar su especial. Si falta, usa `habilidad.png` |
 | `morir.png` | Al caer |
 | `seleccion.jpg` | Ilustración vertical (3:4, por ejemplo 864 × 1152) de la selección de personaje y de su ficha. Si falta, usa el retrato |
 | `retrato.png` | Imagen pequeña de la pantalla de equipo (personajes) |
@@ -85,7 +86,8 @@ de una carpeta.
 | `efectos/picos_hielo_a`, `_b` y `_c`, `trozo_hielo`, `onda_hielo` (`.webp`) | Cristales en 2.5D de Estallido glacial. Los genera `herramientas/efectos/hielo3d.py` |
 | `efectos/onda_fuego`, `onda_rayo`, `meteorito_fuego`, `roca_fuego`, `brasas_fuego`, `brasas_oscuridad`, `esfera_rayo`, `coloso_rayo` (`.webp`) | Anillo ígneo, Meteoro, Sobrecarga, Tempestad final y suelo quemado, en 2.5D. Los genera `herramientas/efectos/elementos.py` |
 | `efectos/daga_gigante_hielo`, `corte_hielo`, `marco_hielo`, `grietas_hielo` y `vidrio_hielo` (`.webp`) | Cero absoluto: dagas gigantes, tajos, escarcha de los bordes, grietas y trozos de la pantalla rota. Los genera `herramientas/efectos/cero.py`, que también escribe `src/render/vidrio.ts` |
-| `efectos/proyectil_rayo_carga.webp` | Bala roja cargada del conjunto de Rayo |
+| `efectos/bala_rayo.webp`, `bala_carga_rayo.webp` | Balas de Rayo en 3D, la normal y la roja del conjunto: 16 cuadros de 192 × 96. Las genera `herramientas/efectos/balas.py` |
+| `efectos/ala_luz.webp`, `aura_luz.webp`, `estela_luz.webp`, `pluma3d_luz.webp` | Alas que se abren (10 cuadros de 320 × 448), aura, estela y plumas del especial de Luz. Las genera `herramientas/efectos/alas.py` |
 | `efectos/tajo_cruz_hielo.webp`, `efectos/cruz_hielo.webp` | Diagonal animada del ataque de Hielo y X de su conjunto |
 | `objetos/pocion.webp`, `iman.webp`, `bomba.webp` | Consumibles de la tienda y sus botones en la partida |
 | `efectos/moneda3d`, `pocion3d_a`, `_b` y `_c`, `iman3d`, `bomba3d_<elemento>` (`.webp`) | Lo que cae al suelo, en 3D: 16 cuadros de 128 × 128. Los genera `herramientas/efectos/objetos3d.py` |

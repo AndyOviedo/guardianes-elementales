@@ -10,6 +10,7 @@ import { nowPlaying, say, setVolume, sfx, volumes, type Volumes } from '../audio
 import { click, closePanel, css, fmt, esc, fitRow, panel, posterTag, root, tint } from './common';
 import { fullButton } from './fullscreen';
 import { offscreen } from './hunt';
+import { leanWithPhone } from './gyro';
 import { isTouch, tap } from './touch';
 import { SUPPLY_INFO, emptyTile, itemName, itemTile, rarityColor, setInfo, slotName, supplyIcon } from './gear';
 
@@ -277,7 +278,9 @@ export function showCards(w: World, onPick: (id: string) => void): void {
       <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span>${/foiled/.test(look(c)) ? HOLO : ''}<kbd>${i + 1}</kbd></button>` : `
     <button class="card ${look(c)}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
   tint(el, w.element);
-  el.querySelectorAll<HTMLElement>('.card.foiled').forEach(tilt);
+  const foiled = [...el.querySelectorAll<HTMLElement>('.card.foiled')];
+  foiled.forEach(tilt);
+  leanWithPhone(foiled);
   el.querySelectorAll<HTMLElement>('.card').forEach((b) => b.addEventListener('click', () => onPick(b.dataset.id!)));
 }
 

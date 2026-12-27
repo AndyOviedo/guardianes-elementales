@@ -140,7 +140,7 @@ Donde contradigan lo anterior, vale esto.
 - Cada ataque puede traer su propio crecimiento por evolución (`grow`: tamaño, daño, espera y golpes); sin él usa el común. Las armas de tajo usan `reach` y `sharpen`.
 - Los golpes desde el cielo (Meteoro, Desgarro, Tormenta, Juicio) eligen enemigos distintos y ya no crecen a la vez en todo.
 - **Tempestad final:** espiral de disparos, jaula de rayos en 3D, brazos de tormenta y un estallido final (40 % del daño).
-- **Juicio celestial:** puertas en el cielo, horda de lanzas y una lanza gigante (30 % del daño).
+- **Juicio celestial:** alza la lanza, le salen alas y embiste 13 veces de borde a borde; el golpe final lleva el 30 % del daño.
 - Dibujos nuevos: `herramientas/efectos/elementos.py`.
 
 ## Mochila y mercado (26 de diciembre)

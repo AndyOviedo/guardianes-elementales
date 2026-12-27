@@ -169,6 +169,33 @@ describe('especial', () => {
     expect(seen).not.toContain('nova');
     expect(w.phantom).toBeUndefined();
   });
+  it('luz: alza la lanza y embiste de borde a borde sin poder ser herida', () => {
+    const w = release('luz'), at = { x: w.x, y: w.y }, full = w.hp;
+    foe(w, 0, 0);
+    w.skills.set('juicio', 13);
+    const legs = new Set<number>(), seen: string[] = [];
+    let left = 0, right = 0, up = 0, down = 0, first = 0;
+    for (let i = 0; i < 60 * 4 && w.act; i++) {
+      w.step(1 / 60, { x: 1, y: 0 });
+      seen.push(...w.fx.map((f) => f.t));
+      w.fx = [];
+      expect(w.hp).toBe(full);
+      if (!w.phantom) continue;
+      first ||= w.act!.t;
+      legs.add(w.phantom.leg);
+      left = Math.min(left, w.phantom.x - w.x); right = Math.max(right, w.phantom.x - w.x);
+      up = Math.min(up, w.phantom.y - w.y); down = Math.max(down, w.phantom.y - w.y);
+    }
+    expect([w.x, w.y]).toEqual([at.x, at.y]);
+    expect(first).toBeGreaterThan(0.8);
+    expect(legs.size).toBe(13);
+    expect(Math.min(-left, right)).toBeGreaterThan(w.view.w * 0.9);
+    expect(Math.min(-up, down)).toBeGreaterThan(w.view.h * 0.85);
+    // Una sacudida en cada borde y otra al volver al centro.
+    expect(seen.filter((t) => t === 'edge').length).toBe(13);
+    expect(seen.filter((t) => t === 'finale').length).toBe(1);
+    expect(w.phantom).toBeUndefined();
+  });
   it('rayo: gira varias veces y dispara en todas direcciones', () => {
     const w = release('rayo');
     let turns = 0;

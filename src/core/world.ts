@@ -56,6 +56,8 @@ const DASH_CHAIN = 0.08;
 /** Especial de Rayo: vueltas y disparos de cada pistola por segundo. */
 const SPINS = 2.6;
 const SPRAY = 44;
+/** Lo que gira Rayo entre dos balas seguidas de su espiral. */
+export const ARM_TURN = (SPINS * Math.PI * 2) / SPRAY;
 /** Especial de Oscuridad: cuándo lanza la guadaña y cuánto abarca. */
 const SCYTHE_FROM = 0.4;
 const SCYTHE_RADIUS = 125;
@@ -98,6 +100,8 @@ export interface Shot {
   charged?: boolean;
   /** Balas evolucionadas de Rayo: la pareja se cruza girando. `twist` es lo que avanza en cada vuelta y `turn`, su fase al salir. */
   helix?: { x: number; y: number; gone: number; age: number; side: number; wide: number; twist: number; whirl: number; turn: number };
+  /** Bala del giro del especial de Rayo: su número y desde dónde salió. Las seguidas forman un brazo de la espiral. */
+  arm?: { n: number; x: number; y: number };
 }
 
 /** Ráfaga evolucionada de Rayo: parejas de balas por ataque y segundos entre ellas. */
@@ -120,6 +124,11 @@ export const STAR = Array.from({ length: ZERO.legs + 1 }, (_, i) => {
   const a = -Math.PI / 2 + (i * 3 * TAU) / ZERO.legs;
   return { x: Math.cos(a) * 0.86, y: Math.sin(a) * 0.82 };
 });
+/** Juicio celestial: cuándo echa a volar y cuánto tarda cada embestida. En `rush` llega al borde; el resto lo pasa allí, tomando impulso. */
+export const LIGHT = { from: 1.05, leg: 0.118, rush: 0.72 };
+/** Bordes que toca, en orden, de -1 a 1 en la pantalla. Sale del centro y vuelve a él. */
+export const BOUNCES = [[0, 0], [0.95, -0.5], [-0.95, 0.12], [0.36, 0.9], [-0.55, -0.9], [0.95, 0.36], [-0.95, -0.58], [0.08, 0.9], [0.72, -0.9], [-0.95, 0.6], [0.95, 0.72], [-0.28, -0.9], [-0.76, 0.9], [0, 0]]
+  .map(([x, y]) => ({ x, y }));
 /** Rayo carga su disparo rojo durante estos segundos; hace un 38 % más de daño que sus balas. */
 export const LOAD_TIME = 1.4;
 export const ICICLES = 'lluvia_carambanos';
@@ -150,7 +159,7 @@ export type Fx =
   | { t: 'special'; life: number }
   /** Cada enemigo alcanzado por un golpe del especial. */
   | { t: 'impact'; x: number; y: number; r: number }
-  | { t: 'cut' } | { t: 'daggers' } | { t: 'shatter' }
+  | { t: 'edge' } | { t: 'cut' } | { t: 'daggers' } | { t: 'shatter' }
   | { t: 'charged'; angle: number } | { t: 'pierced'; x: number; y: number }
   | { t: 'dash'; x: number; y: number }
   /** Escudo elemental: se enciende, para un golpe y se apaga. */
@@ -237,7 +246,7 @@ export class World implements CardTarget {
   scythe?: { x: number; y: number; from: number; wait: Map<Enemy, number> };
   /** Giro del especial de Rayo, en radianes. */
   spin = 0;
-  /** Hielo durante Cero absoluto: por dónde va cruzando la pantalla. */
+  /** Hielo y Luz durante su especial: por dónde van cruzando la pantalla. */
   phantom?: { x: number; y: number; angle: number; leg: number };
   pickups: Pickup[] = [];
   zones: Zone[] = [];
@@ -256,7 +265,7 @@ export class World implements CardTarget {
   private attacks = 0;
   /** Ráfaga de Rayo en curso. */
   private volley = { left: 0, in: 0, gap: 0, angle: 0, power: 0 };
-  private pairs = 0;
+  private sprayed = 0;
   /** Daño hecho por cada ataque desde `dealtFrom`: el arma, cada habilidad, `especial`, `conjunto` y `bomba`. */
   dealt = new Map<string, number>();
   dealtFrom = 0;
@@ -354,8 +363,8 @@ export class World implements CardTarget {
     return true;
   }
 
-  /** Cero absoluto detiene el mundo: ni camina ni lanza otros ataques. */
-  private get stopped(): boolean { return !!this.act && this.element === 'hielo'; }
+  /** Mientras cruza la pantalla en su especial, ni camina ni lanza otros ataques. */
+  private get stopped(): boolean { return !!this.act && (this.element === 'hielo' || this.element === 'luz'); }
 
   step(dt: number, input: Input): void {
     if (this.state !== 'playing') return;
@@ -850,15 +859,14 @@ export class World implements CardTarget {
     }
   }
 
-  /** Ráfaga evolucionada de Rayo: cada pareja se entrelaza al avanzar, y sale algo más girada que la anterior. */
+  /** Ráfaga evolucionada de Rayo: cada pareja se entrelaza al avanzar y sigue la estela de la anterior, así que la ráfaga forma una sola trenza que gira. */
   private fireVolley(dt: number, v: ReturnType<typeof weaponAt>): void {
     const b = this.volley;
     for (b.in -= dt; b.left > 0 && b.in <= 1e-9; b.in += b.gap) {
       b.left--;
-      this.pairs++;
       for (const side of [-1, 1]) {
         this.shoot(b.angle, v.speed * 1.35, b.power, v.pierce, v.blast, 0, v.size, 0.85 / 1.35);
-        this.shots[this.shots.length - 1].helix = { x: this.x, y: this.y, gone: 0, age: 0, side, wide: 16 + 0.55 * v.size, twist: 210, whirl: 0, turn: this.pairs * 0.9 };
+        this.shots[this.shots.length - 1].helix = { x: this.x, y: this.y, gone: 0, age: 0, side, wide: 18 + 0.6 * v.size, twist: 230, whirl: 0, turn: this.time * 7 };
       }
     }
   }
@@ -896,11 +904,16 @@ export class World implements CardTarget {
       for (this.spray += dt * SPRAY; this.spray >= 1; this.spray--) {
         // Cada bala sale con el ángulo que tenía el giro en su instante: así la espiral no depende de los cuadros.
         const angle = this.spin - (this.spray / SPRAY) * SPINS * TAU;
-        for (const a of [angle, angle + Math.PI]) this.shoot(a, 620, 0.6, 2, 0, 0, 14, 1.3);
+        this.sprayed++;
+        for (const a of [angle, angle + Math.PI]) {
+          this.shoot(a, 620, 0.6, 2, 0, 0, 14, 1.3);
+          this.shots[this.shots.length - 1].arm = { n: this.sprayed, x: this.x, y: this.y };
+        }
       }
     }
     if (this.element === 'oscuridad') this.throwScythe(act.t, dt);
     if (this.element === 'hielo') this.carve(act.t, dt);
+    if (this.element === 'luz') this.rush(act.t);
     if (act.t >= act.total) {
       this.act = undefined;
       this.scythe = undefined;
@@ -925,6 +938,17 @@ export class World implements CardTarget {
     const a = at(leg), b = at(leg + 1), k = p - leg;
     this.phantom!.x = a.x + (b.x - a.x) * k;
     this.phantom!.y = a.y + (b.y - a.y) * k;
+  }
+
+  /** Embiste de borde a borde. El daño lo reparten los golpes del especial, uno por embestida, a todo lo que se ve. */
+  private rush(t: number): void {
+    const p = (t - LIGHT.from) / LIGHT.leg, legs = BOUNCES.length - 1, leg = Math.floor(p);
+    if (p < 0 || (!this.phantom && leg >= legs)) return;
+    const at = (i: number) => ({ x: this.x + BOUNCES[i].x * this.view.w, y: this.y + BOUNCES[i].y * this.view.h });
+    for (let i = (this.phantom?.leg ?? -1) + 1; i <= Math.min(leg, legs); i++) if (i > 0) this.fx.push({ t: 'edge' });
+    if (leg >= legs) { this.phantom = undefined; return; }
+    const a = at(leg), b = at(leg + 1), k = Math.min(1, (p - leg) / LIGHT.rush);
+    this.phantom = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, angle: Math.atan2(b.y - a.y, b.x - a.x), leg };
   }
 
   /** Sale de la mano, recorre la pantalla en dos vueltas que se abren y se cierran, y regresa. */

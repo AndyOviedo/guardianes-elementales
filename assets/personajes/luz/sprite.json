@@ -16,6 +16,7 @@
     "herido": 10,
     "herido_grave": 9,
     "habilidad": 8,
+    "invocar": 11,
     "morir": 5
   }
 }

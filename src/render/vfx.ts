@@ -2,7 +2,7 @@ import { want } from './assets';
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
 import { SLOW_SECONDS } from '../core/cards';
-import { STAR, ZERO, type World } from '../core/world';
+import { BOUNCES, LIGHT, STAR, ZERO, type World } from '../core/world';
 import { CHARACTERS } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
 
@@ -361,45 +361,81 @@ function finalStorm(v: Vfx, w: World, life: number): void {
   for (let i = 0; i < 40; i++) { const p = anywhere(w); v.add('chispa', p.x, p.y, { size: rnd(14, 32), life: rnd(0.4, life - end + 0.2), delay: end + rnd(0.05, 0.25), add: true, tint: i % 3 ? 0x9cc8ff : 0xffc15a, vy: rnd(-130, 30), fade: [0.1, 0.6] }); }
 }
 
-/** Juicio celestial: se abren las puertas del cielo, cae una horda de lanzas y una gigante lo hace estallar todo. */
-function heavenfall(v: Vfx, w: World, life: number): void {
-  const { x, y } = w, W = w.view.w, H = w.view.h, end = CHARACTERS.luz.special.finale!.at, from = 0.68, to = end - 0.28;
-  const popIn: Step = (s, _k, age) => { const g = pop(age / 0.3); s.setScale(s.scaleX * g, s.scaleY * g); };
-  // 1. Lanza la suya al cielo.
-  v.add('lanza_luz', x, y - 40, { size: 190, life: 0.3, delay: 0.22, angle: -Math.PI / 2, vy: -H * 4 });
-  v.add('haz_luz', x, y - 20, { size: 90, w: H * 1.3, life: 0.45, delay: 0.24, angle: -Math.PI / 2, origin: [0, 0.5], frame: 'loop', fps: 24, fade: [0.1, 0.8] });
-  // 2. Puertas: círculos tumbados en el cielo, en dos filas.
-  v.add('brillo', x, y - H, { size: H * 1.2, w: W * 2.8, life: life - 0.42, delay: 0.42, add: true, tint: 0xffd76a, alpha: 0.85, fade: [0.1, 0.2] });
-  const gates = Array.from({ length: 11 }, (_, i) => ({ x: x + ((i / 10) * 2 - 1) * W * 0.95, y: y - H * (i % 2 ? 0.66 : 0.88), size: i % 2 ? 230 : 300 }));
-  gates.forEach((g, i) => {
-    const delay = 0.4 + Math.abs(i - 5) * 0.035;
-    v.add('circulo_luz', g.x, g.y, { size: g.size * 0.36, w: g.size, life: end + 0.1 - delay, delay, add: true, fade: [0.05, 0.1], step: popIn });
-    v.add('brillo', g.x, g.y, { size: g.size * 0.5, w: g.size * 1.1, life: end - delay, delay, add: true, tint: 0xfff0b0, alpha: 0.7, fade: [0.1, 0.1], step: (s, _k, age) => { s.scaleY *= 1 + 0.25 * Math.sin(age * 40 + i); } });
-  });
-  v.add('circulo_luz', x, y + 14, { size: H * 1.5 * TILT, w: H * 1.5, life: life - 0.5, delay: 0.5, layer: 'suelo', alpha: 0.75, fade: [0.1, 0.2] });
-  // 3. La horda. Cada lanza es un destello instantáneo que queda clavado en el suelo hasta el final.
-  const N = 210;
-  for (let i = 0; i < N; i++) {
-    const px = x + (((i * 0.618) % 1) * 2 - 1) * W * 1.02, py = y + (((i * 0.4142) % 1) * 1.72 - 0.72) * H, delay = from + (to - from) * (i / N) ** 0.8;
-    const gate = gates[Math.max(0, Math.min(10, Math.round(((px - x) / W / 0.95 + 1) * 5) + (i % 3) - 1))], a = Math.atan2(py - gate.y, px - gate.x), len = Math.hypot(px - gate.x, py - gate.y);
-    v.add('brillo', gate.x, gate.y, { size: 34, w: len * 1.9, life: 0.13, delay, angle: a, origin: [0.24, 0.5], add: true, tint: 0xffe9a0, fade: [0, 0.8] });
-    v.add('lanza_luz', px, py, { size: 62, w: 330, life: 0.07, delay, angle: a, origin: [0.97, 0.5] });
-    if (i % 7 === 0) v.add('golpe_luz', px, py, { size: 270, life: 0.5, delay: delay + 0.02, origin: [0.5, 0.86] });
-    else v.add('impacto_luz', px, py, { size: rnd(70, 125), life: 0.28, delay: delay + 0.02, angle: rnd(0, 6) });
-    if (i % 2) continue;
-    const size = rnd(92, 124), burst = end + rnd(0.02, 0.16);
-    v.add('lanza_luz', px, py + 6, { size, life: burst - delay, delay: delay + 0.04, angle: a, origin: [0.9, 0.5], layer: 'medio', step: (s, _k, age) => { s.rotation = a + 0.12 * Math.sin(age * 60) * Math.max(0, 1 - age / 0.25); } });
-    if (i % 4 === 0) v.add('golpe_luz', px, py + 4, { size: 210, w: 130, life: 0.45, delay: burst, origin: [0.5, 0.86] });
-    else sparks(v, px, py - 20, 2, 0xffe28a, 240, 26, burst);
+/** Juicio celestial: alza la lanza, le nacen alas, embiste de borde a borde y todo termina en polvo dorado. */
+function lightRush(v: Vfx, w: World): void {
+  const { x, y } = w, W = w.view.w, H = w.view.h, from = LIGHT.from, end = CHARACTERS.luz.special.finale!.at, legs = BOUNCES.length - 1;
+  const at = BOUNCES.map((p) => ({ x: x + p.x * W, y: y + p.y * H }));
+  const ease = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
+  /** Alas a su espalda. Se abren pluma a pluma, baten y, al irse, se cierran o se deshacen. */
+  const wings = (delay: number, life: number, tall: number, burst: boolean) => {
+    for (const side of [1, -1]) v.add('ala_luz', x, y, {
+      size: tall, w: (tall * 320) / 448, life, delay, flipX: side < 0, origin: [side > 0 ? 0.12 : 0.88, 0.74], fade: [0.06, burst ? 0.35 : 0.08],
+      step: (s, k, age) => {
+        const beat = Math.sin(Math.max(0, age - 0.34) * 9), open = ease(age / 0.36);
+        s.setFrame(Math.round(Math.min(1, open) * 9)).setPosition(x + side * 4, y - 26 - RISE * ease(age / 0.4));
+        // El batir acorta el ala y la inclina: así se ve ir hacia el fondo y volver.
+        s.setScale(s.scaleX * (0.94 + 0.13 * beat) * (burst ? 1 + 0.25 * k : 1), s.scaleY * (1 - 0.03 * beat)).setRotation(side * (0.05 - 0.1 * beat)).setDepth(OVER - 1);
+      },
+    });
+  };
+  // 1. Alza la lanza: el aura crece, sube polvo de luz y un rayo une la punta con el cielo.
+  v.add('circulo_luz', x, y + 14, { size: 430 * TILT, w: 430, life: from + 0.25, layer: 'suelo', fade: [0.1, 0.25], step: (s, _k, age) => { const g = pop(age / 0.3); s.setScale(s.scaleX * g, s.scaleY * g); } });
+  for (const [size, wide, alpha, front] of [[300, 235, 0.42, 0], [190, 200, 0.14, 1]] as const) v.add('aura_luz', x, y + 34, { size, w: wide, life: from - 0.02, frame: 'loop', fps: 20, add: true, alpha, origin: [0.5, 0.97], fade: [0.25, 0.08], step: (s, _k, age) => { s.scaleY *= 0.3 + 0.7 * ease(age / 0.4); s.setDepth(front ? OVER + 3 : OVER - 1); } });
+  // La lanza se enciende y crece en su mano.
+  v.add('lanza_luz', x + 21, y - 34, { size: 190, life: from - 0.3, delay: 0.3, angle: -Math.PI / 2, origin: [0.12, 0.5], fade: [0.08, 0.08], step: (s, _k, age) => { const g = pop(age / 0.25); s.setPosition(x + 21, y - 34 - RISE * ease((age + 0.04) / 0.3)).setScale(s.scaleX * g, s.scaleY * g * (1 + 0.06 * Math.sin(age * 50))).setDepth(OVER + 3); } });
+  wings(0.42, from - 0.42, 250, false);
+  v.add('nova_luz', x, y + 14, { size: 520 * TILT, w: 520, life: 0.5, delay: 0.5, layer: 'suelo', alpha: 0.85 });
+  v.add('haz_luz', x + 21, y - 205, { size: 58, w: H * 1.5, life: 0.46, delay: 0.56, angle: -Math.PI / 2, origin: [0, 0.5], frame: 'loop', fps: 26, fade: [0.12, 0.5] });
+  v.add('brillo', x + 21, y - 205, { size: 130, life: 0.46, delay: 0.54, add: true, tint: 0xffe080, alpha: 0.8, fade: [0.1, 0.7] });
+  for (let i = 0; i < 34; i++) { const a = rnd(0, TAU), r = rnd(20, 150); v.add('chispa', x + Math.cos(a) * r, y + 26 + Math.sin(a) * r * 0.45, { size: rnd(8, 20), life: rnd(0.4, 0.75), delay: rnd(0, 0.5), add: true, tint: i % 3 ? 0xffd45a : 0xfff4c8, vy: rnd(-300, -120), vx: -Math.cos(a) * 50, fade: [0.15, 0.5] }); }
+  v.add('brillo', x, y - 20, { size: 560, life: 0.2, delay: from - 0.05, add: true, tint: 0xfff0b0, fade: [0.2, 0.8] });
+
+  // 2. Cada embestida deja una lanza de luz que se afina y se apaga, y golpea el borde.
+  for (let i = 0; i < legs; i++) {
+    const a = at[i], b = at[i + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx), delay = from + i * LIGHT.leg, hit = delay + LIGHT.leg * LIGHT.rush, last = i === legs - 1;
+    v.add('estela_luz', b.x, b.y - 14, { size: 150, w: len * 1.04, life: 0.52, delay, angle, origin: [0.985, 0.5], step: (s, _k, age) => {
+      const run = Math.min(1, age / (LIGHT.leg * LIGHT.rush)), rest = Math.max(0, age - 0.1) / 0.42;
+      s.setPosition(a.x + dx * run, a.y - 14 + dy * run); s.scaleX *= run; s.scaleY *= (1 - rest) ** 1.6 + 0.05; s.setAlpha(1 - rest ** 3);
+    } });
+    v.add('brillo', (a.x + b.x) / 2, (a.y + b.y) / 2 - 14, { size: 190, w: len * 1.25, life: 0.3, delay: delay + 0.03, angle, add: true, tint: 0xffc84a, alpha: 0.6, fade: [0.1, 0.8] });
+    if (!last) {
+      v.add('golpe_luz', b.x, b.y, { size: 330, w: 210, life: 0.4, delay: hit, origin: [0.5, 0.86], angle: angle - Math.PI / 2 });
+      v.add('impacto_luz', b.x, b.y - 14, { size: 230, life: 0.34, delay: hit, angle: rnd(0, 6) });
+      sparks(v, b.x, b.y - 14, 7, 0xffe28a, 420, 24, hit);
+    }
+    // 3. Plumas que se desprenden, planean y se posan. Al acabar se vuelven polvo.
+    for (let q = 0; q < (i % 2 ? 2 : 3); q++) {
+      const u = rnd(0.12, 0.9), px = a.x + dx * u, floor = Math.max(y - H * 0.86, Math.min(y + H * 0.9, a.y + dy * u + rnd(10, 60)));
+      feather(v, px, a.y + dy * u - 20, floor, delay + u * LIGHT.leg * LIGHT.rush, end + rnd(0.35, 0.95));
+    }
   }
-  // 4. La lanza gigante cae a su espalda.
-  const tall = H * 1.7, ty = y + 34;
-  v.add('lanza_luz', x, ty, { size: tall, life: life - end + 0.16, delay: end - 0.16, angle: Math.PI / 2, origin: [0.95, 0.5], layer: 'medio', fade: [0, 0.35], step: (s, _k, age) => { const up = age < 0.16 ? H * 2.6 * (1 - age / 0.16) : 0; s.setPosition(x + (age > 0.16 ? Math.sin(age * 90) * 6 * Math.max(0, 1 - (age - 0.16) / 0.2) : 0), ty - up).setDepth(OVER - 1); } });
-  v.add('brillo', x, y, { size: Math.hypot(W, H) * 3, life: 0.5, delay: end, add: true, tint: 0xfff0b8, fade: [0, 0.95] });
-  for (let i = 0; i < 3; i++) v.add('nova_luz', x, ty, { size: H * (2.6 - i * 0.6) * TILT, w: H * (2.6 - i * 0.6) * 1.35, life: 0.6, delay: end + i * 0.08, layer: 'suelo' });
-  v.add('golpe_luz', x, ty, { size: H * 1.7, w: H * 0.9, life: 0.28, delay: end, origin: [0.5, 0.86] });
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; v.add('haz_luz', x + Math.cos(a) * 60, ty + Math.sin(a) * 40, { size: 60, w: W * 1.1, life: 0.34, delay: end + 0.02, angle: a, origin: [0, 0.5], frame: 'loop', fps: 26, add: true, alpha: 0.7, fade: [0.05, 0.8] }); }
-  for (let i = 0; i < 40; i++) { const p = anywhere(w); v.add('pluma_luz', p.x, p.y, { size: rnd(24, 46), life: rnd(0.7, 1.3), delay: i < 20 ? rnd(0.6, 1.8) : end + rnd(0, 0.1) - 0.3, frame: i, vx: rnd(-60, 60), vy: rnd(30, 110), spin: rnd(-2, 2), angle: rnd(0, 6), fade: [0.2, 0.4] }); }
+
+  // 4. Vuelve al centro y despliega las alas por última vez: se deshacen en plumas y luz.
+  wings(end - 0.16, 0.9, 380, true);
+  v.add('brillo', x, y, { size: Math.hypot(W, H) * 2.6, life: 0.45, delay: end, add: true, tint: 0xffe9a0, alpha: 0.9, fade: [0, 0.95] });
+  for (let i = 0; i < 3; i++) v.add('nova_luz', x, y + 14, { size: H * (2.5 - i * 0.6) * TILT, w: H * (2.5 - i * 0.6) * 1.35, life: 0.6, delay: end + i * 0.08, layer: 'suelo' });
+  v.add('golpe_luz', x, y + 30, { size: H * 1.5, w: H * 0.75, life: 0.32, delay: end, origin: [0.5, 0.86] });
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + 0.1; v.add('estela_luz', x + Math.cos(a) * 40, y + Math.sin(a) * 28, { size: 70, w: W * 0.95, life: 0.4, delay: end + 0.02, angle: a + Math.PI, origin: [1, 0.5], alpha: 0.85, fade: [0, 0.8] }); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + rnd(-0.2, 0.2), r = rnd(120, 300), px = x + Math.cos(a) * r; feather(v, px, y - rnd(70, 150), y + 20 + Math.sin(a) * r * 0.6, end + rnd(0.02, 0.14), end + rnd(0.75, 1.3)); }
+}
+/** Cuánto se eleva Luz al desplegar las alas. */
+export const RISE = 16;
+
+/** Una pluma planea hasta el suelo, se queda ahí y a los `dust` segundos se deshace en polvo amarillo. */
+function feather(v: Vfx, x: number, top: number, floor: number, delay: number, dust: number): void {
+  const life = dust - delay, fall = Math.min(rnd(0.55, 0.9), life * 0.7), phase = rnd(0, TAU), swing = rnd(16, 34), lie = rnd(-1.2, 1.2) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2), size = rnd(44, 60);
+  const slide = (t: number) => Math.sin(phase + t * 6) * swing * Math.min(1, t * 3);
+  v.add('brillo', x + slide(fall), floor + 3, { size: 14, w: 44, life: life - fall * 0.5, delay: delay + fall * 0.5, layer: 'suelo', tint: 0x201408, alpha: 0.5, fade: [0.2, 0.1] });
+  v.add('pluma3d_luz', x, top, { size, life, delay, fade: [0.04, 0.12], step: (s, _k, age) => {
+    const t = Math.min(age, fall), k = t / fall, down = age >= fall;
+    s.setPosition(x + slide(t), top + (floor - top) * k ** 1.3).setDepth(down ? UNDER + 1 : OVER - 1);
+    s.setFrame(down ? 0 : Math.floor(phase * 2 + t * 13) % 8).setRotation(down ? lie : lie + Math.sin(phase + t * 6) * 0.7 * (1 - k * k) );
+    // Tumbada se ve aplastada por la perspectiva.
+    if (down) s.scaleY *= 0.8;
+  } });
+  const px = x + slide(fall);
+  v.add('brillo', px, floor, { size: 44, w: 74, life: 0.5, delay: dust - 0.14, add: true, tint: 0xffc83a, alpha: 0.8, fade: [0.25, 0.6] });
+  for (let i = 0; i < 13; i++) v.add(i % 3 ? 'brillo' : 'chispa', px + rnd(-22, 22), floor + rnd(-10, 10), { size: i % 3 ? rnd(7, 14) : rnd(12, 22), life: rnd(0.6, 1.2), delay: dust - 0.1 + rnd(0, 0.16), add: true, tint: i % 2 ? 0xffcc33 : 0xffe88a, vx: rnd(-34, 34), vy: rnd(-74, -14), gravity: 26, fade: [0.12, 0.6] });
 }
 
 /** Cero absoluto: el mundo se hiela, una estrella de tajos lo recorre, caen dos dagas y la pantalla se rompe. */
@@ -498,8 +534,7 @@ export function special(v: Vfx, w: World, life: number): void {
   } else if (el === 'hielo') {
     absoluteZero(v, w, life);
   } else if (el === 'luz') {
-    seal(330, -1.6);
-    heavenfall(v, w, life);
+    lightRush(v, w);
   } else if (el === 'oscuridad') {
     v.add('eclipse_oscuridad', x, y - 30, { size: H * 1.5, life, layer: 'suelo', spin: 0.25, fade: [0.08, 0.2], step: (s, _k, age) => { const g = 0.2 + 0.8 * pop(age / 0.45); s.setScale(s.scaleX * g, s.scaleY * g); } });
     seal(H * 1.95, -0.5, 0.75);

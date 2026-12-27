@@ -34,7 +34,7 @@ export const assetUrl = (key: string): string | undefined => images.get(key);
 export const spriteConfig = (folder: string): SpriteConfig => configs[`/assets/${folder}/sprite.json`] ?? {};
 
 /** Cuadros por segundo de cada animación. */
-const FPS = { quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, herido: 12, herido_grave: 10, morir: 10 };
+const FPS = { quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, invocar: 11, herido: 12, herido_grave: 10, morir: 10 };
 export type Pose = keyof typeof FPS;
 /** Dirección del dibujo. Sin sufijo mira a la derecha. */
 export type View = '' | '_abajo' | '_arriba' | '_izquierda' | '_abajo_derecha' | '_abajo_izquierda' | '_arriba_derecha' | '_arriba_izquierda';
@@ -50,7 +50,7 @@ const perPose = (value: SpriteConfig['ancho'], anim: string) => (typeof value ==
 export const isAnim = (key: string): boolean =>
   (/^(personajes|monstruos|jefes)\//.test(key) && ANIMS.some((a) => key.endsWith(`/${a}`))) || isFx(key);
 /** Efectos con varios cuadros: tiras de cuadros cuadrados, salvo lo que diga su sprite.json. */
-const isFx = (key: string) => /^efectos\/(tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|bombazo|escudo)(_\w+)?$/.test(key);
+const isFx = (key: string) => /^efectos\/(tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|bombazo|escudo|bala|ala|aura|estela|pluma3d)(_\w+)?$/.test(key);
 
 // --- Carga por partes ----------------------------------------------------------
 
@@ -79,7 +79,7 @@ export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) =>
 
 /** En un móvil casi todo se dibuja a menos de la mitad. Personajes y jefes se ven más grandes y necesitan más detalle. */
 const PHONE = Math.min(screen.width, screen.height) < 600;
-const shrinkOf = (key: string) => (!PHONE || /^efectos\/(orbe_|(moneda|pocion|iman|bomba)3d)/.test(key) ? 1 : /^(personajes|jefes)\//.test(key) ? 0.75 : 0.5);
+const shrinkOf = (key: string) => (!PHONE || /^efectos\/(orbe_|bala_|(moneda|pocion|iman|bomba)3d)/.test(key) ? 1 : /^(personajes|jefes)\//.test(key) ? 0.75 : 0.5);
 
 /** Lo que hay en memoria, con las animaciones de cada imagen. */
 const installed = new Map<string, { texture: string; anims: string[] }>();

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
-import { ICICLES, crossOf, helixAt, type Fx, type World } from '../core/world';
+import { ARM_TURN, ICICLES, crossOf, helixAt, type Fx, type Shot, type World } from '../core/world';
 import { SKILLS, skillAt } from '../data/skills';
 import { Aura, Clock, Dust, OVER, Rainbow, Vfx, Ward, arc, beam, bombBlast, bombHit, glacier, icicleHit, icicles, inferno, meteor, overload, rnd, sparks, special, stormArms, thunder } from './vfx';
 
@@ -10,6 +10,18 @@ const LEAD = { fuego: 0.18, hielo: 0, oscuridad: 0.06, luz: 0, rayo: 0 } as cons
 
 /** Tonos de las hebras de Rayo: los de su bala, y los del disparo cargado. */
 const BLUE = { dark: 0x1b2fa8, mid: 0x3f7bff, light: 0xa9d6ff, glow: 0x2f62ff }, RED = { dark: 0x7a0614, mid: 0xff2b32, light: 0xffaea0, glow: 0xff1a1a };
+
+/** Sitio de una bala del giro de Rayo: las seguidas alternan entre dos hebras que se cruzan. `z` va de -1 (detrás) a 1 (delante). */
+const armSpot = (x: number, y: number, angle: number, r: number, n: number, strand: number) => {
+  const phase = n * 0.72 + strand * Math.PI, d = r + Math.min(1, r / 90) * (16 + r * 0.055) * Math.sin(phase);
+  return { x: x + Math.cos(angle) * d, y: y + Math.sin(angle) * d, z: Math.cos(phase) };
+};
+export function woven(s: Shot): { x: number; y: number; z: number } {
+  const a = s.arm!;
+  return armSpot(a.x, a.y, Math.atan2(s.vy, s.vx), Math.hypot(s.x - a.x, s.y - a.y), a.n, a.n % 2);
+}
+interface Knot { x: number; y: number; ax: number; ay: number; z: number; a: number }
+interface Strand { pts: Knot[]; ux: number; uy: number; thick: number; c: typeof BLUE; live: number; sparks?: boolean }
 
 /** Convierte los sucesos de la partida en efectos. Lo que marca un lugar en el suelo se dibuja con formas. */
 export class FxLayer {
@@ -46,6 +58,7 @@ export class FxLayer {
     const { v } = this, el = w.element;
     switch (f.t) {
       case 'slash': this.slash(f, el); break;
+      case 'attack': if (el === 'rayo' && v.count < 800) this.muzzle(f.angle, w); break;
       case 'nova':
         if (el === 'hielo') { glacier(v, f.x, f.y, f.r); break; }
         if (el === 'fuego') { inferno(v, f.x, f.y, f.r, f.evo); break; }
@@ -156,17 +169,19 @@ export class FxLayer {
    */
   private helices(w: World): void {
     const g = this.strands.clear(), STEP = 7;
-    const strands = w.shots.flatMap((s) => {
+    if (w.element !== 'rayo') return;
+    const strands = w.shots.flatMap((s): Strand[] => {
       const h = s.helix;
-      if (!h) return [];
-      const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = s.charged ? 430 : 72;
+      if (!h) return s.arm || s.hostile || !s.blast ? [] : [this.wake(s)];
+      const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = s.charged ? 430 : 175;
       const pts = [];
-      for (let d = 0; d <= Math.min(long, h.gone); d += STEP) {
+      for (let d = 0; d <= Math.min(long, h.gone); d += s.charged ? STEP : 9) {
         const { off, phase } = helixAt(h, h.gone - d), ax = h.x + ux * (h.gone - d), ay = h.y + uy * (h.gone - d);
-        pts.push({ x: ax - uy * off, y: ay + ux * off, ax, ay, z: Math.cos(phase) * h.side, a: (1 - d / long) ** 0.6 });
+        pts.push({ x: ax - uy * off, y: ay + ux * off, ax, ay, z: Math.cos(phase) * h.side, a: (1 - d / long) ** (s.charged ? 0.6 : 0.85) });
       }
-      return [{ pts, ux, uy, thick: s.charged ? s.r / 15 : 0.5 + s.r / 30, c: s.charged ? RED : BLUE, live: h.side, sparks: s.charged }];
+      return [{ pts, ux, uy, thick: s.charged ? s.r / 15 : 0.75 + s.r / 24, c: s.charged ? RED : BLUE, live: h.side, sparks: s.charged }];
     });
+    strands.push(...this.arcs(w));
     // Capa por capa, para que los tramos se fundan en un tubo continuo.
     const tube = (front: boolean) => {
       for (const { pts, thick, c } of strands) {
@@ -175,7 +190,9 @@ export class FxLayer {
           const p = pts[i], q = pts[i - 1];
           if (p.z >= 0 !== front) continue;
           const wide = (3 + 7 * (0.5 + 0.5 * p.z)) * thick * n * p.a, ex = (p.x - q.x) * 0.12, ey = (p.y - q.y) * 0.12;
-          g.lineStyle(wide, color, a).lineBetween(q.x - ex, q.y - ey, p.x + ex, p.y + ey);
+          // La luz viene de arriba: el brillo va desplazado y la hebra parece redonda.
+          const lift = n < 0.7 ? wide * (0.5 / n - 0.5) * 0.45 : 0;
+          g.lineStyle(wide, color, a).lineBetween(q.x - ex, q.y - ey - lift, p.x + ex, p.y + ey - lift);
         }
       }
     };
@@ -187,6 +204,54 @@ export class FxLayer {
       for (const [n, color, a] of [[5, c.glow, 0.4], [1.8, c.light, 0.95]]) g.lineStyle(n * thick, color, a * p.a).lineBetween(p.x, p.y, mx, my).lineBetween(mx, my, p.ax, p.ay);
     }
     tube(true);
+  }
+
+  /** Estela recta de una bala sin evolucionar. */
+  private wake(s: Shot): Strand {
+    const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = Math.min(95, speed * (0.85 - s.life)), pts = [];
+    for (let d = 6; d <= long; d += 9) { const x = s.x - ux * d, y = s.y - uy * d; pts.push({ x, y, ax: x, ay: y, z: 0.2, a: (1 - d / 100) ** 0.9 }); }
+    return { pts, ux, uy, thick: 0.3 + s.r / 34, c: BLUE, live: 1 };
+  }
+
+  /** Los dos brazos de la espiral del especial, cada uno trenzado con dos hebras que pasan por sus balas. */
+  private arcs(w: World): Strand[] {
+    const out: Strand[] = [], arms: Shot[][] = [[], []];
+    for (const s of w.shots) if (s.arm) {
+      // Las dos balas de cada número salen en sentidos opuestos: la paridad de medias vueltas dice de qué brazo es.
+      const turns = (Math.atan2(s.vy, s.vx) - s.arm.n * ARM_TURN) / Math.PI, first = this.origin ??= turns;
+      arms[Math.abs(Math.round(turns - first)) % 2].push(s);
+    }
+    if (!arms[0].length && !arms[1].length) this.origin = undefined;
+    const far = (s: Shot) => Math.hypot(s.x - s.arm!.x, s.y - s.arm!.y), SUB = 6;
+    for (const list of arms) for (const strand of [0, 1]) {
+      let pts: Knot[] = [];
+      const flush = () => { if (pts.length > 1) out.push({ pts, ux: 0, uy: 0, thick: 1.15, c: BLUE, live: 1 }); pts = []; };
+      for (let i = 1; i < list.length; i++) {
+        const p = list[i - 1], q = list[i], gap = q.arm!.n - p.arm!.n;
+        // Donde se han gastado muchas balas, el brazo se corta.
+        if (gap < 1 || gap > 4) { flush(); continue; }
+        const from = Math.atan2(p.vy, p.vx), rp = far(p), rq = far(q);
+        for (let k = pts.length ? 1 : 0; k <= SUB * gap; k++) {
+          const u = k / (SUB * gap), r = rp + (rq - rp) * u, o = armSpot(p.arm!.x, p.arm!.y, from + ARM_TURN * gap * u, r, p.arm!.n + gap * u, strand);
+          pts.push({ ...o, ax: o.x, ay: o.y, a: Math.min(1, r / 50) * Math.max(0.15, 1 - r / 820) ** 0.5 });
+        }
+      }
+      flush();
+    }
+    return out;
+  }
+  private origin?: number;
+
+  /** Fogonazo de las dos pistolas: anillos que se abren de perfil, como atravesados por las balas. */
+  private muzzle(angle: number, w: World): void {
+    const { v } = this, evolved = w.mastery >= 10, ux = Math.cos(angle), uy = Math.sin(angle);
+    for (const side of [-1, 1]) {
+      const x = w.x + ux * 40 - uy * side * 11, y = w.y + uy * 40 + ux * side * 11;
+      v.add('impacto_rayo', x, y, { size: evolved ? 62 : 50, w: evolved ? 92 : 72, life: 0.14, angle, frame: Math.floor(rnd(1, 4)), fade: [0, 0.6] });
+      v.add('brillo', x, y, { size: evolved ? 105 : 80, life: 0.13, add: true, tint: 0x5f9dff, fade: [0, 1] });
+      sparks(v, x, y, evolved ? 3 : 2, side > 0 ? 0xffd27a : 0x9cc8ff, 230, 13);
+    }
+    for (let i = 0; i < (evolved ? 3 : 1); i++) v.add('circulo_rayo', w.x + ux * (50 + i * 24), w.y + uy * (50 + i * 24), { size: 58 + i * 12, w: 22 + i * 4, life: 0.24, delay: i * 0.035, angle, add: true, alpha: 0.85 - i * 0.18, grow: 1.7, fade: [0, 0.8], vx: ux * 90, vy: uy * 90 });
   }
 
   /** Energía roja que Rayo acumula entre sus pistolas: dos núcleos que se persiguen y crecen. */
@@ -229,7 +294,9 @@ export class FxLayer {
     const { v } = this, el = w.element, size = Math.max(100, f.r * 4), rich = this.impacts++ < 14;
     v.add(`impacto_${el}`, f.x, f.y, { size, life: 0.4, angle: rnd(0, 6) });
     if (!rich) return;
-    if (el === 'luz') v.add('golpe_luz', f.x, f.y + f.r * 0.5, { size: size * 2.2, w: size * 1.3, life: 0.45, origin: [0.5, 0.86] });
+    // En plena embestida, el tajo sigue la dirección en que pasa.
+    if (el === 'luz' && w.phantom) v.add('estela_luz', f.x, f.y, { size: size * 0.5, w: size * 2.3, life: 0.22, angle: w.phantom.angle + rnd(-0.25, 0.25), origin: [0.6, 0.5], fade: [0, 0.7] });
+    else if (el === 'luz') v.add('golpe_luz', f.x, f.y + f.r * 0.5, { size: size * 2.2, w: size * 1.3, life: 0.45, origin: [0.5, 0.86] });
     else if (el === 'oscuridad') v.add('golpe_oscuridad', f.x, f.y, { size: size * 1.4, life: 0.5, angle: rnd(-0.8, 0.8) });
     else if (el === 'rayo') { const a = rnd(0, 6.283), d = rnd(90, 170); arc(v, { x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d }, f, 80); }
     else if (el === 'fuego') v.add('estallido_fuego', f.x, f.y, { size: size * 1.5, life: 0.45 });
