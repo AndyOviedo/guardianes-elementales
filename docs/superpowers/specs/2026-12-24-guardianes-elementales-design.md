@@ -1,0 +1,154 @@
+# Guardianes Elementales (nombre provisional): diseño
+
+Estado: aprobado el 2026-12-24.
+
+## Intención
+
+Roguelite de supervivencia de hordas al estilo *Image Guardian Girl*. El jugador elige
+uno de 5 guerreros elementales, sobrevive a oleadas crecientes y progresa entre partidas.
+Los sprites los aporta el autor del juego; el proyecto ofrece carpetas y convenciones
+para colocarlos, y figuras provisionales mientras falten.
+
+## Decisiones aprobadas
+
+- **Dos niveles (opción A).** La misma experiencia alimenta un nivel de *partida*
+  (da cartas, se reinicia) y un nivel *permanente* por personaje, de 1 a 1000.
+- **Controles:** WASD o flechas; el ataque es automático.
+- **Tecnología:** Phaser con TypeScript, en el navegador.
+
+| Personaje | Arma | Ataque | Ritmo |
+|---|---|---|---|
+| Fuego | Espada larga | Tajos enormes, suelo ardiendo | Lento, devastador |
+| Hielo | Dagas dobles | Acumula frío hasta congelar | Rápido |
+| Luz | Lanza | Lanzas de luz que atraviesan | El más rápido |
+| Oscuridad | Guadaña, semivampira | Desgarro del espacio, llamas negras, cenizas | Lento, área amplia |
+| Rayo | Pistolas duales | Estallidos que prenden fuego | Segundo más rápido |
+
+- **Cartas:** elegir 1 de 3. Ataque, defensa, vida, velocidad de movimiento, velocidad de
+  ataque, probabilidad y daño crítico, imán temporal, poción, y ataques del elemento
+  (obtener y mejorar).
+- **Jefes:** cada 2 minutos, algo más grandes y más fuertes. Sueltan equipo.
+- **Equipo:** arma, cabeza, torso, brazos, piernas, zapatos y accesorios (anillos,
+  brazaletes). Rangos: normal, raro, súper raro, legendario, único, divino. Un conjunto
+  completo de la misma rareza da un efecto especial distinto por personaje.
+- **Monedas:** las sueltan los monstruos. La tienda está en el menú. Equipo y monedas se
+  conservan entre partidas.
+
+## Fases
+
+1. Carpetas, combate con los 5 personajes, cartas, jefes, dos niveles, monedas guardadas.
+2. Equipo, conjuntos y tienda.
+3. Sprites definitivos, sonido y balance.
+
+En la fase 1 los jefes sueltan mucha experiencia y monedas; el equipo llega en la fase 2.
+
+## Enfoques considerados
+
+- **Nivel:** A (dos niveles) frente a B (un solo nivel por partida). Elegido A: con B, llegar
+  a 1000 en una partida exigiría unas 50 cartas por minuto.
+- **Motor:** Phaser frente a Godot o Unity. Phaser: Node ya está instalado, se prueba al
+  instante en el navegador y se puede empaquetar después para PC o móvil.
+
+## Fuera de alcance por ahora
+
+Multijugador, cuentas en línea y compras con dinero real.
+
+## Fase 2: detalles
+
+- **8 huecos:** arma, cabeza, torso, brazos, piernas, zapatos, anillo y brazalete.
+  El inventario es común; cada pieza la lleva un solo personaje a la vez.
+- **3 familias:** Guardián (vida), Cazador (daño crítico), Arcano (ataque). Cada pieza da la
+  estadística de su hueco más la de su familia, multiplicadas por el rango.
+- **Accesorios:** su estadística depende del personaje que los lleva.
+- **Conjunto:** las 5 piezas de armadura (cabeza, torso, brazos, piernas, zapatos) de la misma
+  familia y rango. Activa un efecto propio de cada personaje, más fuerte cuanto mayor el rango.
+- **Botín:** cada jefe suelta 1 pieza segura y a veces 2; los jefes tardíos dan mejores rangos.
+- **Tienda:** 6 piezas que se renuevan gratis tras una partida de al menos 1 minuto, o pagando.
+  También vende consumibles que se usan en combate: poción (Q), imán (E) y bomba elemental (R).
+- Las piezas sobrantes se venden en la tienda. Precios y límites: ver "Mochila y mercado".
+
+## Ampliación previa a la fase 3
+
+- **Ataques dobles:** Hielo da dos cortes seguidos y opuestos; Rayo dispara las dos pistolas a la vez.
+- **Niveles de ataque:** cada ataque (arma incluida) llega a nivel 10. Después ofrece 3 evoluciones
+  sucesivas; cada una es más grande, abarca más y es más rápida.
+- **Especial (F):** la barra se llena con bajas (un jefe vale 25) y pide más cada vez que se usa.
+  El juego se detiene con una viñeta de cómic y el ataque golpea a todo lo que hay en pantalla.
+- **Dash (Espacio):** impulso corto, invulnerable, con recarga de 2 s.
+- **Estadísticas (C):** en el menú y en la partida, que queda en pausa.
+
+## Sprites provisionales y especiales con acción
+
+- **Luz:** dispara al cielo y cae una lluvia de flechas (8 golpes). **Oscuridad:** al eclipse se suma la guadaña
+  lanzada, que da dos vueltas a la pantalla y vuelve. **Rayo:** gira unas 6 vueltas disparando en espiral bajo los relámpagos.
+- Durante esos tres especiales no hay ataque básico, y todos hacen invulnerable mientras duran.
+- Sprites de la web, solo provisionales: licencias en `assets/CREDITOS.md`. El usuario los sustituirá por los suyos.
+
+## Nombres, cuentas y personajes futuros
+
+- **Nombres:** la primera vez se pide el nombre de jugador, y al elegir cada personaje por primera vez, el suyo. Los dos se pueden cambiar desde el menú (máximo 16 caracteres).
+- **Cuentas:** correo y Google con Firebase, sin Facebook. Pasos y funcionamiento en `docs/CUENTAS.md`.
+- **Personajes (pendiente):** tres más con otros elementos, y uno especial, el más fuerte, que se compra con monedas.
+
+## Fase 3: sonido, balance, monstruos y botín
+
+- **Botín de monstruos:** en cada muerte, 25 % de probabilidad de tirada de equipo y pequeña probabilidad de poción (cura el 8 % de la vida). Lo que
+  llena un hueco vacío se equipa solo; el resto se cambia en partida con Equipo (B), que pausa. En el suelo hay
+  un máximo de 25 piezas; lo repetido se convierte en monedas. Los precios de venta bajaron porque ahora cae mucho más equipo.
+- **Aura:** con el especial listo, partículas arcoíris rodean al personaje y desaparecen al usarlo.
+- **Música:** 20 canciones propias con guitarra eléctrica, violín, batería y piano. Catálogo en `assets/sonido/musica/canciones.json`,
+  pensado para el futuro menú de canciones (`SONGS` en `src/audio/audio.ts`).
+- **Balance** (jugador automático, medianas): 4,5 a 7,6 minutos con equipo básico y 14 a 16,5 con el mejor.
+  Se mide con `BALANCE=1 npx vitest run tests/balance.test.ts --reporter=default`.
+
+## Conjuntos por rango, experiencia, voces e interfaz
+
+Sustituye lo anterior donde no coincida.
+
+- **Experiencia:** toda muerte suelta experiencia. Con el suelo lleno (260 objetos) se retira la gema más lejana y su valor pasa a la nueva.
+- **Conjunto:** 6 piezas (arma, cabeza, torso, brazos, cintura y botas) del mismo rango o mejor; manda la más baja y la familia no cuenta.
+  Anillo y brazalete de ese rango lo refuerzan un 25 %. Valores en `SET_STATS` y `SET_EFFECTS` (`src/core/gear.ts`).
+- **Botín:** pociones del 8, 20 y 40 %, un imán ocasional y de 2 a 3 piezas por jefe.
+- **Interfaz:** barras ilustradas, dash y morral; las 8 piezas ocupan el lugar de los consumibles, que solo se ven si se tienen.
+- **Voces:** japonés, con VOICEVOX (`herramientas/voces/generar.py`).
+- **Balance** (jugador automático, 4 partidas por caso, tope de 20 minutos): ver `tests/balance.test.ts`.
+
+## Cambios del 26 de diciembre
+
+Donde contradigan lo anterior, vale esto.
+
+- **Equipo por personaje:** cada pieza es de un solo personaje; solo él la ve y la usa.
+- **Conjuntos:** solo cuentan las 6 piezas de la misma clase y el mismo rango. Sin mezclas no hay bonificación ni se muestran en la partida. Arcano normal: +15 % de vida y defensa; sube con el rango. Nada se equipa solo.
+- **Botín:** los monstruos sueltan experiencia; rara vez poción pequeña, imán o una pieza. Los jefes, 3 piezas de un mismo conjunto, poción mediana o grande e imán.
+- **Biomas:** 7. El primero es al azar y cambia cada 2 jefes. Los monstruos propios del bioma salen más.
+- **Obstáculos** (`src/core/terrain.ts`): rocas, troncos, estatuas y cristales cierran el paso; arbustos, agua y barro frenan un 38 %; hierba, flores y setas pequeñas se pisan. Los monstruos los rodean; los que vuelan y los jefes no se detienen. Los disparos pasan por encima.
+- **Prueba de habilidades:** interruptor del menú, activo por defecto; sustituye a la de equipo. Cada combate empieza en un panel (`src/ui/lab.ts`, tecla H) donde se pone cada ataque a nivel 1, 5, 10 o evolución 1 a 3. Muestra el daño por segundo de cada uno (`World.dealt`). Experiencia, monedas y botín sí cuentan; el récord no. Quitarla antes de publicar. `LAB=1 npx vitest run tests/lab.test.ts` imprime la misma medida para todos.
+- **Vender en la tienda:** pestaña por personaje con las piezas que no lleva puestas.
+- **Voz de evolución:** cada evolución de un ataque suena con la frase propia del personaje.
+- **Hielo:** sus dos dagas cortan en X (`crossOf`), con la misma superficie y alcance que antes. Su conjunto lanza cada 5 ataques una X que atraviesa y congela; sustituye al daño extra a congelados. A los jefes solo los enfría.
+- **Rayo:** desde la primera evolución dispara ráfagas de hasta 4 parejas de balas que se cruzan en 3D (`fireVolley`, `helixAt`), un 35 % más rápidas y con el daño del ataque repartido. Solo dejan una estela corta.
+- **Aura de conjunto:** polvo del color del rango desde legendario (`Dust`), mucho más fino que el halo del especial listo.
+- **Barra del especial:** una por elemento, con partículas propias mientras se llena y arcoíris al completarse (`src/ui/charge.ts`).
+- **Hielo en 2.5D:** Estallido glacial (`glacier`) usa cristales modelados en 3D que brotan en anillos y estallan.
+- **Cero absoluto (2,7 s, `ZERO` en `world.ts`):** congela a todos, la espadachina cruza la pantalla trazando una estrella de 7 tajos, caen dos dagas gigantes y la pantalla se rompe como un cristal; ahí va casi todo el daño. Mientras dura no camina ni usa otros ataques, y es invulnerable.
+- **Rayo:** explosión de las balas más pequeña (radio 46, crece menos por nivel). Solo las balas rojas del conjunto conservan la doble hélice con descargas. Su conjunto ya no suelta relámpagos: cada 6 a 2,5 s, según el rango, carga 1,4 s dos balas rojas que atraviesan a todos y hacen un 38 % más de daño.
+- **Danza de guadañas:** evolucionada gira en dos órbitas y las guadañas crecen un 20 % por evolución; con una sola, la última hacía menos daño que la segunda.
+
+## Ajuste de ataques (26 de diciembre)
+
+- **Hielo es la referencia y no se toca** (`tests/hielo.test.ts` fija sus números).
+- Cada ataque puede traer su propio crecimiento por evolución (`grow`: tamaño, daño, espera y golpes); sin él usa el común. Las armas de tajo usan `reach` y `sharpen`.
+- Los golpes desde el cielo (Meteoro, Desgarro, Tormenta, Juicio) eligen enemigos distintos y ya no crecen a la vez en todo.
+- **Tempestad final:** espiral de disparos, jaula de rayos en 3D, brazos de tormenta y un estallido final (40 % del daño).
+- **Juicio celestial:** puertas en el cielo, horda de lanzas y una lanza gigante (30 % del daño).
+- Dibujos nuevos: `herramientas/efectos/elementos.py`.
+
+## Mochila y mercado (26 de diciembre)
+
+- **Casillas:** cada personaje tiene una por pieza distinta. Las iguales se apilan hasta 99; a partir de ahí se venden a su precio.
+- **Ampliaciones:** 60 casillas de base, +12 por compra, hasta 144 (todas las piezas distintas). Cuestan 1000, 2000, 3500, 5500, 8000, 11 000 y 15 000, y valen para todos los personajes.
+- **Mochila llena:** lo que no cabe queda en espera. Se puede vender pero no poner, y entra solo al hacer sitio.
+- **Precios de compra:** 60, 180, 500, 1600, 4500 y 14 000 por rango. El arma vale x1,5 y los accesorios x1,2.
+- **Venta:** la mitad del precio de compra; un conjunto entero, un 25 % más. Comprar para revender siempre pierde.
+- **Recuperar:** las 6 últimas ventas se deshacen por lo mismo que se cobró.
+- **Renovar la tienda:** 100 monedas.

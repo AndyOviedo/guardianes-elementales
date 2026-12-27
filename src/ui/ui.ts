@@ -1,0 +1,265 @@
+import { BAR, ChargeFx } from './charge';
+import { DASH_COOLDOWN, type World } from '../core/world';
+import { mitigate, permXpToNext, runXpToNext, type PermProgress } from '../core/progression';
+import { RARITIES, SET_SLOTS, SLOTS, type ItemRoll } from '../core/gear';
+import { NAME_MAX, SUPPLIES, cleanName, heroName, type SaveData, type Supply } from '../core/save';
+import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
+import { assetUrl } from '../render/assets';
+import { nowPlaying, say, setVolume, sfx, volumes, type Volumes } from '../audio/audio';
+import { click, closePanel, css, fmt, esc, panel, posterTag, root } from './common';
+import { isTouch, tap } from './touch';
+import { SUPPLY_INFO, emptyTile, itemName, itemTile, rarityColor, setInfo, slotName, supplyIcon } from './gear';
+
+export { closePanel };
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Se queda hasta que el menú ocupa su sitio. */
+export function showLoading(part: number): void {
+  const el = root.querySelector('.loading') ?? panel('loading box', '<h2>Guardianes Elementales</h2><p role="status"></p><div class="meter"><i></i></div>');
+  text(el.querySelector('p')!, `Cargando ${Math.round(part * 100)} %`);
+  fill(el.querySelector('i')!, part);
+}
+
+// --- Menú -------------------------------------------------------------------
+
+const bar = (label: string, v: number) => `<li><span>${label}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
+
+export function showMenu(save: SaveData, selected: Element, go: { play: (e: Element) => void; gear: (e: Element) => void; shop: (e: Element) => void; stats: (e: Element) => void; rename: (e: Element) => void; player: () => void; sound: () => void; trial: { on: boolean; toggle: () => void }; account?: { label: string; open: () => void } }): void {
+  hideHud();
+  const el = panel('menu', `
+    <header><h1>Guardianes Elementales</h1>
+      <p><button class="who" title="Cambiar tu nombre">${esc(save.player)}</button>${go.account ? `<button class="who cloud" data-go="account">${go.account.label}</button>` : ''}<b class="coin">${fmt(save.coins)}</b><button class="who" data-go="trial" aria-pressed="${go.trial.on}" title="Empieza cada combate eligiendo el nivel y la evolución de cada habilidad">Prueba de habilidades: ${go.trial.on ? 'sí' : 'no'}</button>${save.bestTime ? `<span>Mejor tiempo ${clock(save.bestTime)}</span>` : ''}</p></header>
+    <div class="roster">${ELEMENTS.map((id) => {
+      const c = CHARACTERS[id], p = save.characters[id];
+      return `<button class="hero" data-id="${id}" style="--c:${css(c.color)}">
+        ${posterTag(id)}
+        <span class="info"><small>${save.names[id] ? `${c.title}, nivel ${p.level}` : `Nivel ${p.level}`}</small><strong>${esc(heroName(save, id))}</strong>
+          <span class="more"><em>${c.weaponName}</em><span>${c.blurb}</span>
+            <ul>${bar('Daño', c.stats.attack / 30)}${bar('Ritmo', 0.28 / c.weapon.interval)}${bar('Velocidad', (c.stats.moveSpeed - 120) / 110)}${bar('Vida', c.stats.maxHp / 140)}</ul>
+          </span></span></button>`;
+    }).join('')}</div>
+    <footer><p class="touch">Arrastra el dedo para moverte. Los ataques salen solos.</p><p class="keys">Muévete con WASD o las flechas. Espacio: dash. F: especial. Esc: pausa.</p><div><button class="side" data-go="sound">Sonido</button><button class="side" data-go="rename">Renombrar</button><button class="side" data-go="stats">Estadísticas</button><button class="side" data-go="gear">Equipo</button><button class="side" data-go="shop">Tienda</button><button class="go">Jugar</button></div></footer>`);
+  const pick = (id: Element) => {
+    selected = id;
+    el.style.setProperty('--c', css(CHARACTERS[id].color));
+    el.querySelectorAll<HTMLElement>('.hero').forEach((h) => h.setAttribute('aria-pressed', String(h.dataset.id === id)));
+  };
+  el.querySelectorAll<HTMLElement>('.hero').forEach((h) => {
+    h.addEventListener('click', () => pick(h.dataset.id as Element));
+    h.addEventListener('dblclick', () => go.play(h.dataset.id as Element));
+  });
+  click(el, '.go', () => go.play(selected));
+  click(el, '.who', go.player);
+  if (go.account) click(el, '[data-go=account]', go.account.open);
+  click(el, '[data-go=sound]', go.sound);
+  click(el, '[data-go=trial]', go.trial.toggle);
+  click(el, '[data-go=rename]', () => go.rename(selected));
+  click(el, '[data-go=stats]', () => go.stats(selected));
+  click(el, '[data-go=gear]', () => go.gear(selected));
+  click(el, '[data-go=shop]', () => go.shop(selected));
+  pick(selected);
+}
+
+export function updateAccount(label: string): void {
+  root.querySelectorAll('.cloud').forEach((el) => { el.textContent = label; });
+}
+
+export interface NameForm {
+  title: string; text: string; label: string; value: string; placeholder: string; submit: string;
+  who?: Element;
+  onDone: (name: string) => void;
+  /** Texto del botón para no elegir nombre, y lo que hace. */
+  skip?: [string, () => void];
+}
+
+/** Pide un nombre: el de quien juega o el de un personaje. */
+export function showNameForm(f: NameForm): void {
+  hideHud();
+  const el = panel(`naming ${f.who ? '' : 'alone'}`, `${f.who ? posterTag(f.who) : ''}
+    <form autocomplete="off"><h2>${f.title}</h2><p>${f.text}</p>
+      <label>${f.label}<input name="name" maxlength="${NAME_MAX}" spellcheck="false" value="${esc(f.value)}" placeholder="${esc(f.placeholder)}"></label>
+      <div><button class="go">${f.submit}</button>${f.skip ? `<button type="button" class="plain">${f.skip[0]}</button>` : ''}</div></form>`);
+  if (f.who) el.style.setProperty('--c', css(CHARACTERS[f.who].color));
+  const input = el.querySelector('input')!;
+  el.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); f.onDone(cleanName(input.value)); });
+  if (f.skip) {
+    click(el, '.plain', f.skip[1]);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') f.skip![1](); });
+  }
+  input.focus();
+  input.select();
+}
+
+// --- Partida ----------------------------------------------------------------
+
+let hud: HTMLElement | undefined;
+let parts: Record<string, HTMLElement> = {};
+
+export interface HudActions { supply: (s: Supply) => void; special: () => void; dash: () => void; stats: () => void; gear: () => void; skills: () => void; pause: () => void }
+
+export function showHud(w: World, on: HudActions, lab = false): void {
+  hideHud();
+  closePanel();
+  hud = document.createElement('div');
+  hud.className = 'hud';
+  hud.style.setProperty('--c', css(CHARACTERS[w.element].color));
+  shownGear = undefined;
+  const pic = (name: string) => assetUrl(`interfaz/${name}`) ?? '';
+  hud.innerHTML = `<div class="vitals">
+      <div class="vital hp"><div class="win"><i data-p="hp" style="background-image:url('${pic('vida_relleno')}')"></i></div><div class="guard" title="Daño que frena la defensa"><i data-p="guard"></i></div><img class="fine" src="${pic('vida_marco')}" alt=""><span data-p="hpText"></span></div>
+      <div class="vital exp"><div class="win"><i data-p="xp" style="background-image:url('${pic('exp_relleno')}')"></i></div><img class="fine" src="${pic('exp_marco')}" alt=""><b data-p="level"></b><span data-p="xpText"></span></div></div>
+    <time data-p="time"></time>
+    <div class="right"><span data-p="kills"></span><span class="coin" data-p="coins"></span></div>
+    <div class="boss" data-p="boss" hidden><span data-p="bossName"></span><div><i data-p="bossHp"></i></div></div>
+    <div class="feed" data-p="feed" role="log"></div>
+    <div class="tools"><button tabindex="-1" class="pause" data-do="pause"><i></i><span>Pausa</span></button>${lab ? `<button tabindex="-1" data-do="skills"><img class="fine" src="${assetUrl(`interfaz/cartas/${w.element}`) ?? ''}" alt=""><kbd>H</kbd><span>Habilidades</span></button>` : ''}<button tabindex="-1" data-do="stats"><img class="fine" src="${pic('estadisticas')}" alt=""><kbd>C</kbd><span>Estadísticas</span></button><button tabindex="-1" data-do="gear"><img class="fine" src="${pic('morral')}" alt=""><kbd>B</kbd><span>Equipo</span></button></div>
+    <button class="special" tabindex="-1" data-do="special" data-p="special"><img class="fine" src="${pic(`especial_${w.element}_vacia`)}" alt=""><img class="fine full" data-p="charge" src="${pic(`especial_${w.element}_llena`)}" alt=""><canvas></canvas><span data-p="chargeText"></span></button>
+    <div class="dock"><button tabindex="-1" class="dash" data-do="dash" title="Dash"><img class="fine" src="${pic('dash')}" alt="Dash"><i data-p="dash"></i><kbd>Espacio</kbd></button>
+      <div class="kit" data-p="kit"><p data-p="setText"></p><div data-p="pieces"></div></div></div>
+    <div class="supplies">${SUPPLIES.map((s) => `<button tabindex="-1" data-s="${s}" data-p="${s}" title="${SUPPLY_INFO[s].name}: ${SUPPLY_INFO[s].text}"><kbd>${SUPPLY_INFO[s].key}</kbd><img class="fine" src="${supplyIcon(s)}" alt="${SUPPLY_INFO[s].name}"><b></b></button>`).join('')}</div>
+    <p class="banner" data-p="banner" role="status"></p>`;
+  root.prepend(hud);
+  chargeFx = new ChargeFx(hud.querySelector('.special canvas')!, w.element);
+  chargeAt = w.time;
+  hud.querySelector('.kit')!.addEventListener('click', on.gear);
+  hud.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => tap(b, () => on.supply(b.dataset.s as Supply)));
+  hud.querySelectorAll<HTMLElement>('[data-do]').forEach((b) => tap(b, () => on[b.dataset.do as Exclude<keyof HudActions, 'supply'>]()));
+  // Sin foco: si no, Espacio volvería a pulsar el último botón.
+  hud.addEventListener('mousedown', (e) => e.preventDefault());
+  parts = Object.fromEntries([...hud.querySelectorAll<HTMLElement>('[data-p]')].map((e) => [e.dataset.p!, e]));
+}
+export function updateSupplies(save: SaveData): void {
+  if (!hud) return;
+  for (const s of SUPPLIES) {
+    text(parts[s].querySelector('b')!, String(save.supplies[s]));
+    parts[s].classList.toggle('none', !save.supplies[s]);
+  }
+}
+export function hideHud(): void { hud?.remove(); hud = undefined; }
+
+const text = (el: HTMLElement, s: string) => { if (el.textContent !== s) el.textContent = s; };
+const fill = (el: HTMLElement, v: number) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
+
+/** Descubre el dibujo de izquierda a derecha, sin deformarlo. */
+const reveal = (el: HTMLElement, v: number) => { el.style.clipPath = `inset(0 ${(100 - 100 * Math.max(0, Math.min(1, v))).toFixed(1)}% 0 0)`; };
+
+let chargeFx: ChargeFx | undefined;
+let chargeAt = 0;
+let shownGear: ItemRoll[] | undefined;
+/** Solo muestra las piezas cuando forman un conjunto completo; si no, los huecos vacíos. */
+function updateKit(w: World): void {
+  if (shownGear === w.gear) return;
+  shownGear = w.gear;
+  const set = setInfo(w.gear, w.element);
+  parts.pieces.innerHTML = SLOTS.map((s) => {
+    const i = set.on && (SET_SLOTS.includes(s) || w.set!.full) ? w.gear.find((x) => x.slot === s) : undefined;
+    const name = i ? `${itemName(i, w.element)}, ${RARITIES[i.rarity].name}` : slotName(s);
+    return `<span class="${SET_SLOTS.includes(s) ? '' : 'extra'}" title="${name}"${i ? ` style="--r:${rarityColor(i)}"` : ''}>${i ? itemTile(i, w.element) : emptyTile(s, w.element)}</span>`;
+  }).join('');
+  text(parts.setText, set.short);
+  parts.kit.classList.toggle('on', set.on);
+  parts.kit.style.setProperty('--r', css(RARITIES[w.set?.rarity ?? 0].color));
+}
+
+export function updateHud(w: World): void {
+  if (!hud) return;
+  updateKit(w);
+  reveal(parts.xp, w.xp / runXpToNext(w.level));
+  reveal(parts.hp, w.hp / w.stats.maxHp);
+  reveal(parts.guard, 1 - mitigate(1000, w.stats.defense) / 1000);
+  text(parts.xpText, `${fmt(w.xp)} / ${fmt(runXpToNext(w.level))}`);
+  text(parts.hpText, `${Math.ceil(w.hp)} / ${Math.round(w.stats.maxHp)}`);
+  text(parts.level, `Nivel ${w.level}`);
+  text(parts.time, clock(w.time));
+  text(parts.kills, `${fmt(w.kills)} bajas`);
+  text(parts.coins, fmt(w.coins));
+  const ready = w.charge >= w.chargeNeed;
+  const level = Math.min(1, w.charge / w.chargeNeed);
+  // La llena asoma solo por la ventana; al completarse se ve entera, con su medallón.
+  parts.charge.style.clipPath = ready ? 'none' : `inset(0 ${(100 - (100 * (BAR.from + (BAR.to - BAR.from) * level)) / BAR.w).toFixed(1)}% 0 ${((100 * BAR.from) / BAR.w).toFixed(1)}%)`;
+  // Con el tiempo de la partida: en pausa también se detiene.
+  chargeFx?.draw(level, ready, Math.min(0.05, w.time - chargeAt));
+  chargeAt = w.time;
+  parts.special.classList.toggle('ready', ready);
+  text(parts.chargeText, ready ? `${isTouch() ? '' : 'F  '}¡${CHARACTERS[w.element].special.name}!` : `Especial ${w.charge} / ${w.chargeNeed}`);
+  parts.dash.style.setProperty('--wait', `${(w.dashIn / DASH_COOLDOWN).toFixed(3)}turn`);
+  const b = w.boss;
+  parts.boss.hidden = !b;
+  if (b) { text(parts.bossName, b.type.name); fill(parts.bossHp, b.hp / b.maxHp); }
+}
+
+export function banner(message: string, color = ''): void {
+  if (!hud) return;
+  const el = parts.banner;
+  el.textContent = message;
+  el.style.color = color;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2600 });
+}
+
+/** Aviso pequeño de lo recogido; se ven los últimos cuatro. */
+export function feedItem(i: ItemRoll, who: Element, note = ''): void {
+  if (!hud) return;
+  const el = document.createElement('p');
+  el.style.setProperty('--r', rarityColor(i));
+  el.innerHTML = `${itemTile(i, who)}<span>${itemName(i, who)}<small>${RARITIES[i.rarity].name}${note && `. ${note}`}</small></span>`;
+  parts.feed.append(el);
+  while (parts.feed.children.length > 4) parts.feed.firstChild!.remove();
+  el.animate([{ opacity: 0, transform: 'translateX(-16px)' }, { opacity: 1, transform: 'none', offset: 0.06 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 3600 }).onfinish = () => el.remove();
+}
+
+export function cardIcon(id: string, who: Element): string {
+  const url = assetUrl(`interfaz/cartas/${id === 'maestria' ? who : id}`) ?? (id === 'iman' ? supplyIcon(id) : undefined);
+  return url ? `<img${/\.webp/.test(url) ? ' class="fine"' : ''} src="${url}" alt="">` : '';
+}
+
+/** Marco de las cartas de cada elemento. Se piden al empezar para que la primera subida de nivel ya los tenga. */
+const cardFrame = (e: Element) => assetUrl(`interfaz/cartas/marco_${e}`);
+const warm = ELEMENTS.map(cardFrame).filter((u) => u !== undefined).map((u) => Object.assign(new Image(), { src: u }));
+void warm;
+
+export function showCards(w: World, onPick: (id: string) => void): void {
+  const frame = cardFrame(w.element);
+  const el = panel('cards', `<h2>Nivel ${w.level}</h2><div class="row">${w.cards.map((c, i) => frame ? `
+    <button class="card framed ${c.kind}" data-id="${c.id}" style="background-image:url('${frame}');--len:${Math.max(17, c.name.length)}">
+      <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span><kbd>${i + 1}</kbd></button>` : `
+    <button class="card ${c.kind}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
+  el.style.setProperty('--c', css(CHARACTERS[w.element].color));
+  el.querySelectorAll<HTMLElement>('.card').forEach((b) => b.addEventListener('click', () => onPick(b.dataset.id!)));
+}
+
+const mixer = () => `<div class="mixer">${([['music', 'Música'], ['effects', 'Efectos'], ['voices', 'Voces']] as const).map(([k, label]) => `<label>${label}<input type="range" min="0" max="100" step="5" value="${Math.round(volumes[k] * 100)}" data-vol="${k}"><output>${Math.round(volumes[k] * 100)}</output></label>`).join('')}${nowPlaying() ? `<p>Suena: ${nowPlaying()!.titulo}</p>` : ''}</div>`;
+function wireMixer(el: HTMLElement): void {
+  el.querySelectorAll<HTMLInputElement>('[data-vol]').forEach((i) => {
+    const which = i.dataset.vol as keyof Volumes;
+    i.addEventListener('input', () => { setVolume(which, i.valueAsNumber / 100); i.nextElementSibling!.textContent = i.value; });
+    if (which === 'effects') i.addEventListener('change', () => sfx('moneda', { vol: 0.4, key: true }));
+    if (which === 'voices') i.addEventListener('change', () => say());
+  });
+}
+
+export function showSound(onBack: () => void): void {
+  const el = panel('box', `<h2>Sonido</h2>${mixer()}<p class="credit">Voces: VOICEVOX:四国めたん, VOICEVOX:冥鳴ひまり, VOICEVOX:春日部つむぎ, VOICEVOX:九州そら, VOICEVOX:玄野武宏</p><button class="go">Volver</button>`);
+  wireMixer(el);
+  click(el, '.go', onBack);
+}
+
+export function showPause(onResume: () => void, onQuit: () => void): void {
+  const el = panel('box', `<h2>Pausa</h2>${mixer()}<button class="go">Continuar</button><button class="plain">Terminar partida</button>`);
+  wireMixer(el);
+  click(el, '.go', onResume);
+  click(el, '.plain', onQuit);
+}
+
+export function showResult(w: World, name: string, before: PermProgress, after: PermProgress, onRetry: () => void, onMenu: () => void): void {
+  const c = CHARACTERS[w.element];
+  const el = panel('box result', `<h2>${w.state === 'dead' ? 'Has caído' : 'Partida terminada'}</h2>
+    <dl><dt>Tiempo</dt><dd>${clock(w.time)}</dd><dt>Bajas</dt><dd>${fmt(w.kills)}</dd><dt>Nivel de partida</dt><dd>${w.level}</dd><dt>Monedas</dt><dd>+${fmt(w.coins)}</dd></dl>
+    <p>${esc(name)}: nivel ${before.level}${after.level > before.level ? ` → <b>${after.level}</b>` : ''} de 1000</p>
+    <div class="meter"><i style="transform:scaleX(${after.xp / permXpToNext(after.level)})"></i></div>
+    ${w.loot.length ? `<div class="loot">${[...w.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 12).map((i) => `<div style="--r:${rarityColor(i)}">${itemTile(i, w.element)}<span>${itemName(i, w.element)}<small>${RARITIES[i.rarity].name}</small></span></div>`).join('')}</div>${w.loot.length > 12 ? `<p>y ${w.loot.length - 12} piezas más en tu inventario</p>` : ''}` : ''}
+    <button class="go">Otra partida</button><button class="plain">Volver al menú</button>`);
+  el.style.setProperty('--c', css(c.color));
+  click(el, '.go', onRetry);
+  click(el, '.plain', onMenu);
+}

@@ -1,0 +1,211 @@
+import type { Fx, World } from '../core/world';
+import type { Element } from '../data/characters';
+import catalog from '../../assets/sonido/musica/canciones.json';
+
+/** Una canción del catálogo. `uso` dice cuándo suena. */
+export interface Song { id: string; titulo: string; uso: string; animo: string; bpm: number; tono: string; segundos: number; instrumentos: string[] }
+export const SONGS: Song[] = catalog;
+export type Mood = 'menu' | 'partida' | 'jefe' | 'victoria' | 'derrota';
+
+const urls = (files: Record<string, string>) => new Map(Object.entries(files).map(([p, u]) => [p.split('/').pop()!.replace(/\.\w+$/, ''), u]));
+const EFFECTS = urls(import.meta.glob<string>('/assets/sonido/efectos/*.{wav,mp3,ogg}', { eager: true, query: '?url', import: 'default' }));
+const VOICES = urls(import.meta.glob<string>('/assets/sonido/voces/*.{wav,mp3,ogg}', { eager: true, query: '?url', import: 'default' }));
+const MUSIC = urls(import.meta.glob<string>('/assets/sonido/musica/*.{mp3,ogg,wav}', { eager: true, query: '?url', import: 'default' }));
+
+// --- Volumen ------------------------------------------------------------------
+
+const KEY = 'guardianes-elementales:sonido';
+export interface Volumes { music: number; effects: number; voices: number }
+const unit = (v: unknown, or: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : or);
+function load(): Volumes {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Volumes>;
+    return { music: unit(d.music, 0.6), effects: unit(d.effects, 0.8), voices: unit(d.voices, 0.9) };
+  } catch { return { music: 0.6, effects: 0.8, voices: 0.9 }; }
+}
+export const volumes = load();
+export function setVolume(which: keyof Volumes, v: number): void {
+  volumes[which] = unit(v, volumes[which]);
+  try { localStorage.setItem(KEY, JSON.stringify(volumes)); } catch { /* solo se pierde el ajuste */ }
+  if (ctx && bus) bus.gain.setTargetAtTime(volumes.effects ** 2, ctx.currentTime, 0.02);
+  if (ctx && voiceBus) voiceBus.gain.setTargetAtTime(voiceGain(), ctx.currentTime, 0.02);
+}
+
+// --- Efectos ------------------------------------------------------------------
+
+let ctx: AudioContext | undefined;
+let bus: GainNode | undefined;
+let voiceBus: GainNode | undefined;
+const voiceGain = () => volumes.voices ** 2 * 1.5;
+const buffers = new Map<string, AudioBuffer>();
+const lastAt = new Map<string, number>();
+let voices = 0;
+const MAX_VOICES = 22;
+
+/** El navegador solo deja sonar tras el primer clic o tecla. */
+function unlock(): void {
+  if (!ctx) {
+    ctx = new AudioContext();
+    bus = ctx.createGain();
+    bus.gain.value = volumes.effects ** 2;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -12;
+    limiter.ratio.value = 8;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.15;
+    bus.connect(limiter).connect(ctx.destination);
+    voiceBus = ctx.createGain();
+    voiceBus.gain.value = voiceGain();
+    voiceBus.connect(limiter);
+    for (const [name, url] of [...EFFECTS, ...[...VOICES].map(([n, u]) => [`voz_${n}`, u] as const)]) {
+      fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => buffers.set(name, b)).catch(() => console.warn('Sonido no disponible:', name));
+    }
+  }
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
+  blocked = false;
+}
+// En móvil no basta con apoyar el dedo: cuenta al levantarlo.
+for (const e of ['pointerdown', 'pointerup', 'click', 'keydown'] as const) addEventListener(e, unlock, true);
+
+interface Shot { vol?: number; rate?: number; pan?: number; gap?: number; key?: boolean }
+/** `gap`: segundos mínimos entre dos iguales. `key`: suena aunque haya muchos a la vez. */
+export function sfx(name: string, { vol = 1, rate = 1, pan = 0, gap = 0.05, key = false }: Shot = {}): void {
+  const b = buffers.get(name);
+  if (!ctx || !bus || !b || ctx.state !== 'running' || !volumes.effects) return;
+  const now = ctx.currentTime;
+  if (now - (lastAt.get(name) ?? -9) < gap || (!key && voices >= MAX_VOICES)) return;
+  lastAt.set(name, now);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
+  src.buffer = b;
+  src.playbackRate.value = rate;
+  g.gain.value = vol;
+  p.pan.value = Math.max(-0.7, Math.min(0.7, pan));
+  src.connect(g).connect(p).connect(bus);
+  voices++;
+  src.onended = () => { voices--; src.disconnect(); g.disconnect(); p.disconnect(); };
+  src.start();
+}
+
+let speaking: AudioBufferSourceNode | undefined;
+/** El personaje habla en japonés: el nombre de su especial, o su frase al evolucionar un ataque. */
+export function say(who: Element = hero, line: '' | 'evolucion_' = ''): void {
+  const b = buffers.get(`voz_${line}${who}`);
+  if (!ctx || !voiceBus || !b || ctx.state !== 'running' || !volumes.voices) return;
+  speaking?.stop();
+  const src = speaking = ctx.createBufferSource();
+  src.buffer = b;
+  src.connect(voiceBus);
+  src.onended = () => { src.disconnect(); if (speaking === src) speaking = undefined; };
+  src.start(ctx.currentTime + 0.12);
+}
+
+let expStep = 0;
+let expAt = 0;
+const vary = (n = 0.08) => 1 + (Math.random() * 2 - 1) * n;
+
+/** Sonido de cada suceso del combate. */
+export function soundOf(f: Fx, w: World): void {
+  const el = w.element, pan = 'x' in f ? (f.x - w.x) / 700 : 0;
+  switch (f.t) {
+    case 'attack': return sfx(`ataque_${el}`, { vol: 0.34, rate: vary(), gap: 0.09 });
+    case 'nova': return sfx(`nova_${el}`, { vol: 0.5, rate: vary(0.05), pan, gap: 0.16 });
+    case 'strike': return sfx(`golpe_${el}`, { vol: w.act ? 0.2 : 0.42, rate: vary(), pan, gap: 0.09 });
+    case 'blast': return sfx('estallido', { vol: 0.3, rate: vary(0.12), pan, gap: 0.09 });
+    case 'aura': return sfx(el === 'hielo' ? 'ventisca' : 'llamas', { vol: 0.26, rate: vary(0.05), pan, gap: 0.62 });
+    case 'beam': return sfx('haz', { vol: 0.45, rate: vary(0.04), pan, gap: 0.14 });
+    case 'charged': return sfx('cadena', { vol: 0.6, rate: 0.62, gap: 0.2, key: true });
+    case 'chain': return sfx('cadena', { vol: 0.4, rate: vary(0.1), gap: 0.12 });
+    case 'hit': return f.crit ? sfx('critico', { vol: 0.26, rate: vary(0.1), pan, gap: 0.08 }) : sfx('golpe', { vol: 0.17, rate: vary(0.14), pan, gap: 0.05 });
+    case 'death': return sfx('muerte', { vol: 0.24, rate: vary(0.16), pan, gap: 0.06 });
+    case 'special': return sfx(`especial_${el}`, { vol: 0.9, gap: 0.5, key: true });
+    case 'dash': return sfx('dash', { vol: 0.5, rate: vary(0.05), key: true });
+    case 'hurt': return sfx(f.grave ? 'herido_grave' : 'herido', { vol: 0.6, rate: vary(0.05), gap: 0.12, key: true });
+    case 'heal': return sfx('pocion', { vol: 0.5, key: true });
+    case 'level': return sfx('nivel', { vol: 0.55, key: true });
+    case 'boss': return sfx('jefe', { vol: 0.8, key: true });
+    case 'bossDown': return sfx('jefe_muere', { vol: 0.8, key: true });
+    case 'loot': return f.item.rarity >= 2 ? sfx('equipo_raro', { vol: 0.6, key: true }) : sfx('equipo', { vol: 0.45, key: true });
+    case 'biome': return sfx('listo', { vol: 0.6, key: true });
+    case 'pick':
+      if (f.kind === 'iman') return sfx('equipo_raro', { vol: 0.5, key: true });
+      if (f.kind === 'moneda') return sfx('moneda', { vol: 0.3, gap: 0.08 });
+      // Recoger seguido va subiendo de tono.
+      expStep = w.time - expAt < 0.45 ? Math.min(12, expStep + 1) : 0;
+      expAt = w.time;
+      return sfx('exp', { vol: 0.13, rate: 2 ** (expStep / 24), gap: 0.045 });
+  }
+}
+
+addEventListener('click', (e) => { if ((e.target as Element2)?.closest?.('button')) sfx('boton', { vol: 0.4, key: true }); }, true);
+type Element2 = globalThis.Element | null;
+
+// --- Música -------------------------------------------------------------------
+
+let mood: Mood | undefined;
+let hero: Element = 'fuego';
+let queue: string[] = [];
+let current: { song: Song; el: HTMLAudioElement; gain: number; out: boolean } | undefined;
+const leaving = new Set<NonNullable<typeof current>>();
+let blocked = true;
+let duck = 1;
+let duckTo = 1;
+
+/** Baraja una lista sin repetir de entrada la que acaba de sonar. */
+export function shuffled(ids: string[], last?: string, rng: () => number = Math.random): string[] {
+  const a = [...ids];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (a.length > 1 && a[0] === last) a.push(a.shift()!);
+  return a;
+}
+const used = (...u: string[]) => SONGS.filter((s) => u.includes(s.uso) && MUSIC.has(s.id)).map((s) => s.id);
+
+function refill(first: boolean): string[] {
+  const last = current?.song.id;
+  switch (mood) {
+    case 'jefe': return shuffled(used('jefe'), last);
+    case 'victoria': return [...used('victoria'), ...used('calma'), ...used('menu')];
+    case 'derrota': return [...used('calma'), ...used('menu')];
+    // La partida abre con el tema del personaje y sigue con las de combate.
+    case 'partida': return first ? [...used(hero), ...shuffled(used('combate'))] : shuffled([...used('combate'), ...used(hero)], last);
+    default: return [...used('menu'), ...used('calma')];
+  }
+}
+
+function next(first = false): void {
+  if (!queue.length) queue = refill(first);
+  const id = queue.shift();
+  const song = SONGS.find((s) => s.id === id);
+  if (!song) return;
+  if (current) { current.out = true; leaving.add(current); }
+  const el = new Audio(MUSIC.get(song.id));
+  el.volume = 0;
+  const mine = current = { song, el, gain: first && leaving.size === 0 ? 0.6 : 0, out: false };
+  el.onended = () => { if (current === mine) next(); };
+  el.onerror = () => { console.warn('Canción no disponible:', song.id); if (current === mine) current = undefined; };
+}
+
+/** Cambia el ambiente musical, con fundido. */
+export function setMood(m: Mood, who: Element = hero): void {
+  if (m === mood && who === hero) return;
+  // Tras el jefe la partida sigue con otra de combate, no con la de apertura.
+  const back = mood === 'jefe' && m === 'partida';
+  mood = m;
+  hero = who;
+  queue = [];
+  next(!back);
+}
+export const setDuck = (on: boolean): void => { duckTo = on ? 0.4 : 1; };
+export const nowPlaying = (): Song | undefined => (blocked ? undefined : current?.song);
+
+setInterval(() => {
+  const step = 0.05;
+  duck += (duckTo - duck) * 0.15;
+  const quiet = blocked || document.hidden || !volumes.music;
+  for (const t of current ? [current, ...leaving] : [...leaving]) {
+    t.gain = Math.max(0, Math.min(1, t.gain + (t.out ? -step : step * 1.4)));
+    t.el.volume = Math.min(1, t.gain * duck * volumes.music ** 2 * 0.9);
+    if (t.out && !t.gain) { t.el.pause(); t.el.removeAttribute('src'); leaving.delete(t); continue; }
+    if (quiet) { if (!t.el.paused) t.el.pause(); } else if (t.el.paused && !t.el.ended) t.el.play().catch((e: Error) => { if (e.name === 'NotAllowedError') blocked = true; });
+  }
+}, 50);
+document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend().catch(() => {}); else if (ctx) ctx.resume().catch(() => {}); });

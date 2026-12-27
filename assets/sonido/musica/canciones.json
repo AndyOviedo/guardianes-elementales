@@ -1,0 +1,22 @@
+[
+  {"id":"guardianes_elementales","titulo":"Guardianes Elementales","uso":"menu","animo":"Épica y luminosa","bpm":150,"tono":"D menor","segundos":108,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"filo_de_brasas","titulo":"Filo de Brasas","uso":"fuego","animo":"Ardiente y feroz","bpm":168,"tono":"E menor","segundos":97,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"danza_de_escarcha","titulo":"Danza de Escarcha","uso":"hielo","animo":"Ágil y cristalina","bpm":172,"tono":"B menor","segundos":93,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"alba_sagrada","titulo":"Alba Sagrada","uso":"luz","animo":"Brillante y veloz","bpm":160,"tono":"D mayor","segundos":102,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"luna_carmesi","titulo":"Luna Carmesí","uso":"oscuridad","animo":"Gótica y elegante","bpm":140,"tono":"C menor","segundos":116,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"voltaje","titulo":"Voltaje","uso":"rayo","animo":"Eléctrica y desafiante","bpm":176,"tono":"F# menor","segundos":93,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"rey_de_gelatina","titulo":"El Rey de Gelatina","uso":"jefe","animo":"Burlona y saltarina","bpm":144,"tono":"G menor","segundos":113,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"vals_del_conde","titulo":"Vals del Conde","uso":"jefe","animo":"Vals siniestro","bpm":186,"tono":"A menor","segundos":86,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"hierro_maldito","titulo":"Hierro Maldito","uso":"jefe","animo":"Pesada e implacable","bpm":160,"tono":"D menor","segundos":102,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"corazon_de_amatista","titulo":"Corazón de Amatista","uso":"jefe","animo":"Colosal y oscura","bpm":132,"tono":"C# menor","segundos":123,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"horda_sin_fin","titulo":"Horda sin Fin","uso":"combate","animo":"Galope heroico","bpm":172,"tono":"E menor","segundos":95,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"contra_el_viento","titulo":"Contra el Viento","uso":"combate","animo":"Optimista y libre","bpm":164,"tono":"G mayor","segundos":99,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"ceniza_y_acero","titulo":"Ceniza y Acero","uso":"combate","animo":"Tensa y decidida","bpm":150,"tono":"A menor","segundos":108,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"medianoche_en_la_torre","titulo":"Medianoche en la Torre","uso":"combate","animo":"Melancólica y amplia","bpm":126,"tono":"F menor","segundos":129,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"cazadores_de_jefes","titulo":"Cazadores de Jefes","uso":"combate","animo":"Agresiva y rápida","bpm":180,"tono":"D# menor","segundos":91,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"cielo_de_acuarela","titulo":"Cielo de Acuarela","uso":"calma","animo":"Tranquila y cálida","bpm":112,"tono":"C mayor","segundos":144,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"ultima_llama","titulo":"Última Llama","uso":"combate","animo":"Emotiva y valiente","bpm":156,"tono":"G# menor","segundos":104,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"sin_retirada","titulo":"Sin Retirada","uso":"combate","animo":"Marcial y firme","bpm":166,"tono":"C menor","segundos":98,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"el_mas_fuerte","titulo":"El Más Fuerte","uso":"jefe","animo":"Batalla final","bpm":184,"tono":"F# menor","segundos":89,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"victoria_al_amanecer","titulo":"Victoria al Amanecer","uso":"victoria","animo":"Triunfal y alegre","bpm":148,"tono":"A mayor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]}
+]

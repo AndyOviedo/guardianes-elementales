@@ -1,0 +1,290 @@
+import * as Phaser from 'phaser';
+import { RARITIES } from '../core/gear';
+import { crossOf, helixAt, type Fx, type World } from '../core/world';
+import { SKILLS, skillAt } from '../data/skills';
+import { Aura, Dust, OVER, Rainbow, Vfx, arc, beam, glacier, inferno, meteor, overload, rnd, sparks, special, stormArms, thunder } from './vfx';
+
+const WASH = { fuego: 0x5c1004, hielo: 0x071a40, luz: 0x4a3a10, oscuridad: 0x06020c, rayo: 0x0b1436 } as const;
+/** Giro y colocación del dibujo del tajo: cuánto se adelanta su centro respecto al del arco. */
+const LEAD = { fuego: 0.18, hielo: 0, oscuridad: 0.06, luz: 0, rayo: 0 } as const;
+
+/** Tonos de las hebras de Rayo: los de su bala, y los del disparo cargado. */
+const BLUE = { dark: 0x1b2fa8, mid: 0x3f7bff, light: 0xa9d6ff, glow: 0x2f62ff }, RED = { dark: 0x7a0614, mid: 0xff2b32, light: 0xffaea0, glow: 0xff1a1a };
+
+/** Convierte los sucesos de la partida en efectos. Lo que marca un lugar en el suelo se dibuja con formas. */
+export class FxLayer {
+  readonly v: Vfx;
+  private aura?: Aura;
+  private rainbow: Rainbow;
+  private dust: Dust;
+  private strands: Phaser.GameObjects.Graphics;
+  private frost = 0;
+  private cores?: Phaser.GameObjects.Sprite[];
+  private sips = 0;
+  private warns: { x: number; y: number; r: number; age: number; life: number }[] = [];
+  private act = { age: 0, life: 0 };
+  private disc?: Phaser.GameObjects.Sprite;
+  private trail = 0;
+  private impacts = 0;
+  private cage?: Phaser.GameObjects.Graphics[];
+  private arms = 0;
+  private burst = { at: -1, x: 0, y: 0 };
+
+  constructor(scene: Phaser.Scene, private g: Phaser.GameObjects.Graphics, private color: number) {
+    this.v = new Vfx(scene);
+    this.rainbow = new Rainbow(this.v);
+    this.dust = new Dust(this.v);
+    this.strands = scene.add.graphics().setDepth(OVER - 1);
+  }
+
+  add(f: Fx, w: World): void {
+    const { v } = this, el = w.element;
+    switch (f.t) {
+      case 'slash': this.slash(f, el); break;
+      case 'nova':
+        if (el === 'hielo') { glacier(v, f.x, f.y, f.r); break; }
+        if (el === 'fuego') { inferno(v, f.x, f.y, f.r, f.evo); break; }
+        if (el === 'rayo') { overload(v, f.x, f.y, f.r, f.evo); break; }
+        v.add(`nova_${el}`, f.x, f.y, { size: f.r * 2.32, life: 0.62 });
+        v.add('brillo', f.x, f.y, { size: f.r * 2.4, life: 0.35, add: true, tint: this.color, alpha: 0.6, fade: [0, 1] });
+        sparks(v, f.x, f.y, 12, this.color, f.r * 1.8, 22);
+        break;
+      case 'fan':
+        v.add('circulo_luz', f.x, f.y + 10, { size: 150 + 22 * f.evo, w: 210 + 30 * f.evo, life: 0.3, layer: 'suelo', add: true, fade: [0.1, 0.6], grow: 1.35 });
+        v.add('impacto_luz', f.x, f.y, { size: 150 + 25 * f.evo, life: 0.22, angle: rnd(0, 6), alpha: 0.7 });
+        break;
+      case 'strike':
+        if (el === 'luz') { v.add('golpe_luz', f.x, f.y, { size: f.r * 4.6, w: f.r * 3.6, life: 0.6, origin: [0.5, 0.86] }); sparks(v, f.x, f.y, 5, 0xffe28a, 200, 20); }
+        else if (el === 'oscuridad') {
+          // Bajo los personajes, para que las grietas no los tapen.
+          v.add('golpe_oscuridad', f.x, f.y, { size: f.r * 2.7, life: 0.62, layer: 'suelo', angle: rnd(-0.5, 0.5), flipX: Math.random() < 0.5 });
+          sparks(v, f.x, f.y, 5, 0xff3f7a, 170, 18);
+        } else if (el === 'rayo') thunder(v, f.x, f.y, f.r * 3.4);
+        else if (el === 'hielo') v.add('impacto_hielo', f.x, f.y, { size: f.r * 2.4, life: 0.4 });
+        // El meteoro de Fuego empieza a caer con el aviso.
+        break;
+      case 'warn':
+        if (f.foe) this.warns.push({ x: f.x, y: f.y, r: f.r, age: 0, life: f.delay });
+        else if (el === 'fuego') meteor(v, f.x, f.y, f.r, f.delay);
+        // Los ataques propios se anuncian con un resplandor que se concentra.
+        else v.add('brillo', f.x, f.y, { size: f.r * 2, w: f.r * 2.8, life: f.delay, layer: 'suelo', add: true, tint: this.color, alpha: 0.55, fade: [0.7, 0], grow: 0.6 });
+        break;
+      case 'blast':
+        // La ráfaga de Rayo acierta varias veces seguidas en el mismo sitio: un solo estallido basta.
+        if (w.time - this.burst.at < 0.09 && w.time >= this.burst.at && Math.hypot(f.x - this.burst.x, f.y - this.burst.y) < f.r) break;
+        this.burst = { at: w.time, x: f.x, y: f.y };
+        v.add(`estallido_${el}`, f.x, f.y, { size: f.r * 2.2, life: 0.32, angle: rnd(0, 6), flipX: Math.random() < 0.5 }); break;
+      case 'aura': this.aura?.pulse(f.x, f.y, f.r); break;
+      case 'beam': beam(v, f.x, f.y, f.angle, f.length, f.width); break;
+      case 'charged': {
+        const x = w.x + Math.cos(f.angle) * 34, y = w.y + Math.sin(f.angle) * 34;
+        v.add('impacto_rayo', x, y, { size: 170, life: 0.3, tint: 0xff5048 });
+        v.add('brillo', x, y, { size: 230, life: 0.3, add: true, tint: 0xff2a20, fade: [0, 1] });
+        sparks(v, x, y, 12, 0xff5a40, 330, 24);
+        break;
+      }
+      case 'pierced':
+        v.add('brillo', f.x, f.y, { size: 95, life: 0.22, add: true, tint: 0xff2a20, fade: [0, 1] });
+        sparks(v, f.x, f.y, 4, 0xff6a50, 260, 20);
+        break;
+      case 'chain':
+        f.points.forEach((p, i) => {
+          if (!i) { v.add('impacto_rayo', p.x, p.y - 10, { size: 74, life: 0.28 }); return; }
+          const delay = (i - 1) * 0.035;
+          arc(v, f.points[i - 1], p, 92, delay);
+          v.add('golpe_rayo', p.x, p.y, { size: 118, life: 0.34, delay, origin: [0.5, 0.775] });
+          sparks(v, p.x, p.y, 4, i % 2 ? 0x9cc8ff : 0xffc15a, 210, 17, delay);
+        });
+        break;
+      case 'ash':
+        for (let i = 0; i < 4; i++) v.add('niebla', f.x + rnd(-0.5, 0.5) * f.r, f.y, { size: f.r * rnd(0.6, 1.1), life: rnd(0.5, 0.9), frame: i, tint: i % 2 ? 0x2a1a3c : 0x6b5a86, alpha: 0.75, vx: rnd(-26, 26), vy: rnd(-80, -30), fade: [0.05, 0.7] });
+        break;
+      case 'death': v.add('muerte', f.x, f.y - f.enemy.r * 0.3, { size: f.enemy.r * 3.6, life: 0.42 }); break;
+      case 'level': v.add('nivel', w.x, w.y + 24, { size: 250, life: 0.9, origin: [0.5, 0.87] }); break;
+      case 'special':
+        this.act = { age: 0, life: f.life };
+        special(v, w, f.life);
+        break;
+      case 'impact': this.impact(f, w); break;
+      case 'heal': for (let i = 0; i < 9; i++) v.add('chispa', w.x + rnd(-22, 22), w.y + rnd(-20, 24), { size: rnd(12, 22), life: rnd(0.5, 0.9), delay: i * 0.03, add: true, tint: 0x7dff9b, vy: rnd(-110, -50), fade: [0.1, 0.5] }); break;
+    }
+  }
+
+  /** Una diagonal de la X de Hielo; la otra daga traza la contraria. En pantalla siempre se ve como una X. */
+  private cut(f: Extract<Fx, { t: 'slash' }>): void {
+    const { v } = this, c = crossOf(f.r, f.arc), x = f.x + Math.cos(f.angle) * c.ahead, y = f.y + Math.sin(f.angle) * c.ahead;
+    const angle = f.mirrored ? Math.PI * 0.75 : Math.PI / 4, size = c.r * 2.25;
+    v.add('tajo_cruz_hielo', x, y, { size, life: f.mirrored ? 0.27 : 0.34, angle });
+    v.add('brillo', x, y, { size: size * 0.32, w: size * 1.05, life: 0.22, angle, add: true, tint: 0x4db4ff, alpha: 0.5, fade: [0.1, 0.8] });
+    for (let i = 0; i < 5; i++) {
+      const u = (i / 4 - 0.5) * 1.7 * c.r, side = i % 2 ? 1 : -1;
+      v.add('trozo_hielo', x + Math.cos(angle) * u, y + Math.sin(angle) * u, { size: rnd(9, 17), life: 0.35, delay: i * 0.02, frame: i, vx: -Math.sin(angle) * side * 130, vy: Math.cos(angle) * side * 130, spin: 9, fade: [0, 0.5] });
+    }
+  }
+
+  /**
+   * Balas que se entrelazan de Rayo, en 2.5D: cada una pasa por delante y por detrás de su pareja.
+   * Lo del fondo es fino y oscuro; lo de delante, grueso, claro y con contorno.
+   * Las normales solo dejan una estela corta; las cargadas, dos hebras largas con chispas entre ambas.
+   */
+  private helices(w: World): void {
+    const g = this.strands.clear(), STEP = 7;
+    const strands = w.shots.flatMap((s) => {
+      const h = s.helix;
+      if (!h) return [];
+      const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = s.charged ? 430 : 72;
+      const pts = [];
+      for (let d = 0; d <= Math.min(long, h.gone); d += STEP) {
+        const { off, phase } = helixAt(h, h.gone - d), ax = h.x + ux * (h.gone - d), ay = h.y + uy * (h.gone - d);
+        pts.push({ x: ax - uy * off, y: ay + ux * off, ax, ay, z: Math.cos(phase) * h.side, a: (1 - d / long) ** 0.6 });
+      }
+      return [{ pts, ux, uy, thick: s.charged ? s.r / 15 : 0.5 + s.r / 30, c: s.charged ? RED : BLUE, live: h.side, sparks: s.charged }];
+    });
+    // Capa por capa, para que los tramos se fundan en un tubo continuo.
+    const tube = (front: boolean) => {
+      for (const { pts, thick, c } of strands) {
+        const layers: [number, number, number][] = front ? [[1.9, c.glow, 0.14], [1.3, c.dark, 1], [1, c.mid, 1], [0.6, c.light, 1], [0.26, 0xffffff, 1]] : [[1.9, c.glow, 0.12], [1, c.dark, 1], [0.35, c.mid, 1]];
+        for (const [n, color, a] of layers) for (let i = 1; i < pts.length; i++) {
+          const p = pts[i], q = pts[i - 1];
+          if (p.z >= 0 !== front) continue;
+          const wide = (3 + 7 * (0.5 + 0.5 * p.z)) * thick * n * p.a, ex = (p.x - q.x) * 0.12, ey = (p.y - q.y) * 0.12;
+          g.lineStyle(wide, color, a).lineBetween(q.x - ex, q.y - ey, p.x + ex, p.y + ey);
+        }
+      }
+    };
+    tube(false);
+    // Descargas entre las dos balas: quebradas y cambiantes, del mismo color.
+    const flick = Math.floor(w.time * 24);
+    for (const { pts, ux, uy, thick, c, live, sparks } of strands) if (sparks) for (let i = 3; i < pts.length; i += 4) {
+      const p = pts[i], shake = Math.sin(i * 12.9 + flick * 7.3 + live) * 7 * thick, mx = (p.x + p.ax) / 2 + ux * shake, my = (p.y + p.ay) / 2 + uy * shake;
+      for (const [n, color, a] of [[5, c.glow, 0.4], [1.8, c.light, 0.95]]) g.lineStyle(n * thick, color, a * p.a).lineBetween(p.x, p.y, mx, my).lineBetween(mx, my, p.ax, p.ay);
+    }
+    tube(true);
+  }
+
+  /** Energía roja que Rayo acumula entre sus pistolas: dos núcleos que se persiguen y crecen. */
+  private charging(w: World, dt: number): void {
+    const { v } = this, k = w.state === 'dead' ? 0 : w.loading;
+    this.cores ??= [0, 1].flatMap(() => [v.own('brillo').setTint(0xff2a2a).setBlendMode(Phaser.BlendModes.ADD), v.own('brillo').setTint(0xffd0c8).setBlendMode(Phaser.BlendModes.ADD)]);
+    const t = w.time * (7 + 9 * k), cy = w.y - 4;
+    this.cores.forEach((s, i) => {
+      if (!s.setVisible(k > 0).visible) return;
+      const a = t + (i >> 1) * Math.PI, z = Math.sin(a), size = (i % 2 ? 20 : 66) * (0.35 + 0.65 * k) * (1 + 0.3 * z) * (k >= 1 ? 1.15 + 0.12 * Math.sin(w.time * 40) : 1);
+      s.setPosition(w.x + Math.cos(a) * (38 - 8 * k), cy + z * 13).setDisplaySize(size, size).setDepth(w.y + z * 20).setAlpha(0.95);
+    });
+    if (!k) return;
+    for (this.sips += dt * 34; this.sips >= 1; this.sips--) {
+      const a = rnd(0, 6.283), far = rnd(60, 105);
+      v.add('chispa', w.x, cy, { size: rnd(10, 18), life: rnd(0.25, 0.42), add: true, tint: Math.random() < 0.3 ? 0xffc0a0 : 0xff3a3a, fade: [0.3, 0.2], step: (s, q) => { const d = far * (1 - q) ** 1.5, b = a + q * 2.2; s.setPosition(w.x + Math.cos(b) * d, cy + Math.sin(b) * d * 0.7); } });
+    }
+  }
+
+  private slash(f: Extract<Fx, { t: 'slash' }>, el: World['element']): void {
+    if (el === 'hielo') { this.cut(f); return; }
+    const { v } = this, size = (f.r * 2.05) / 0.86, d = (LEAD[el] * size) / 2, dir = f.mirrored ? -1 : 1;
+    const x = f.x + Math.cos(f.angle) * d, y = f.y + Math.sin(f.angle) * d, life = el === 'fuego' ? 0.36 : 0.44;
+    v.add(`tajo_${el}`, x, y, { size, life, angle: f.angle, flipY: f.mirrored });
+    if (el === 'oscuridad') {
+      v.add('brillo', f.x, f.y, { size: size * 0.95, life: 0.3, layer: 'suelo', add: true, tint: 0x8a1f6a, alpha: 0.4, fade: [0.1, 0.8] });
+    }
+    const n = el === 'oscuridad' ? 6 : 9;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), a = f.angle + dir * (u - 0.5) * Math.min(f.arc, 4), delay = u * life * 0.45, r = f.r * rnd(0.78, 0.98);
+      const px = f.x + Math.cos(a) * r, py = f.y + Math.sin(a) * r;
+      if (el === 'oscuridad') v.add('llama_oscuridad', px, py + 14, { size: rnd(46, 78), life: rnd(0.45, 0.75), delay, frame: 'loop', layer: 'medio', origin: [0.5, 0.93], fade: [0.1, 0.5] });
+      else v.add('chispa', px, py, { size: rnd(12, 24), life: 0.45, delay, add: true, tint: 0xff9a3a, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 - 60, fade: [0, 0.6] });
+      if (el === 'oscuridad' && i % 2) v.add('chispa', px, py, { size: rnd(14, 26), life: 0.4, delay, add: true, tint: 0xff3f7a, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, fade: [0, 0.6] });
+    }
+  }
+
+  /** Cada enemigo alcanzado por el especial. Con mucha horda se simplifica. */
+  private impact(f: Extract<Fx, { t: 'impact' }>, w: World): void {
+    const { v } = this, el = w.element, size = Math.max(100, f.r * 4), rich = this.impacts++ < 14;
+    v.add(`impacto_${el}`, f.x, f.y, { size, life: 0.4, angle: rnd(0, 6) });
+    if (!rich) return;
+    if (el === 'luz') v.add('golpe_luz', f.x, f.y + f.r * 0.5, { size: size * 2.2, w: size * 1.3, life: 0.45, origin: [0.5, 0.86] });
+    else if (el === 'oscuridad') v.add('golpe_oscuridad', f.x, f.y, { size: size * 1.4, life: 0.5, angle: rnd(-0.8, 0.8) });
+    else if (el === 'rayo') { const a = rnd(0, 6.283), d = rnd(90, 170); arc(v, { x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d }, f, 80); }
+    else if (el === 'fuego') v.add('estallido_fuego', f.x, f.y, { size: size * 1.5, life: 0.45 });
+    else sparks(v, f.x, f.y, 4, 0xd6f3ff, 220, 22);
+  }
+
+  draw(w: World, dt: number): void {
+    const { g, color, v } = this;
+    const dark = w.element === 'oscuridad';
+    this.impacts = 0;
+    g.clear();
+    if ((this.act.age += dt) < this.act.life) {
+      const k = this.act.age / this.act.life, a = Math.min(1, k * 8, (1 - k) * 4) * (dark ? 0.86 : w.element === 'hielo' ? 0.78 : 0.62);
+      g.fillStyle(WASH[w.element], a).fillRect(w.x - w.view.w - 60, w.y - w.view.h - 60, w.view.w * 2 + 120, w.view.h * 2 + 120);
+    }
+    // Columna de luz del color del rango sobre el equipo valioso.
+    for (const p of w.pickups) {
+      if (!p.item) continue;
+      const c = RARITIES[p.item.rarity].color, pulse = 0.5 + 0.2 * Math.sin(w.time * 5);
+      g.fillStyle(c, 0.5 * pulse).fillEllipse(p.x, p.y + 18, 66, 28);
+      if (p.item.rarity) g.fillStyle(c, 0.3 * pulse).fillRect(p.x - 13, p.y - 190, 26, 190).fillStyle(c, 0.7 * pulse).fillRect(p.x - 4, p.y - 190, 8, 190);
+    }
+    this.warns = this.warns.filter((q) => (q.age += dt) < q.life);
+    for (const q of this.warns) {
+      const k = q.age / q.life;
+      g.lineStyle(2, color, 0.3 + 0.5 * k).strokeEllipse(q.x, q.y, q.r * 2, q.r * 1.8).fillStyle(color, 0.18 * k).fillEllipse(q.x, q.y, q.r * 2 * k, q.r * 1.8 * k);
+    }
+
+    const s = SKILLS.find((q) => q.kind === 'aura' && w.skills.has(q.id));
+    if (!s && this.aura) this.aura.hide();
+    if (s) (this.aura ??= new Aura(v, w.element === 'hielo')).update(w.x, w.y, skillAt(s, w.skills.get(s.id)!).radius, dt);
+    this.rainbow.update(w.x, w.y, w.state !== 'dead' && w.charge >= w.chargeNeed, w.moving, dt);
+    this.dust.update(w, w.state !== 'dead' && w.set?.active && w.set.rarity >= 3 ? w.set.rarity : 0, dt);
+    this.scythe(w, dt);
+    this.helices(w);
+    this.gyro(w, dt);
+    this.charging(w, dt);
+    // Escarcha que deja el tajo helado del conjunto.
+    for (this.frost += dt * 45; this.frost >= 1; this.frost--) for (const s of w.shots) if (s.cross) {
+      const x = s.x + rnd(-50, 50), y = s.y + rnd(-50, 50);
+      v.add('copo_hielo', x, y, { size: rnd(12, 26), life: rnd(0.4, 0.8), frame: Math.floor(rnd(0, 8)), vx: s.vx * 0.12, vy: s.vy * 0.12 + 20, spin: rnd(-4, 4), fade: [0, 0.6] });
+      v.add('niebla', x, y, { size: rnd(50, 95), life: 0.55, frame: Math.floor(rnd(0, 8)), tint: 0xbfeaff, alpha: 0.4, layer: 'suelo', fade: [0.1, 0.7] });
+    }
+    v.update(dt);
+  }
+
+  /** Tempestad final: jaula de rayos que gira en 3D alrededor de Rayo, y brazos de tormenta que barren la pantalla. */
+  private gyro(w: World, dt: number): void {
+    const on = !!w.act && w.element === 'rayo', end = w.act ? w.act.total - 0.45 : 0;
+    this.cage ??= [OVER - 3, OVER + 3].map((d) => this.v.graphics(d));
+    for (const g of this.cage) g.clear();
+    if (!on) return;
+    const t = w.act!.t, k = t / end, grow = Math.min(1, t / 0.35), cy = w.y - 12;
+    if (k >= 1) return;
+    // Al final se cierra sobre él antes de estallar.
+    const R = (105 + 45 * k) * grow * (k > 0.86 ? 1 - ((k - 0.86) / 0.14) * 0.75 : 1), flick = Math.floor(t * 22), N = 46;
+    for (let ring = 0; ring < 4; ring++) {
+      const r = R * (1 + ring * 0.17), tilt = 0.5 + ring * 0.8 + t * (1.1 + ring * 0.35), turn = t * (ring % 2 ? -3.4 : 2.7) + ring, pts = [];
+      for (let i = 0; i <= N; i++) {
+        const a = ((i % N) / N) * Math.PI * 2, wob = 1 + 0.085 * Math.sin((i % N) * 12.9898 + flick * 4.7 + ring * 31) + 0.05 * Math.sin((i % N) * 4.1 - flick * 2.3);
+        const px = Math.cos(a) * r * wob, q = Math.sin(a) * r * wob, py = q * Math.cos(tilt), pz = q * Math.sin(tilt);
+        pts.push({ x: w.x + px * Math.cos(turn) + pz * Math.sin(turn), y: cy + py, z: (pz * Math.cos(turn) - px * Math.sin(turn)) / r });
+      }
+      for (const [n, c, al] of [[5, BLUE.glow, 0.2], [2.4, BLUE.mid, 0.7], [1, 0xffffff, 0.95]]) for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], z = (a.z + b.z) / 2;
+        this.cage[z > 0 ? 1 : 0].lineStyle((2.1 + 1.5 * z) * n, c, al * (0.62 + 0.38 * z)).lineBetween(a.x, a.y, b.x, b.y);
+      }
+    }
+    for (this.arms += dt * 9; this.arms >= 1; this.arms--) stormArms(this.v, w, t);
+  }
+
+  /** La guadaña del especial: disco de filos con una estela de copias y llamas negras. */
+  private scythe(w: World, dt: number): void {
+    const { v } = this, s = w.scythe;
+    if (!s) { this.disc?.setVisible(false); return; }
+    const size = 330, t = this.act.age;
+    this.disc ??= v.own('luna_oscuridad');
+    this.disc.setVisible(true).setPosition(s.x, s.y).setDisplaySize(size, size).setFrame(Math.floor(t * 40) % 8).setRotation(t * 9);
+    for (this.trail += dt * 26; this.trail >= 1; this.trail--) {
+      v.add('luna_oscuridad', s.x, s.y, { size: size * 0.95, life: 0.32, frame: Math.floor(rnd(0, 8)), angle: t * 9, alpha: 0.5, fade: [0, 1], grow: 0.75 });
+      v.add('llama_oscuridad', s.x + rnd(-110, 110), s.y + rnd(-80, 110), { size: rnd(70, 140), life: rnd(0.5, 0.9), frame: 'loop', layer: 'medio', origin: [0.5, 0.93], fade: [0.1, 0.5] });
+      if (Math.random() < 0.5) sparks(v, s.x + rnd(-120, 120), s.y + rnd(-120, 120), 1, 0xff3f7a, 220, 28);
+    }
+  }
+}

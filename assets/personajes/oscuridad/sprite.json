@@ -1,0 +1,21 @@
+{
+  "ancho": 272,
+  "alto": 192,
+  "pie": 188,
+  "escala": 1.17,
+  "pixel": false,
+  "golpe": 5,
+  "capas": true,
+  "fps": {
+    "caminar": 13,
+    "quieto": 4,
+    "atacar": 12,
+    "atacar_caminando": 12,
+    "piernas": 14,
+    "dash": 20,
+    "herido": 10,
+    "herido_grave": 9,
+    "habilidad": 8,
+    "morir": 5
+  }
+}

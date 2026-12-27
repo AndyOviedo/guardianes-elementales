@@ -1,0 +1,95 @@
+"""Efectos de sonido sintetizados. Uso: PYLIB=carpeta python -I generar.py salida [nombre...]"""
+import os, sys, wave
+sys.path.insert(0, os.environ.get('PYLIB', ''))
+import numpy as np
+from scipy.signal import istft, stft
+SR = 32000
+R = np.random.default_rng(7)
+T = lambda d: np.arange(int(SR * d)) / SR
+def env(t, a, d, p=1.0): return np.minimum(1, t / max(a, 1e-4)) * np.exp(-np.maximum(0, t - a) / d) ** p
+def tono(t, f, armon=(1,), fm=0, fmr=1, fmd=.2):
+    f = np.broadcast_to(np.asarray(f, float), t.shape); ph = 2 * np.pi * np.cumsum(f) / SR; m = fm * np.exp(-t / fmd) * np.sin(ph * fmr)
+    return sum(a * np.sin(ph * (k + 1) + m) for k, a in enumerate(armon))
+def ruido(d, f, ancho=.6, seco=False):
+    """Ruido filtrado: f(k) es la frecuencia central a lo largo del sonido, ancho en octavas."""
+    n = int(SR * d); x = R.standard_normal(n + 2048); fr, tt, z = stft(x, SR, nperseg=512, noverlap=384); k = np.clip(tt / d, 0, 1); c = f(k) if callable(f) else np.full_like(k, f); an = ancho(k) if callable(ancho) else ancho
+    z *= np.exp(-.5 * ((np.log2(np.maximum(fr, 20))[:, None] - np.log2(c)[None]) / an) ** 2); y = istft(z, SR, nperseg=512, noverlap=384)[1][:n]; return y / (np.abs(y).max() + 1e-9)
+def eco(x, d=.5, n=5, g=.5, t0=.06):
+    y = np.concatenate([x, np.zeros(int(SR * d))]); o = y.copy()
+    for i in range(1, n + 1): s = int(SR * t0 * i * (1 + .13 * (i % 3))); o[s:] += y[:-s] * g ** i
+    return o
+def cola(x, d=.7, g=.3, brillo=3500):
+    n = int(SR * d); h = R.standard_normal(n) * np.exp(-np.arange(n) / (n / 5)); H = np.fft.rfft(h, 1 << 18); f = np.fft.rfftfreq(1 << 18, 1 / SR); H *= 1 / (1 + (f / brillo) ** 2) * (f / (f + 180)); X = np.fft.rfft(x, 1 << 18); w = np.fft.irfft(X * H)[:len(x) + n]; w /= np.abs(w).max() + 1e-9
+    y = np.concatenate([x, np.zeros(n)]); return y + w * g * np.abs(x).max()
+def mezcla(*cs):
+    n = max(int(s * SR) + len(x) for x, s, _ in cs); y = np.zeros(n)
+    for x, s, g in cs: i = int(s * SR); y[i:i + len(x)] += x * g
+    return y
+sat = lambda x, g=2: np.tanh(x * g)
+def corte(d, a, b, an=.7): t = T(d); return ruido(d, lambda k: a * (b / a) ** k, an) * np.sin(np.pi * np.minimum(1, t / d) ** .55) ** 1.5
+def golpe(f0, f1, d, caida=.05): t = T(d); return tono(t, f1 + (f0 - f1) * np.exp(-t / caida)) * env(t, .002, d / 4)
+def campana(f, d, br=2.76, i=2.5): t = T(d); return tono(t, f, (1, .3), i, br, d / 5) * env(t, .002, d / 4)
+def fuego(d, f=420): x = ruido(d, lambda k: f * (1 + 1.6 * np.exp(-k * 4)), 1.1); c = (R.random(len(x)) > .9985).astype(float); c = np.convolve(c, np.exp(-np.arange(200) / 25) * R.standard_normal(200))[:len(x)]; return x * env(T(d), .02, d / 3) + .35 * c * env(T(d), .05, d / 2)
+def chispa(d, n=26):
+    t = T(d); y = np.zeros(len(t))
+    for _ in range(n): i = int(R.random() ** 1.7 * len(t) * .85); m = R.integers(60, 420); y[i:i + m] += (np.sign(np.sin(np.arange(m) * R.uniform(.25, 1.3))) * R.standard_normal(m))[:len(y) - i] * np.exp(-np.arange(m) / m * 4)[:len(y) - i] * (1 - i / len(t))
+    return y / (np.abs(y).max() + 1e-9)
+def trueno(d): t = T(d); return mezcla((chispa(.16, 30), 0, .8), (ruido(d, lambda k: 1800 * .06 ** k ** .45, 1.3) * env(t, .003, d / 4), .01, 1), (golpe(130, 38, d * .7, .08), .01, .8))
+def acorde(fs, d, paso=.0, g=campana, **k): return mezcla(*[(g(f, d, **k), i * paso, 1) for i, f in enumerate(fs)])
+def cristal(d, n=9, f=2200): return mezcla(*[(campana(f * R.uniform(.7, 2.1), d * R.uniform(.3, .9), R.choice([2.32, 3.17, 4.1]), 1.5), R.random() ** 2 * d * .5, R.uniform(.3, 1)) for _ in range(n)])
+def oscuro(d, f=70): t = T(d); return sat(tono(t, f * (1 + .5 * np.exp(-t * 5)) * (1 + .02 * np.sin(38 * t)), (1, .6, .45, .3, .2)) * env(t, .06, d / 3), 1.6)
+C5 = 523.25; nota = lambda s: C5 * 2 ** (s / 12)
+S = {
+ 'ataque_fuego': lambda: mezcla((corte(.34, 500, 1900, .8), 0, .8), (fuego(.5), .05, .6), (golpe(150, 60, .22), .05, .5)),
+ 'ataque_hielo': lambda: mezcla((corte(.13, 2600, 6500, .5), 0, .8), (campana(3300, .22, 3.1, 1), .02, .22)),
+ 'ataque_luz': lambda: mezcla((ruido(.3, lambda k: 700 + 3300 * np.exp(-((k - .3) / .2) ** 2), .55) * np.sin(np.pi * np.minimum(1, T(.3) / .3) ** .5) ** 1.6, 0, 1), (ruido(.22, lambda k: 5200 * .35 ** k, .4) * env(T(.22), .03, .06), .02, .3), (golpe(210, 95, .1, .03), 0, .45), (tono(T(.2), 2900 * (1 - .12 * T(.2) / .2), (1, .4, .2)) * env(T(.2), .012, .05), .015, .06)),
+ 'ataque_oscuridad': lambda: cola(mezcla((corte(.4, 1500, 260, .8), 0, .9), (oscuro(.42, 82), .04, .55), (campana(620, .4, 1.41, 3), .05, .16)), .4, .25),
+ 'ataque_rayo': lambda: mezcla((ruido(.12, lambda k: 3200 * .15 ** k, 1.2) * env(T(.12), .001, .025), 0, 1), (tono(T(.14), 2300 * np.exp(-T(.14) * 22) + 180, (1, .5, .3)) * env(T(.14), .001, .035), 0, .7), (chispa(.12, 8), .01, .35)),
+ 'nova_fuego': lambda: cola(mezcla((fuego(.9, 380), 0, 1), (golpe(120, 42, .6), 0, .9)), .5, .25),
+ 'nova_hielo': lambda: cola(mezcla((ruido(.6, lambda k: 5200 * .3 ** k, .9) * env(T(.6), .01, .16), 0, .7), (cristal(.8, 14), .02, .6), (golpe(170, 60, .4), 0, .5)), .7, .3, 6000),
+ 'nova_luz': lambda: cola(acorde([784, 988, 1175, 1568], .8, .03), .8, .4, 6000),
+ 'nova_oscuridad': lambda: cola(mezcla((oscuro(.9, 60), 0, 1), (ruido(.7, lambda k: 900 * .25 ** k, .9) * env(T(.7), .02, .2), 0, .7)), .7, .3),
+ 'nova_rayo': lambda: cola(mezcla((chispa(.12, 34), 0, .8), (trueno(.55), .02, 1), (tono(T(.3), 160 + 1500 * np.exp(-T(.3) * 16), (1, .7, .5, .4)) * env(T(.3), .002, .07), 0, .45), (chispa(.4, 46), .1, .5)), .35, .22),
+ 'golpe_fuego': lambda: cola(mezcla((ruido(.2, lambda k: 2400 * .3 ** k, .7) * T(.2) / .2, 0, .4), (fuego(.8, 300), .18, 1), (golpe(140, 36, .6), .18, 1)), .5, .25),
+ 'golpe_luz': lambda: cola(mezcla((campana(1175, .5, 2, 2), 0, .5), (campana(1760, .5, 2, 1.5), .02, .35), (golpe(260, 90, .25), 0, .5)), .5, .35, 6000),
+ 'golpe_oscuridad': lambda: mezcla((ruido(.45, lambda k: 1700 * .2 ** k, .8) * env(T(.45), .004, .1), 0, .8), (oscuro(.45, 95), 0, .6)),
+ 'golpe_rayo': lambda: cola(trueno(.7), .6, .3),
+ 'golpe_hielo': lambda: cristal(.4, 7),
+ 'estallido': lambda: mezcla((ruido(.3, lambda k: 1500 * .2 ** k, 1.1) * env(T(.3), .002, .07), 0, 1), (golpe(160, 55, .25), 0, .7)),
+ 'cadena': lambda: mezcla((chispa(.42, 60), 0, .9), (tono(T(.4), 900 + 700 * np.sign(np.sin(T(.4) * 190)) * np.exp(-T(.4) * 6), (1, .6, .5, .4)) * env(T(.4), .002, .1), 0, .35), (golpe(190, 70, .2), 0, .4)),
+ 'haz': lambda: cola(mezcla((tono(T(.7), 440 + 900 * np.exp(-T(.7) * 9), (1, .5, .4, .3, .2), 1.2, .5, .5) * env(T(.7), .015, .2), 0, .7), (ruido(.7, lambda k: 4200 * .5 ** k, .7) * env(T(.7), .01, .2), 0, .5), (acorde([880, 1319, 1760], .7), 0, .22)), .6, .35, 6000),
+ 'ventisca': lambda: ruido(.8, lambda k: 1500 + 900 * np.sin(k * 6.3), .6) * np.sin(np.pi * T(.8) / .8) ** 1.4,
+ 'llamas': lambda: mezcla((fuego(.7, 240) * np.sin(np.pi * T(.7) / .7), 0, 1), (oscuro(.6, 55), 0, .35)),
+ 'golpe': lambda: mezcla((ruido(.09, lambda k: 1900 * .3 ** k, .9) * env(T(.09), .001, .02), 0, .8), (golpe(210, 90, .1, .02), 0, .8)),
+ 'critico': lambda: mezcla((ruido(.16, lambda k: 3600 * .25 ** k, 1) * env(T(.16), .001, .035), 0, 1), (golpe(260, 70, .2, .03), 0, .9), (campana(1900, .2, 2.7, 2), 0, .25)),
+ 'muerte': lambda: mezcla((tono(T(.2), 520 * np.exp(-T(.2) * 9) + 90, (1, .4, .2)) * env(T(.2), .002, .06), 0, .6), (ruido(.24, lambda k: 1300 * .4 ** k, .9) * env(T(.24), .002, .06), 0, .7)),
+ 'especial_fuego': lambda: cola(mezcla((corte(.35, 200, 2200, 1), 0, .5), (fuego(2.4, 320), .15, 1), (golpe(120, 30, 1.4, .2), .15, 1), *[(fuego(.9, 260), .4 + i * .28, .7) for i in range(5)], *[(golpe(110, 34, .5), .4 + i * .28, .7) for i in range(5)]), 1, .3),
+ 'especial_hielo': lambda: cola(mezcla((ruido(.5, lambda k: 5200 * .12 ** k, .8) * env(T(.5), .004, .16), 0, .7), (cristal(.6, 12, 1700), .08, .35), *[(corte(.2, 1500 + i * 260, 8200, .7), .28 + i * .16, .6) for i in range(7)], *[(campana(1500 + i * 170, .4, 2.76, 1.6), .33 + i * .16, .2) for i in range(7)], (golpe(150, 30, .9, .1), 1.72, 1), (cristal(.5, 9, 1500), 1.72, .5), (chispa(.3, 26), 1.84, .35), (cristal(1.7, 60, 2500), 2.15, 1), (golpe(190, 34, 1, .12), 2.15, 1), (ruido(1.2, lambda k: 7200 * .2 ** k, 1.1) * env(T(1.2), .002, .28), 2.15, 1)), 1.2, .4, 6500),
+ 'especial_luz': lambda: cola(mezcla((corte(.4, 700, 7000, .6), .2, .7), (acorde([392, 523, 659, 784, 1047, 1319], 2.1, .05, i=1.2), .42, .45), *[(corte(.13, R.uniform(3800, 7000), 1100, .5), .7 + i * .043, R.uniform(.2, .38)) for i in range(38)], *[(golpe(R.uniform(200, 300), 80, .12, .03), .74 + i * .083, .25) for i in range(19)], (corte(.3, 5200, 380, .7), 2.22, .9), (golpe(130, 30, 1.4, .1), 2.5, 1.3), (ruido(1, lambda k: 3200 * .08 ** k, 1.2) * env(T(1), .003, .25), 2.5, .9), (acorde([523, 784, 1047, 1568, 2093], 1.4, .02, i=1.8), 2.5, .6)), 1.3, .42, 6500),
+ 'especial_oscuridad': lambda: cola(mezcla((oscuro(2.4, 48), 0, 1), (golpe(100, 28, 1.6, .3), .05, .9), *[(corte(.34, 1900, 380, .7), .4 + i * .23, .6) for i in range(8)], (tono(T(2), 220 * (1 + .015 * np.sin(T(2) * 30)), (1, .3, .4)) * np.sin(np.pi * T(2) / 2) ** 2, .1, .22)), 1.3, .45),
+ 'especial_rayo': lambda: cola(mezcla(*[(trueno(.75), .3 + i * .185, R.uniform(.55, .8)) for i in range(9)], *[(ruido(.05, 2700, 1) * env(T(.05), .001, .012), .05 + i * .05, .3) for i in range(50)], (sat(tono(T(1.75), 60 + 340 * (T(1.75) / 1.75) ** 2, (1, .6, .45, .35, .25)) * (T(1.75) / 1.75) ** 1.4, 1.5), .4, .4), (chispa(1.8, 170), .3, .35), (trueno(1.6), 2.15, 1.7), (trueno(1.3), 2.24, 1.1), (golpe(110, 26, 1.7, .16), 2.15, 1.5)), 1.2, .34),
+ 'vineta': lambda: cola(mezcla((corte(.32, 300, 5200, .9), 0, .8), (golpe(170, 40, .7, .06), .27, 1), (acorde([293.7, 440, 587.3, 880], .8, i=3), .27, .35)), .8, .4),
+ 'listo': lambda: cola(acorde([nota(k) for k in (0, 4, 7, 12, 16, 19)], .6, .055, i=1.2), .8, .45, 6500),
+ 'dash': lambda: corte(.24, 600, 3400, .8),
+ 'herido': lambda: sat(mezcla((golpe(300, 80, .22, .04), 0, 1), (ruido(.16, lambda k: 1100 * .4 ** k, .8) * env(T(.16), .001, .04), 0, .7)), 1.6),
+ 'herido_grave': lambda: cola(sat(mezcla((golpe(240, 45, .5, .07), 0, 1), (ruido(.4, lambda k: 1500 * .2 ** k, 1) * env(T(.4), .001, .09), 0, .9)), 2), .4, .25),
+ 'derrota': lambda: cola(mezcla(*[(tono(T(.9), nota(k), (1, .5, .3, .15)) * env(T(.9), .01, .3), i * .24, .5) for i, k in enumerate((-5, -9, -10, -17))], (golpe(110, 32, 1), .72, .9)), 1.2, .4),
+ 'nivel': lambda: cola(acorde([nota(k) for k in (0, 4, 7, 12)], .7, .07, i=1.4), .7, .4, 6000),
+ 'carta': lambda: cola(mezcla((campana(nota(7), .4, 2, 1.4), 0, .6), (campana(nota(14), .5, 2, 1.2), .06, .5), (corte(.12, 1500, 5000, .7), 0, .3)), .4, .3, 6000),
+ 'exp': lambda: campana(nota(19), .12, 2, .7),
+ 'moneda': lambda: mezcla((campana(1976, .08, 3.4, .8), 0, .7), (campana(2637, .3, 3.4, .8), .06, .7)),
+ 'pocion': lambda: cola(mezcla(*[(tono(T(.12), 380 + 900 * T(.12) / .12 + i * 90) * env(T(.12), .01, .04), i * .06, .6) for i in range(4)], (campana(nota(12), .5, 2, .8), .24, .4)), .4, .3),
+ 'equipo': lambda: cola(mezcla((campana(820, .3, 2.76, 3), 0, .6), (campana(1240, .35, 2.76, 2.5), .07, .5), (ruido(.08, 3000, .8) * env(T(.08), .001, .02), 0, .5)), .3, .25),
+ 'equipo_raro': lambda: cola(mezcla((acorde([nota(k) for k in (0, 7, 12, 16, 19, 24)], .9, .06, i=1.6), 0, .8), (cristal(.8, 10, 2600), .3, .3)), 1, .5, 6500),
+ 'jefe': lambda: cola(sat(mezcla(*[(tono(T(.75), f * (1 + .01 * np.sin(T(.75) * 34)), (1, .7, .6, .5, .35, .25)) * env(T(.75), .04, .35), i * .55, .5) for i, f in enumerate((73.4, 69.3)) ], *[(golpe(90, 34, .7, .08), i * .55, .9) for i in range(2)]), 1.7), 1.1, .4),
+ 'jefe_muere': lambda: cola(mezcla((trueno(1), 0, .8), (golpe(130, 28, 1.3, .2), 0, 1), (fuego(1.3, 340), .1, .7), (acorde([nota(k) for k in (-12, -5, 0, 4, 7)], 1.4, .04, i=1.8), .35, .4)), 1.1, .4),
+ 'boton': lambda: mezcla((campana(1318, .07, 2, .8), 0, .6), (ruido(.03, 3500, .6) * env(T(.03), .001, .008), 0, .5)),
+}
+if __name__ == '__main__':
+    only = sys.argv[2:]
+    for n, f in S.items():
+        if only and n not in only: continue
+        x = f(); x = x - x.mean(); m = max(3, int(SR * .003)); x[-min(len(x), SR // 40):] *= np.linspace(1, 0, min(len(x), SR // 40)); x[:m] *= np.linspace(0, 1, m)
+        c = np.abs(x) > np.abs(x).max() * .004; x = x[:len(x) - np.argmax(c[::-1])]; x = np.tanh(x / np.abs(x).max() * 1.25) / np.tanh(1.25) * .85
+        with wave.open(f'{sys.argv[1]}/{n}.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+    print(len(S), 'sonidos')

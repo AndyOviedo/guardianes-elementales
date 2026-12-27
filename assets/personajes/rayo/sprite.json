@@ -1,0 +1,18 @@
+{
+  "ancho": {
+    "atacar": 240,
+    "atacar_caminando": 240
+  },
+  "alto": 192,
+  "escala": 1.12,
+  "fps": {
+    "caminar": 18,
+    "morir": 6,
+    "atacar": 6,
+    "atacar_caminando": 14,
+    "recargar": 1.1
+  },
+  "pixel": false,
+  "golpe": 2,
+  "pasos": 8
+}

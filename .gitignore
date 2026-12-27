@@ -1,0 +1,11 @@
+node_modules
+dist
+__pycache__
+*.log
+# Copia de la partida de este equipo
+partida
+# Sprites de otros autores que no se pueden repartir sueltos
+sprites_provisionales
+# Láminas originales de los dibujos: solo en este equipo
+laminas_originales
+assets/**/prueba_*

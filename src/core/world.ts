@@ -1,0 +1,1093 @@
+import { CHARACTERS, type Element, type Stats } from '../data/characters';
+import type { EnemyType } from '../data/enemies';
+import { EVOLVE_LEVEL, SKILLS, skillAt, weaponAt, type Skill } from '../data/skills';
+import { MAGNET_SECONDS, applyCard, drawCards, replayStats, type Card, type CardTarget } from './cards';
+import { FULL_SET, SET_EFFECTS, applyGear, rollHoard, rollItem, sameItem, setProgress, type ItemRoll, type SetProgress } from './gear';
+import { baseStats, mitigate, runXpToNext } from './progression';
+import type { Supply } from './save';
+import { nextBiome, type Biome } from '../data/biomes';
+import { SLOW, Terrain } from './terrain';
+import { BOSS_EVERY, MAX_ENEMIES, bossFor, damageScale, hpScale, pickEnemy, spawnRate, xpScale } from './waves';
+
+const TAU = Math.PI * 2;
+const SPAWN_DISTANCE = 860;
+const LEASH = 1250;
+const MAX_PICKUPS = 260;
+const MAX_ZONES = 70;
+const HIT_GRACE = 0.45;
+/** Botín de los monstruos normales: casi siempre, solo experiencia. */
+export const GEAR_CHANCE = 0.008;
+const GEAR_COMMON = 0.3;
+const MAX_GEAR = 25;
+export const POTION_CHANCE = 0.018;
+const POTION_GAP = 9;
+const MAX_POTIONS = 5;
+/** Parte de la vida que cura cada poción: pequeña, mediana y grande. */
+export const POTION_HEAL = [0.08, 0.2, 0.4];
+/** Imán que a veces sueltan los monstruos, y segundos mínimos entre dos. */
+const MAGNET_CHANCE = 0.004;
+const MAGNET_GAP = 45;
+const COIN_CHANCE = 0.06;
+/** Piezas que suelta cada jefe, todas del mismo conjunto. */
+export const BOSS_PIECES = 3;
+/** Cada cuántos jefes derrotados cambia el bioma. */
+export const BIOME_EVERY = 2;
+/** Parte de la vida máxima que debe quitar un golpe para que sea daño grave. */
+const GRAVE_HIT = 0.2;
+/** Los pies de quien juega respecto a su centro, y lo que ocupa. */
+export const FOOT = 17;
+const GIRTH = 13;
+const FREEZE_AT = 5;
+export const DASH_COOLDOWN = 2;
+const DASH_TIME = 0.18;
+/** Especial de Rayo: vueltas y disparos de cada pistola por segundo. */
+const SPINS = 2.6;
+const SPRAY = 44;
+/** Especial de Oscuridad: cuándo lanza la guadaña y cuánto abarca. */
+const SCYTHE_FROM = 0.4;
+const SCYTHE_RADIUS = 125;
+
+export interface Enemy {
+  type: EnemyType;
+  boss: boolean;
+  x: number; y: number; r: number;
+  hp: number; maxHp: number;
+  damage: number; speed: number; xp: number;
+  burnDps: number; burnTime: number; burnBy: string;
+  chill: number; chillTime: number; frozen: number;
+  /** Segundos de destello tras recibir un golpe. */
+  flash: number;
+  /** Jefes: tiempo hasta el próximo ataque y embestida en curso. */
+  castIn: number; dash: number; dashX: number; dashY: number;
+  /** Segundos que le quedan a su gesto de ataque. */
+  attack: number;
+  /** Retardo entre golpes de las guadañas giratorias. */
+  orbitWait: number;
+  dead: boolean;
+}
+
+export interface Shot {
+  hostile: boolean;
+  x: number; y: number; vx: number; vy: number; r: number;
+  damage: number; pierce: number; blast: number; life: number;
+  hit: Set<Enemy>;
+  /** Ataque del que sale, para saber cuánto daño hace cada uno. */
+  by: string;
+  /** Tajo helado del conjunto de Hielo: una X que congela a su paso. */
+  cross?: boolean;
+  /** Bala cargada del conjunto de Rayo: roja, enorme y no se detiene. */
+  charged?: boolean;
+  /** Balas evolucionadas de Rayo: la pareja se cruza girando. `twist` es lo que avanza en cada vuelta y `turn`, su fase al salir. */
+  helix?: { x: number; y: number; gone: number; age: number; side: number; wide: number; twist: number; whirl: number; turn: number };
+}
+
+/** Ráfaga evolucionada de Rayo: parejas de balas por ataque y segundos entre ellas. */
+const PAIRS = 4, PAIR_GAP = 0.04;
+/** Fase y separación de una bala en hélice a cierta distancia de su salida. */
+export function helixAt(h: NonNullable<Shot['helix']>, at: number): { phase: number; off: number } {
+  const phase = h.turn + (at / h.twist) * TAU - h.age * h.whirl;
+  return { phase, off: h.side * h.wide * Math.min(1, at / 60) * Math.sin(phase) };
+}
+
+/** Círculo que abarca la X de Hielo: misma superficie y mismo alcance que un tajo en arco. */
+export function crossOf(range: number, arc: number): { ahead: number; r: number } {
+  const r = range * Math.sqrt(Math.min(TAU, arc) / TAU);
+  return { ahead: range - r, r };
+}
+/** Cero absoluto: cuándo empieza la carrera de tajos, cuánto dura cada uno, cuándo caen las dagas y cuándo se rompe todo. */
+export const ZERO = { from: 0.3, leg: 0.16, legs: 7, daggers: 1.72, shatter: 2.15 };
+/** Vértices de la estrella de siete puntas que traza, en orden. De -1 a 1 en la pantalla; el último cierra la figura. */
+export const STAR = Array.from({ length: ZERO.legs + 1 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * 3 * TAU) / ZERO.legs;
+  return { x: Math.cos(a) * 0.86, y: Math.sin(a) * 0.82 };
+});
+/** Rayo carga su disparo rojo durante estos segundos; hace un 38 % más de daño que sus balas. */
+export const LOAD_TIME = 1.4;
+export const CHARGED = 1.38;
+/** Cada cuántos ataques lanza Hielo el tajo de su conjunto. */
+export const CROSS_EVERY = 5;
+
+export interface Pickup { kind: 'exp' | 'moneda' | 'equipo' | 'vida' | 'iman'; /** En las pociones, su tamaño: 0, 1 o 2. */ value: number; item?: ItemRoll; fromBoss?: boolean; x: number; y: number; pulled: boolean; speed: number }
+export interface Zone { x: number; y: number; r: number; damage: number; time: number; total: number; tick: number; by: string }
+interface Strike { by: string; x: number; y: number; r: number; damage: number; delay: number; leavesZone: boolean; look?: 'blast' }
+
+/** Sucesos visuales: la simulación los emite y el dibujo los consume. */
+export type Fx =
+  | { t: 'slash'; x: number; y: number; angle: number; arc: number; r: number; mirrored: boolean }
+  | { t: 'nova'; x: number; y: number; r: number; evo: number }
+  | { t: 'strike' | 'blast' | 'ash' | 'aura'; x: number; y: number; r: number }
+  /** Lanzas de Luz que salen en círculo. */
+  | { t: 'fan'; x: number; y: number; evo: number } | { t: 'finale' }
+  | { t: 'warn'; x: number; y: number; r: number; delay: number; foe?: boolean }
+  | { t: 'beam'; x: number; y: number; angle: number; length: number; width: number }
+  | { t: 'chain'; points: { x: number; y: number }[] }
+  | { t: 'hit'; x: number; y: number; damage: number; crit: boolean }
+  | { t: 'death'; x: number; y: number; enemy: Enemy }
+  | { t: 'special'; life: number }
+  /** Cada enemigo alcanzado por un golpe del especial. */
+  | { t: 'impact'; x: number; y: number; r: number }
+  | { t: 'cut' } | { t: 'daggers' } | { t: 'shatter' }
+  | { t: 'charged'; angle: number } | { t: 'pierced'; x: number; y: number }
+  | { t: 'dash'; x: number; y: number }
+  | { t: 'attack'; angle: number; every: number } | { t: 'hurt'; grave: boolean } | { t: 'heal' } | { t: 'level' }
+  | { t: 'loot'; item: ItemRoll }
+  | { t: 'biome'; biome: Biome }
+  | { t: 'pick'; kind: 'exp' | 'moneda' | 'iman' }
+  | { t: 'boss'; name: string } | { t: 'bossDown'; name: string };
+
+export interface Input { x: number; y: number }
+
+export class World implements CardTarget {
+  readonly element: Element;
+  stats: Stats;
+  hp: number;
+  magnetTime = 0;
+  mastery = 0;
+  skills = new Map<string, number>();
+
+  /** `special`: detenido mientras se ve la viñeta del ataque especial. */
+  state: 'playing' | 'cards' | 'special' | 'dead' = 'playing';
+  cards: Card[] = [];
+  time = 0;
+  level = 1;
+  xp = 0;
+  kills = 0;
+  coins = 0;
+  /** Toda la experiencia de la partida, para el nivel permanente. */
+  totalXp = 0;
+  /** Equipo recogido en esta partida. */
+  loot: ItemRoll[] = [];
+  /** Lo que lleva puesto ahora. */
+  gear: ItemRoll[];
+  private readonly base: Stats;
+  private taken: string[] = [];
+  /** Piezas que ya tiene: las repetidas se convierten en monedas. */
+  private owned: Set<string>;
+  private potionIn = 0;
+  private magnetIn = 15;
+  /** Conjunto que forma lo que lleva puesto. */
+  set?: SetProgress;
+  /** Fuerza del efecto de conjunto; 0 si no hay conjunto completo. */
+  setPower = 0;
+
+  x = 0; y = 0;
+  facing = 1;
+  moving = false;
+  grace = 0;
+  orbitAngle = 0;
+
+  /** Bajas acumuladas para el especial. */
+  charge = 0;
+  specialsUsed = 0;
+  dashIn = 0;
+  /** Medio ancho y medio alto de lo que se ve; lo ajusta el dibujo. */
+  view = { w: 711, h: 400 };
+
+  enemies: Enemy[] = [];
+  shots: Shot[] = [];
+  /** Acción del especial en curso. */
+  act?: { t: number; total: number };
+  /** Guadaña lanzada por el especial de Oscuridad. */
+  scythe?: { x: number; y: number; from: number; wait: Map<Enemy, number> };
+  /** Giro del especial de Rayo, en radianes. */
+  spin = 0;
+  /** Hielo durante Cero absoluto: por dónde va cruzando la pantalla. */
+  phantom?: { x: number; y: number; angle: number; leg: number };
+  pickups: Pickup[] = [];
+  zones: Zone[] = [];
+  fx: Fx[] = [];
+
+  private strikes: Strike[] = [];
+  private attackIn = 0.3;
+  private skillIn = new Map<string, number>();
+  private spawnDebt = 0;
+  private bosses = 0;
+  bossesDown = 0;
+  biome: Biome;
+  /** Obstáculos del bioma actual. */
+  terrain: Terrain;
+  private attacks = 0;
+  /** Ráfaga de Rayo en curso. */
+  private volley = { left: 0, in: 0, gap: 0, angle: 0, power: 0 };
+  private pairs = 0;
+  /** Daño hecho por cada ataque desde `dealtFrom`: el arma, cada habilidad, `especial`, `conjunto` y `bomba`. */
+  dealt = new Map<string, number>();
+  dealtFrom = 0;
+  /** Ataque que está golpeando ahora. */
+  private by = '';
+  private supplyWait = 0;
+  private cuts: { delay: number; angle: number }[] = [];
+  private waves: { delay: number; power: number }[] = [];
+  private shield = 0;
+  private spray = 0;
+  private dashTime = 0;
+  private dashDir = { x: 1, y: 0 };
+  heading = { x: 1, y: 0 };
+
+  constructor(element: Element, permLevel: number, private rng: () => number = Math.random, gear: ItemRoll[] = [], owned: ItemRoll[] = gear) {
+    this.element = element;
+    this.base = this.stats = baseStats(CHARACTERS[element], permLevel);
+    this.hp = this.stats.maxHp;
+    this.gear = gear;
+    this.owned = new Set(owned.map(sameItem));
+    this.biome = nextBiome(rng);
+    this.terrain = new Terrain(this.biome);
+    this.wear(gear);
+  }
+
+  /** Cambia el equipo en plena partida. Conserva las cartas elegidas y la proporción de vida. */
+  wear(gear: ItemRoll[], owned?: ItemRoll[]): void {
+    const part = this.hp / this.stats.maxHp;
+    this.gear = gear;
+    if (owned) this.owned = new Set(owned.map(sameItem));
+    this.stats = replayStats(this, this.taken, applyGear(this.base, gear, this.element));
+    this.hp = this.stats.maxHp * part;
+    const set = this.set = setProgress(gear);
+    this.setPower = set?.active ? SET_EFFECTS[this.element].value(set.rarity + 1) * (set.full ? FULL_SET : 1) : 0;
+  }
+
+  /** Prueba de habilidades: pone el arma (1 a 13) o una habilidad (0 a 13) a un nivel y vuelve a medir desde cero. */
+  tune(id: string, level: number): void {
+    if (id === this.element) this.mastery = Math.max(1, level) - 1;
+    else if (level) this.skills.set(id, level);
+    else this.skills.delete(id);
+    this.dealt.clear();
+    this.dealtFrom = this.time;
+  }
+
+  /** Nunca se pone sola: quien juega decide cuándo cambiar su conjunto. Las repetidas también se guardan. */
+  private takeGear(p: Pickup): void {
+    const item = p.item!;
+    this.owned.add(sameItem(item));
+    this.loot.push(item);
+    this.fx.push({ t: 'loot', item });
+  }
+
+  get boss(): Enemy | undefined {
+    return this.enemies.find((e) => e.boss);
+  }
+
+  /** Cada especial pide más bajas que el anterior. */
+  get chargeNeed(): number {
+    return Math.min(400, 60 + 30 * this.specialsUsed);
+  }
+
+  /** Detiene el combate para la viñeta. El golpe llega con `releaseSpecial`. */
+  useSpecial(): boolean {
+    if (this.state !== 'playing' || this.charge < this.chargeNeed) return false;
+    this.charge = 0;
+    this.specialsUsed++;
+    this.state = 'special';
+    return true;
+  }
+
+  releaseSpecial(): void {
+    if (this.state !== 'special') return;
+    const s = CHARACTERS[this.element].special;
+    this.state = 'playing';
+    this.shield = s.time + 0.4;
+    this.act = { t: 0, total: s.time };
+    this.spin = 0;
+    this.spray = 0;
+    this.shots = this.shots.filter((x) => !x.hostile);
+    this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * (s.heal ?? 0));
+    this.waves = Array.from({ length: s.waves }, (_, i) => ({ delay: s.start + (i * s.span) / s.waves, power: s.first ? s.power * (i ? (1 - s.first) / (s.waves - 1) : s.first) : (s.power * (1 - (s.finale?.share ?? 0))) / s.waves }));
+    if (s.finale) this.waves.push({ delay: s.finale.at, power: s.power * s.finale.share });
+    this.fx.push({ t: 'special', life: s.time + 0.3 });
+  }
+
+  dash(): boolean {
+    if (this.state !== 'playing' || this.dashIn > 0 || this.stopped) return false;
+    this.dashIn = DASH_COOLDOWN;
+    this.dashTime = DASH_TIME;
+    this.shield = Math.max(this.shield, DASH_TIME + 0.12);
+    this.dashDir = { ...this.heading };
+    return true;
+  }
+
+  /** Cero absoluto detiene el mundo: ni camina ni lanza otros ataques. */
+  private get stopped(): boolean { return !!this.act && this.element === 'hielo'; }
+
+  step(dt: number, input: Input): void {
+    if (this.state !== 'playing') return;
+    dt = Math.min(dt, 1 / 20);
+    this.time += dt;
+    this.grace = Math.max(0, this.grace - dt);
+    this.magnetTime = Math.max(0, this.magnetTime - dt);
+    this.supplyWait = Math.max(0, this.supplyWait - dt);
+    this.shield = Math.max(0, this.shield - dt);
+    this.dashIn = Math.max(0, this.dashIn - dt);
+    this.potionIn = Math.max(0, this.potionIn - dt);
+    this.magnetIn = Math.max(0, this.magnetIn - dt);
+
+    this.movePlayer(dt, this.stopped ? { x: 0, y: 0 } : input);
+    this.spawn(dt);
+    this.moveEnemies(dt);
+    this.stepAct(dt);
+    if (!this.act || !CHARACTERS[this.element].special.busy) this.basicAttack(dt);
+    if (!this.stopped) this.useSkills(dt);
+    this.stepWaves(dt);
+    this.stepStrikes(dt);
+    this.stepZones(dt);
+    this.stepShots(dt);
+    this.stepPickups(dt);
+
+    this.enemies = this.enemies.filter((e) => !e.dead);
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.state = 'dead';
+    } else {
+      this.checkLevel();
+    }
+  }
+
+  choose(id: string): void {
+    if (this.state !== 'cards' || !this.cards.some((c) => c.id === id)) return;
+    applyCard(this, id);
+    this.taken.push(id);
+    this.cards = [];
+    this.state = 'playing';
+    this.checkLevel();
+  }
+
+  /** Usa un consumible. Devuelve false si ahora no serviría, para no gastarlo. */
+  useSupply(s: Supply): boolean {
+    if (this.state !== 'playing' || this.supplyWait > 0) return false;
+    if (s === 'pocion') {
+      if (this.hp >= this.stats.maxHp) return false;
+      this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * 0.5);
+    } else if (s === 'iman') {
+      if (this.magnetTime > 0) return false;
+      this.magnetTime = MAGNET_SECONDS;
+    } else {
+      if (!this.nearest(700)) return false;
+      this.fx.push({ t: 'nova', evo: 0, x: this.x, y: this.y, r: 700 });
+      this.by = 'bomba';
+      this.strikeCircle(this.x, this.y, 700, 6, FREEZE_AT);
+    }
+    this.supplyWait = 0.8;
+    return true;
+  }
+
+  addXp(amount: number): void {
+    this.xp += amount;
+    this.totalXp += amount;
+  }
+
+  /** De uno en uno: si hay varios niveles pendientes, salen cartas por cada uno. */
+  private checkLevel(): void {
+    const need = runXpToNext(this.level);
+    if (this.xp < need) return;
+    this.xp -= need;
+    this.level++;
+    this.fx.push({ t: 'level' });
+    this.cards = drawCards(this, this.rng);
+    this.state = 'cards';
+  }
+
+  // --- Movimiento -----------------------------------------------------------
+
+  private movePlayer(dt: number, input: Input): void {
+    const len = Math.hypot(input.x, input.y);
+    this.moving = len > 0.1;
+    if (this.moving) this.heading = { x: input.x / len, y: input.y / len };
+    if (this.dashTime > 0) {
+      this.fx.push({ t: 'dash', x: this.x, y: this.y });
+      const move = this.stats.moveSpeed * 5 * Math.min(dt, this.dashTime);
+      this.dashTime -= dt;
+      this.walk(this.dashDir.x * move, this.dashDir.y * move);
+      return;
+    }
+    // El bioma puede cambiar con un obstáculo justo encima.
+    if (!this.moving) return this.walk(0, 0);
+    const k = (this.stats.moveSpeed * (this.terrain.slows(this.x, this.y + FOOT) ? SLOW : 1) * dt) / Math.max(1, len);
+    this.walk(input.x * k, input.y * k);
+    if (Math.abs(input.x) > 0.1) this.facing = Math.sign(input.x);
+  }
+
+  /** Avanza a pasos cortos, para no atravesar nada, y resbala por el borde de lo sólido. */
+  private walk(dx: number, dy: number): void {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+    for (let i = 0; i < n; i++) {
+      this.x += dx / n;
+      this.y += dy / n;
+      const out = this.terrain.pushOut(this.x, this.y + FOOT, GIRTH);
+      if (out) { this.x = out.x; this.y = out.y - FOOT; }
+    }
+  }
+
+  /** Los monstruos rodean los obstáculos. Los que vuelan y los jefes no se detienen. */
+  private avoid(e: Enemy, dt: number): void {
+    if (e.boss || e.type.flies) return;
+    const foot = e.r * 0.85, out = this.terrain.pushOut(e.x, e.y + foot, Math.min(14, e.r * 0.5));
+    if (!out) return;
+    e.x = out.x;
+    e.y = out.y - foot;
+    if (e.frozen > 0) return;
+    // Sigue por el lado que más le acerca a quien juega.
+    const side = (this.x - e.x) * -out.ny + (this.y - e.y) * out.nx >= 0 ? 1 : -1;
+    e.x -= out.ny * side * e.speed * 0.8 * dt;
+    e.y += out.nx * side * e.speed * 0.8 * dt;
+  }
+
+  /** Aparta un objeto de debajo de un obstáculo. */
+  private clear(p: Pickup): void {
+    const out = this.terrain.pushOut(p.x, p.y, 16);
+    if (out) { p.x = out.x; p.y = out.y; }
+  }
+
+  private moveEnemies(dt: number): void {
+    const list = this.enemies;
+    for (const e of list) {
+      e.flash = Math.max(0, e.flash - dt);
+      e.orbitWait = Math.max(0, e.orbitWait - dt);
+      e.attack = Math.max(0, e.attack - dt);
+      if (e.burnTime > 0) {
+        e.burnTime -= dt;
+        this.by = e.burnBy;
+        this.hurt(e, e.burnDps * dt);
+        if (e.dead) continue;
+      }
+      if ((e.chillTime -= dt) <= 0) e.chill = 0;
+
+      const dx = this.x - e.x, dy = this.y - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (e.frozen > 0) {
+        e.frozen -= dt;
+      } else {
+        const mire = !e.boss && !e.type.flies && this.terrain.slows(e.x, e.y + e.r * 0.85) ? SLOW : 1;
+        const slow = mire * (1 - 0.09 * Math.min(e.chill, FREEZE_AT));
+        if (e.boss) this.bossMind(e, dt, dx / d, dy / d, d);
+        if (e.dash > 0) {
+          e.dash -= dt;
+          // La embestida empieza tras una breve pausa que sirve de aviso.
+          if (e.dash < 0.55) {
+            e.x += e.dashX * 520 * slow * dt;
+            e.y += e.dashY * 520 * slow * dt;
+          }
+        } else if (d > e.r + 6) {
+          e.x += (dx / d) * e.speed * slow * dt;
+          e.y += (dy / d) * e.speed * slow * dt;
+        }
+        if (d < e.r + 16) {
+          if (!e.attack) e.attack = 0.5;
+          this.hurtPlayer(e.damage);
+        }
+      }
+      if (d > LEASH) this.placeAround(e);
+    }
+    // Separación para que la horda no se apile en un punto.
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        const min = (a.r + b.r) * 0.85;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (dx > min || dx < -min || dy > min || dy < -min) continue;
+        const d = Math.hypot(dx, dy);
+        if (d >= min || d === 0) continue;
+        const push = ((min - d) / d) * 0.25;
+        const wa = a.boss ? 0.1 : 1, wb = b.boss ? 0.1 : 1;
+        a.x -= dx * push * wa; a.y -= dy * push * wa;
+        b.x += dx * push * wb; b.y += dy * push * wb;
+      }
+    }
+    for (const e of list) this.avoid(e, dt);
+  }
+
+  private bossMind(e: Enemy, dt: number, nx: number, ny: number, d: number): void {
+    if (e.dash > 0 || (e.castIn -= dt) > 0) return;
+    e.castIn = 3.2;
+    if (d < 420 && this.rng() < 0.5) {
+      e.dash = e.attack = 1.1;
+      e.dashX = nx;
+      e.dashY = ny;
+      this.fx.push({ t: 'warn', x: e.x, y: e.y, r: e.r * 1.5, delay: 0.55, foe: true });
+      return;
+    }
+    e.attack = 0.7;
+    const n = 12, offset = this.rng() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = offset + (i / n) * TAU;
+      this.shots.push({ hostile: true, by: '', x: e.x, y: e.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 9, damage: e.damage * 0.7, pierce: 0, blast: 0, life: 5, hit: new Set() });
+    }
+  }
+
+  // --- Aparición ------------------------------------------------------------
+
+  private placeAround(e: { x: number; y: number }): void {
+    const a = this.rng() * TAU;
+    e.x = this.x + Math.cos(a) * SPAWN_DISTANCE;
+    e.y = this.y + Math.sin(a) * SPAWN_DISTANCE;
+  }
+
+  private spawn(dt: number): void {
+    if (this.time >= (this.bosses + 1) * BOSS_EVERY) {
+      const type = bossFor(this.bosses++);
+      this.addEnemy(type, true);
+      this.fx.push({ t: 'boss', name: type.name });
+    }
+    this.spawnDebt += spawnRate(this.time) * dt;
+    while (this.spawnDebt >= 1) {
+      this.spawnDebt--;
+      if (this.enemies.length < MAX_ENEMIES) this.addEnemy(pickEnemy(this.time, this.rng, this.biome), false);
+    }
+  }
+
+  addEnemy(type: EnemyType, boss: boolean): Enemy {
+    const hp = type.hp * hpScale(this.time);
+    const e: Enemy = {
+      type, boss, x: 0, y: 0, r: type.radius, hp, maxHp: hp,
+      damage: type.damage * damageScale(this.time), speed: type.speed * (0.9 + this.rng() * 0.2),
+      xp: Math.max(1, Math.round(type.xp * xpScale(this.time))),
+      burnDps: 0, burnTime: 0, burnBy: '', chill: 0, chillTime: 0, frozen: 0, flash: 0,
+      castIn: 2.5, dash: 0, dashX: 0, dashY: 0, attack: 0, orbitWait: 0, dead: false,
+    };
+    this.placeAround(e);
+    this.enemies.push(e);
+    return e;
+  }
+
+  // --- Daño -----------------------------------------------------------------
+
+  private hurtPlayer(raw: number): void {
+    if (this.grace > 0 || this.shield > 0) return;
+    this.grace = HIT_GRACE;
+    const amount = mitigate(raw, this.stats.defense);
+    this.hp -= amount;
+    this.fx.push({ t: 'hurt', grave: amount >= this.stats.maxHp * GRAVE_HIT });
+  }
+
+  private hurt(e: Enemy, amount: number): void {
+    if (e.dead) return;
+    // Lo que sobra de un golpe mortal no cuenta.
+    this.dealt.set(this.by, (this.dealt.get(this.by) ?? 0) + Math.min(e.hp, amount));
+    e.hp -= amount;
+    if (e.hp <= 0) this.kill(e);
+  }
+
+  private kill(e: Enemy): void {
+    e.dead = true;
+    this.kills++;
+    // Las bajas del propio especial no lo recargan.
+    if (!this.act && !this.waves.length) this.charge = Math.min(this.chargeNeed, this.charge + (e.boss ? 25 : 1));
+    this.fx.push({ t: 'death', x: e.x, y: e.y, enemy: e });
+    if (this.element === 'oscuridad') this.fx.push({ t: 'ash', x: e.x, y: e.y, r: e.r });
+    if (this.setPower && this.element === 'fuego' && e.burnTime > 0) {
+      this.strikes.push({ x: e.x, y: e.y, r: 78, damage: this.setPower, delay: 0.1, leavesZone: false, look: 'blast', by: 'conjunto' });
+    }
+    if (this.setPower && this.element === 'oscuridad' && this.hp > 0) {
+      this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * 0.001 * this.setPower);
+      this.strikes.push({ x: e.x, y: e.y, r: 78, damage: this.setPower, delay: 0.1, leavesZone: false, by: 'conjunto' });
+    }
+    if (e.boss) {
+      for (const item of rollHoard(this.rng, this.bosses - 1, (k) => this.owned.has(k), BOSS_PIECES)) this.dropGear(item, e, true);
+      this.drop('vida', this.rng() < 0.25 ? 2 : 1, e, 90);
+      this.drop('iman', 1, e, 90);
+      this.fx.push({ t: 'bossDown', name: e.type.name });
+      if (++this.bossesDown % BIOME_EVERY === 0) {
+        this.biome = nextBiome(this.rng, this.biome);
+        this.terrain = new Terrain(this.biome);
+        for (const p of this.pickups) this.clear(p);
+        this.fx.push({ t: 'biome', biome: this.biome });
+      }
+      for (let i = 0; i < 12; i++) this.drop('exp', Math.ceil(e.xp / 12), e, 70);
+      for (let i = 0; i < 10; i++) this.drop('moneda', 3 + this.bosses, e, 70);
+    } else {
+      this.drop('exp', e.xp, e, 0);
+      if (e.type.hoard) for (let i = 0; i < 5; i++) this.drop('moneda', 2, e, 40);
+      else if (this.rng() < COIN_CHANCE) this.drop('moneda', 1, e, 14);
+      if (e.type.hoard || this.rng() < GEAR_CHANCE) this.dropGear(rollItem(this.rng, this.bosses, GEAR_COMMON), e, false);
+      if (this.potionIn <= 0 && this.rng() < POTION_CHANCE && this.pickups.filter((p) => p.kind === 'vida').length < MAX_POTIONS) {
+        this.potionIn = POTION_GAP;
+        this.drop('vida', 0, e, 10);
+      }
+      if (this.magnetIn <= 0 && this.rng() < MAGNET_CHANCE) {
+        this.magnetIn = MAGNET_GAP;
+        this.drop('iman', 1, e, 10);
+      }
+    }
+  }
+
+  private dropGear(item: ItemRoll, at: { x: number; y: number }, fromBoss: boolean): void {
+    const a = this.rng() * TAU, d = fromBoss ? 45 : 16;
+    if (!fromBoss) {
+      // Con demasiadas piezas en el suelo desaparece la más antigua de rango normal.
+      const lying = this.pickups.filter((p) => p.item);
+      if (lying.length >= MAX_GEAR) {
+        const old = lying.find((p) => !p.item!.rarity && !p.pulled);
+        if (!old) return;
+        this.pickups.splice(this.pickups.indexOf(old), 1);
+      }
+    }
+    this.pickups.push({ kind: 'equipo', value: 0, item, fromBoss, x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d, pulled: false, speed: 0 });
+    this.clear(this.pickups[this.pickups.length - 1]);
+  }
+
+  private drop(kind: Pickup['kind'], value: number, at: { x: number; y: number }, spread: number): void {
+    if (this.pickups.length >= MAX_PICKUPS && (kind === 'exp' || kind === 'moneda')) {
+      // Con el suelo lleno, el más lejano del mismo tipo desaparece y su valor viene al nuevo:
+      // así siempre cae algo donde muere el monstruo y no se pierde nada.
+      let far = -1, farthest = -1;
+      this.pickups.forEach((p, i) => {
+        const d = Math.hypot(p.x - this.x, p.y - this.y);
+        if (p.kind === kind && !p.pulled && d > farthest) { farthest = d; far = i; }
+      });
+      if (far >= 0) value += this.pickups.splice(far, 1)[0].value;
+    }
+    const a = this.rng() * TAU, d = this.rng() * spread;
+    this.pickups.push({ kind, value, x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d, pulled: false, speed: 0 });
+    this.clear(this.pickups[this.pickups.length - 1]);
+  }
+
+  /** `power` multiplica el ataque. `chill` solo cuenta para Hielo. */
+  private strikeEnemy(e: Enemy, power: number, chill = 1): number {
+    if (e.dead) return 0;
+    const crit = this.rng() < this.stats.critChance;
+    const damage = this.stats.attack * power * (crit ? this.stats.critDamage : 1) * (0.92 + this.rng() * 0.16);
+    e.flash = 0.09;
+    this.fx.push({ t: 'hit', x: e.x, y: e.y - e.r, damage, crit });
+    if (this.element === 'hielo') {
+      e.chillTime = 3;
+      if (e.frozen <= 0 && (e.chill += chill) >= FREEZE_AT) {
+        e.chill = 0;
+        e.frozen = e.boss ? 0.6 : 1.8;
+      }
+    } else if (this.element !== 'luz') {
+      const burn = damage * (this.element === 'fuego' ? 0.3 : 0.2);
+      if (e.burnTime <= 0 || burn > e.burnDps) { e.burnDps = burn; e.burnBy = this.by; }
+      e.burnTime = 3;
+    }
+    this.hurt(e, damage);
+    return damage;
+  }
+
+  private strikeCircle(x: number, y: number, r: number, power: number, chill = 1): number {
+    let total = 0;
+    for (const e of this.enemies) {
+      if (Math.hypot(e.x - x, e.y - y) < r + e.r) total += this.strikeEnemy(e, power, chill);
+    }
+    return total;
+  }
+
+  private nearest(range: number, x = this.x, y = this.y, skip?: Set<Enemy>): Enemy | undefined {
+    let best: Enemy | undefined, bestD = range;
+    for (const e of this.enemies) {
+      if (e.dead || skip?.has(e)) continue;
+      const d = Math.hypot(e.x - x, e.y - y) - e.r;
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+
+  private randomNear(range: number, skip?: Set<Enemy>): Enemy | undefined {
+    const near = this.enemies.filter((e) => !e.dead && !skip?.has(e) && Math.hypot(e.x - this.x, e.y - this.y) < range);
+    return near[Math.floor(this.rng() * near.length)];
+  }
+
+  // --- Ataques --------------------------------------------------------------
+
+  /** Segundos que lleva Rayo hacia su próximo disparo cargado. */
+  private load = 0;
+  /** De 0 a 1 mientras acumula energía; en 1 sale con el siguiente ataque. */
+  get loading(): number {
+    return this.element === 'rayo' && this.setPower ? Math.min(1, Math.max(0, (this.load - 1 / this.setPower + LOAD_TIME) / LOAD_TIME)) : 0;
+  }
+
+  private basicAttack(dt: number): void {
+    if (this.element === 'rayo' && this.setPower) this.load += dt;
+    const w = CHARACTERS[this.element].weapon;
+    const v = weaponAt(w, this.mastery + 1);
+    this.by = this.element;
+    this.fireVolley(dt, v);
+    for (const c of this.cuts) if ((c.delay -= dt) <= 0) this.slash(c.angle, v, true);
+    this.cuts = this.cuts.filter((c) => c.delay > 0);
+
+    if ((this.attackIn -= dt) > 0) return;
+    const foe = this.nearest(v.range);
+    if (!foe) { this.attackIn = 0; return; }
+    this.attackIn = v.interval / this.stats.attackSpeed;
+    this.attacks++;
+
+    const angle = Math.atan2(foe.y - this.y, foe.x - this.x);
+    this.fx.push({ t: 'attack', angle, every: this.attackIn });
+    if (Math.abs(Math.cos(angle)) > 0.1) this.facing = Math.sign(Math.cos(angle));
+
+    if (w.kind === 'slash') {
+      this.slash(angle, v, false);
+      // La segunda daga corta en sentido contrario.
+      if (this.element === 'hielo') {
+        this.cuts.push({ delay: Math.min(0.11, this.attackIn / 2), angle });
+        if (this.setPower && this.attacks % CROSS_EVERY === 0) {
+          this.shoot(angle, 720, this.setPower, Infinity, 0, 0, 58, 1);
+          Object.assign(this.shots[this.shots.length - 1], { cross: true, by: 'conjunto' });
+        }
+      }
+    } else if (this.element === 'luz') {
+      for (let i = 0; i < v.arrows; i++) this.shoot(angle + (i - (v.arrows - 1) / 2) * 0.12, v.speed, v.power, v.pierce, 0, 0, v.size);
+      if (this.setPower && this.attacks % 6 === 0) { this.by = 'conjunto'; this.beam(angle, this.setPower, 26); }
+    } else {
+      const evo = this.mastery + 1 - EVOLVE_LEVEL;
+      if (this.loading >= 1) {
+        this.load = 0;
+        this.fx.push({ t: 'charged', angle });
+        const size = 26 + 5 * Math.max(0, evo);
+        for (const side of [-1, 1]) {
+          this.shoot(angle, v.speed * 1.2, v.power * CHARGED, Infinity, 0, 0, size, 0.75);
+          Object.assign(this.shots[this.shots.length - 1], { charged: true, by: 'conjunto', helix: { x: this.x, y: this.y, gone: 0, age: 0, side, wide: size + 8, twist: 128, whirl: 16, turn: 0 } });
+        }
+        return;
+      }
+      if (evo < 1) for (const side of [-1, 1]) this.shoot(angle, v.speed, v.power, v.pierce, v.blast, side * (4 + v.size), v.size);
+      else {
+        // El daño del ataque se reparte entre las parejas. Con mucha velocidad de ataque la ráfaga ya es continua y bastan menos.
+        const left = Math.max(1, Math.min(PAIRS, Math.floor(this.attackIn / PAIR_GAP)));
+        this.volley = { left, in: 0, gap: Math.min(PAIR_GAP, this.attackIn / left), angle, power: v.power / left };
+        this.fireVolley(0, v);
+      }
+    }
+  }
+
+  /** Ráfaga evolucionada de Rayo: cada pareja se entrelaza al avanzar, y sale algo más girada que la anterior. */
+  private fireVolley(dt: number, v: ReturnType<typeof weaponAt>): void {
+    const b = this.volley;
+    for (b.in -= dt; b.left > 0 && b.in <= 1e-9; b.in += b.gap) {
+      b.left--;
+      this.pairs++;
+      for (const side of [-1, 1]) {
+        this.shoot(b.angle, v.speed * 1.35, b.power, v.pierce, v.blast, 0, v.size, 0.85 / 1.35);
+        this.shots[this.shots.length - 1].helix = { x: this.x, y: this.y, gone: 0, age: 0, side, wide: 16 + 0.55 * v.size, twist: 210, whirl: 0, turn: this.pairs * 0.9 };
+      }
+    }
+  }
+
+  private slash(angle: number, v: ReturnType<typeof weaponAt>, mirrored: boolean): void {
+    const { range, arc, power } = v;
+    this.fx.push({ t: 'slash', x: this.x, y: this.y, angle, arc, r: range, mirrored });
+    if (this.element === 'hielo') {
+      const c = crossOf(range, arc);
+      this.strikeCircle(this.x + Math.cos(angle) * c.ahead, this.y + Math.sin(angle) * c.ahead, c.r, power, 0.6);
+      return;
+    }
+    for (const e of this.enemies) {
+      const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy);
+      if (d > range + e.r) continue;
+      const turn = Math.atan2(dy, dx) - angle;
+      const off = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+      if (off < arc / 2 || d < e.r + 20) this.strikeEnemy(e, power, 0.6);
+    }
+    const x = this.x + Math.cos(angle) * range * 0.6, y = this.y + Math.sin(angle) * range * 0.6;
+    if (this.element === 'fuego') this.addZone(x, y, range * 0.5, 0.35 * power, 2.4);
+    if (this.element === 'oscuridad') this.strikes.push({ x, y, r: range * 0.55, damage: 0.5 * power, delay: 0.28, leavesZone: false, by: this.by });
+  }
+
+  /** Lo que hace el personaje durante su especial, además de los golpes a toda la pantalla. */
+  private stepAct(dt: number): void {
+    const act = this.act;
+    if (!act) return;
+    act.t += dt;
+    this.by = 'especial';
+    const end = CHARACTERS[this.element].special.finale?.at ?? -1;
+    if (act.t >= end && act.t - dt < end) this.fx.push({ t: 'finale' });
+    if (this.element === 'rayo') {
+      this.spin += dt * SPINS * TAU;
+      for (this.spray += dt * SPRAY; this.spray >= 1; this.spray--) {
+        // Cada bala sale con el ángulo que tenía el giro en su instante: así la espiral no depende de los cuadros.
+        const angle = this.spin - (this.spray / SPRAY) * SPINS * TAU;
+        for (const a of [angle, angle + Math.PI]) this.shoot(a, 620, 0.6, 2, 0, 0, 14, 1.3);
+      }
+    }
+    if (this.element === 'oscuridad') this.throwScythe(act.t, dt);
+    if (this.element === 'hielo') this.carve(act.t, dt);
+    if (act.t >= act.total) {
+      this.act = undefined;
+      this.scythe = undefined;
+      this.phantom = undefined;
+      this.spin = 0;
+    }
+  }
+
+  /** Cruza la pantalla de punta a punta de la estrella; cada tajo hiere a los que están en su línea. */
+  private carve(t: number, dt: number): void {
+    for (const [at, kind] of [[ZERO.daggers, 'daggers'], [ZERO.shatter, 'shatter']] as const) if (t >= at && t - dt < at) this.fx.push({ t: kind });
+    const p = (t - ZERO.from) / ZERO.leg, leg = Math.floor(p);
+    if (p < 0 || (!this.phantom && leg >= ZERO.legs)) return;
+    const at = (i: number) => ({ x: this.x + STAR[i].x * this.view.w, y: this.y + STAR[i].y * this.view.h });
+    for (let i = (this.phantom?.leg ?? -1) + 1; i <= Math.min(leg, ZERO.legs - 1); i++) {
+      const a = at(i), b = at(i + 1);
+      this.phantom = { ...a, angle: Math.atan2(b.y - a.y, b.x - a.x), leg: i };
+      this.fx.push({ t: 'cut' });
+      for (const e of this.enemies) if (!e.dead && segmentDistance(e.x, e.y, a.x, a.y, b.x, b.y) < 55 + e.r) this.strikeEnemy(e, 2);
+    }
+    if (leg >= ZERO.legs) { this.phantom = undefined; return; }
+    const a = at(leg), b = at(leg + 1), k = p - leg;
+    this.phantom!.x = a.x + (b.x - a.x) * k;
+    this.phantom!.y = a.y + (b.y - a.y) * k;
+  }
+
+  /** Sale de la mano, recorre la pantalla en dos vueltas que se abren y se cierran, y regresa. */
+  private throwScythe(t: number, dt: number): void {
+    const p = (t - SCYTHE_FROM) / (CHARACTERS.oscuridad.special.time - SCYTHE_FROM);
+    if (p < 0) return;
+    const s = (this.scythe ??= { x: this.x, y: this.y, from: this.facing > 0 ? 0 : Math.PI, wait: new Map() });
+    const reach = Math.sin(Math.PI * Math.min(1, p)), a = s.from + p * 2 * TAU;
+    const px = s.x, py = s.y;
+    s.x = this.x + Math.cos(a) * reach * this.view.w * 0.8;
+    s.y = this.y + Math.sin(a) * reach * this.view.h * 0.75;
+    for (const e of this.enemies) {
+      const wait = (s.wait.get(e) ?? 0) - dt;
+      if (wait <= 0 && segmentDistance(e.x, e.y, px, py, s.x, s.y) < SCYTHE_RADIUS + e.r) {
+        s.wait.set(e, 0.3);
+        this.strikeEnemy(e, 2.5);
+      } else s.wait.set(e, wait);
+    }
+  }
+
+  /** Golpes del especial sobre todo lo que se ve. */
+  private stepWaves(dt: number): void {
+    if (!this.waves.length) return;
+    this.by = 'especial';
+    const s = CHARACTERS[this.element].special;
+    for (const w of this.waves) {
+      if ((w.delay -= dt) > 0) continue;
+      for (const e of this.enemies) {
+        if (Math.abs(e.x - this.x) > this.view.w + e.r || Math.abs(e.y - this.y) > this.view.h + e.r) continue;
+        this.fx.push({ t: 'impact', x: e.x, y: e.y, r: e.r });
+        this.strikeEnemy(e, w.power);
+        if (s.freeze) e.frozen = Math.max(e.frozen, e.boss ? s.freeze / 2 : s.freeze);
+      }
+      if (this.element === 'fuego') {
+        for (let i = 0; i < 6; i++) {
+          this.addZone(this.x + (this.rng() * 2 - 1) * this.view.w, this.y + (this.rng() * 2 - 1) * this.view.h, 95, 0.4, 3.5);
+        }
+      }
+    }
+    this.waves = this.waves.filter((w) => w.delay > 0);
+  }
+
+  private shoot(angle: number, speed: number, power: number, pierce: number, blast: number, side = 0, size = 9, life = 0.85): void {
+    this.shots.push({
+      hostile: false, x: this.x - Math.sin(angle) * side, y: this.y + Math.cos(angle) * side,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: size, damage: power, pierce, blast, life, hit: new Set(), by: this.by,
+    });
+  }
+
+  private useSkills(dt: number): void {
+    this.orbitAngle += dt * 3.4;
+    for (const s of SKILLS) {
+      const level = this.skills.get(s.id);
+      if (!level) continue;
+      const v = skillAt(s, level);
+      this.by = s.id;
+      if (s.kind === 'orbit') { this.orbit(v); continue; }
+      const left = (this.skillIn.get(s.id) ?? 0.4) - dt;
+      if (left > 0) { this.skillIn.set(s.id, left); continue; }
+      this.skillIn.set(s.id, this.cast(s, v) ? v.cooldown / Math.sqrt(this.stats.attackSpeed) : 0.1);
+    }
+  }
+
+  /** Devuelve false si no había objetivo y conviene reintentar enseguida. */
+  private cast(s: Skill, v: ReturnType<typeof skillAt>): boolean {
+    const { x, y } = this;
+    switch (s.kind) {
+      case 'nova':
+        if (!this.nearest(v.radius)) return false;
+        this.fx.push({ t: 'nova', x, y, r: v.radius, evo: v.evo });
+        this.strikeCircle(x, y, v.radius, v.power, FREEZE_AT);
+        return true;
+      case 'aura': {
+        this.fx.push({ t: 'aura', x, y, r: v.radius });
+        const dealt = this.strikeCircle(x, y, v.radius, v.power, 0.5);
+        if (s.leech) this.hp = Math.min(this.stats.maxHp, this.hp + Math.min(dealt * s.leech, this.stats.maxHp * 0.004));
+        return true;
+      }
+      case 'trail':
+        if (this.moving) this.addZone(x, y + 12, v.radius, v.power, 2.2);
+        return this.moving;
+      case 'radial': {
+        if (!this.nearest(560)) return false;
+        const offset = this.rng() * TAU, speed = s.speed ?? 620;
+        for (let i = 0; i < v.count; i++) this.shoot(offset + (i / v.count) * TAU, speed, v.power, 2, 0, 0, v.radius, 527 / speed);
+        if (this.element === 'luz') this.fx.push({ t: 'fan', x, y, evo: v.evo });
+        return true;
+      }
+      case 'strikes': {
+        if (!this.nearest(520)) return false;
+        // Cada golpe busca un enemigo distinto: así no caen todos sobre el mismo jefe.
+        const hit = new Set<Enemy>();
+        for (let i = 0; i < v.count; i++) {
+          const e = this.randomNear(520, hit);
+          if (!e) break;
+          hit.add(e);
+          const delay = 0.35 + i * 0.1;
+          this.fx.push({ t: 'warn', x: e.x, y: e.y, r: v.radius, delay });
+          this.strikes.push({ x: e.x, y: e.y, r: v.radius, damage: v.power, delay, leavesZone: !!s.leavesZone, by: s.id });
+        }
+        return true;
+      }
+      case 'beam': {
+        const foe = this.nearest(620);
+        if (!foe) return false;
+        this.beam(Math.atan2(foe.y - y, foe.x - x), v.power, v.radius);
+        return true;
+      }
+      case 'chain': {
+        const foe = this.nearest(480);
+        if (foe) this.chain(foe, v.power, v.radius, v.count);
+        return !!foe;
+      }
+      case 'orbit':
+        return true;
+    }
+  }
+
+  private beam(angle: number, power: number, radius: number): void {
+    const { x, y } = this, length = 900;
+    this.fx.push({ t: 'beam', x, y, angle, length, width: radius * 2 });
+    for (const e of this.enemies) {
+      const along = (e.x - x) * Math.cos(angle) + (e.y - y) * Math.sin(angle);
+      const across = Math.abs((e.y - y) * Math.cos(angle) - (e.x - x) * Math.sin(angle));
+      if (along > -e.r && along < length && across < radius + e.r) this.strikeEnemy(e, power);
+    }
+  }
+
+  private chain(first: Enemy, power: number, jump: number, count: number): void {
+    const seen = new Set<Enemy>();
+    const points = [{ x: this.x, y: this.y }];
+    let foe: Enemy | undefined = first;
+    while (foe && seen.size < count) {
+      seen.add(foe);
+      points.push({ x: foe.x, y: foe.y });
+      this.strikeEnemy(foe, power);
+      foe = this.nearest(jump, foe.x, foe.y, seen);
+    }
+    this.fx.push({ t: 'chain', points });
+  }
+
+  private orbit(v: ReturnType<typeof skillAt>): void {
+    for (const p of this.orbitPoints(v)) {
+      for (const e of this.enemies) {
+        if (e.orbitWait > 0 || e.dead || Math.hypot(e.x - p.x, e.y - p.y) > v.reach + e.r) continue;
+        e.orbitWait = v.cooldown;
+        this.strikeEnemy(e, v.power);
+      }
+    }
+  }
+
+  /** Evolucionadas, giran en dos órbitas: con una sola tan ancha, el centro quedaría vacío. */
+  orbitPoints(v = this.orbitValues()): { x: number; y: number; angle: number; reach: number }[] {
+    if (!v) return [];
+    return Array.from({ length: v.count }, (_, i) => {
+      const angle = this.orbitAngle + (i / v.count) * TAU;
+      const r = v.radius * (v.evo && i % 2 ? 0.45 : 1);
+      return { x: this.x + Math.cos(angle) * r, y: this.y + Math.sin(angle) * r, angle, reach: v.reach };
+    });
+  }
+
+  private orbitValues() {
+    const s = SKILLS.find((k) => k.kind === 'orbit' && this.skills.has(k.id));
+    return s && skillAt(s, this.skills.get(s.id)!);
+  }
+
+  // --- Proyectiles, zonas y objetos -------------------------------------------
+
+  private addZone(x: number, y: number, r: number, damage: number, time: number): void {
+    if (this.zones.length >= MAX_ZONES) this.zones.shift();
+    this.zones.push({ x, y, r, damage, time, total: time, tick: 0.35, by: this.by });
+  }
+
+  private stepStrikes(dt: number): void {
+    for (const s of this.strikes) {
+      if ((s.delay -= dt) > 0) continue;
+      this.by = s.by;
+      this.fx.push({ t: s.look ?? 'strike', x: s.x, y: s.y, r: s.r });
+      this.strikeCircle(s.x, s.y, s.r, s.damage);
+      if (s.leavesZone) this.addZone(s.x, s.y, s.r * 0.85, s.damage * 0.16, 2.4);
+    }
+    this.strikes = this.strikes.filter((s) => s.delay > 0);
+  }
+
+  private stepZones(dt: number): void {
+    for (const z of this.zones) {
+      z.time -= dt;
+      if ((z.tick -= dt) > 0) continue;
+      z.tick = 0.5;
+      this.by = z.by;
+      this.strikeCircle(z.x, z.y, z.r, z.damage);
+    }
+    this.zones = this.zones.filter((z) => z.time > 0);
+  }
+
+  private stepShots(dt: number): void {
+    for (const s of this.shots) {
+      this.by = s.by;
+      const px = s.x, py = s.y;
+      if (s.helix) {
+        const h = s.helix, v = Math.hypot(s.vx, s.vy), ux = s.vx / v, uy = s.vy / v;
+        h.gone += v * dt;
+        h.age += dt;
+        const { off } = helixAt(h, h.gone);
+        s.x = h.x + ux * h.gone - uy * off;
+        s.y = h.y + uy * h.gone + ux * off;
+      } else {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+      }
+      s.life -= dt;
+      if (s.hostile) {
+        if (Math.hypot(s.x - this.x, s.y - this.y) < s.r + 13) { this.hurtPlayer(s.damage); s.life = 0; }
+        continue;
+      }
+      for (const e of this.enemies) {
+        if (e.dead || s.hit.has(e) || segmentDistance(e.x, e.y, px, py, s.x, s.y) > e.r + s.r) continue;
+        s.hit.add(e);
+        if (s.blast) {
+          this.fx.push({ t: 'blast', x: e.x, y: e.y, r: s.blast });
+          this.strikeCircle(e.x, e.y, s.blast, s.damage);
+        } else {
+          // Los jefes solo se enfrían: si no, quedarían congelados sin parar.
+          this.strikeEnemy(e, s.damage, s.cross && !e.boss ? FREEZE_AT : 1);
+          if (s.charged) this.fx.push({ t: 'pierced', x: e.x, y: e.y });
+        }
+        if (--s.pierce < 0) { s.life = 0; break; }
+      }
+    }
+    this.shots = this.shots.filter((s) => s.life > 0);
+  }
+
+  private stepPickups(dt: number): void {
+    this.pickups = this.pickups.filter((p) => {
+      const dx = this.x - p.x, dy = this.y - p.y, d = Math.hypot(dx, dy);
+      // Las pociones esperan en el suelo hasta que hagan falta.
+      if (p.kind === 'vida' && this.hp >= this.stats.maxHp) { p.pulled = false; p.speed = 0; return true; }
+      if (d < this.stats.pickupRadius || (this.magnetTime > 0 && p.kind !== 'moneda')) p.pulled = true;
+      if (p.pulled) {
+        p.speed = Math.min(1100, p.speed + 1500 * dt);
+        const move = p.speed * dt;
+        if (d <= move + 16) {
+          if (p.item) this.takeGear(p);
+          else if (p.kind === 'vida') {
+            this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * POTION_HEAL[p.value]);
+            this.fx.push({ t: 'heal' });
+          } else if (p.kind === 'iman') {
+            this.magnetTime = MAGNET_SECONDS;
+            this.fx.push({ t: 'pick', kind: 'iman' });
+          } else {
+            if (p.kind === 'exp') this.addXp(p.value); else this.coins += p.value;
+            this.fx.push({ t: 'pick', kind: p.kind === 'exp' ? 'exp' : 'moneda' });
+          }
+          return false;
+        }
+        p.x += (dx / d) * move;
+        p.y += (dy / d) * move;
+      }
+      return true;
+    });
+  }
+}
+
+function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+  const t = len ? Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+  return Math.hypot(px - ax - dx * t, py - ay - dy * t);
+}
