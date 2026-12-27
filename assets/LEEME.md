@@ -87,7 +87,11 @@ de una carpeta.
 | `efectos/daga_gigante_hielo`, `corte_hielo`, `marco_hielo`, `grietas_hielo` y `vidrio_hielo` (`.webp`) | Cero absoluto: dagas gigantes, tajos, escarcha de los bordes, grietas y trozos de la pantalla rota. Los genera `herramientas/efectos/cero.py`, que también escribe `src/render/vidrio.ts` |
 | `efectos/proyectil_rayo_carga.webp` | Bala roja cargada del conjunto de Rayo |
 | `efectos/tajo_cruz_hielo.webp`, `efectos/cruz_hielo.webp` | Diagonal animada del ataque de Hielo y X de su conjunto |
-| `objetos/pocion.webp`, `iman.webp`, `bomba.png` | Consumibles de la tienda. El imán también cae de los monstruos |
+| `objetos/pocion.webp`, `iman.webp`, `bomba.webp` | Consumibles de la tienda y sus botones en la partida |
+| `efectos/moneda3d`, `pocion3d_a`, `_b` y `_c`, `iman3d`, `bomba3d_<elemento>` (`.webp`) | Lo que cae al suelo, en 3D: 16 cuadros de 128 × 128. Los genera `herramientas/efectos/objetos3d.py` |
+| `efectos/bombazo_<elemento>.webp` | Estallido de la bomba de cada elemento. Los genera el mismo programa |
+| `efectos/escudo_<elemento>.webp` | Cúpula del escudo elemental: 16 cuadros de 256 × 256. La genera `herramientas/efectos/escudo.py` |
+| `efectos/reloj.webp` | Esfera del tiempo lento, sin agujas (las dibuja el juego). La genera el mismo programa |
 | `escenarios/<bioma>/suelo.webp` | Suelo de 1024 × 1024 que se repite sin cortes. Biomas: `pradera`, `bosque`, `pantano`, `nieve`, `volcan`, `ruinas`, `cristal` |
 | `escenarios/<bioma>/adornos.webp` y `adornos.json` | Adornos del bioma y el recuadro de cada uno: x, y, ancho, alto. Cuáles cierran el paso o frenan se indica en `KINDS`, en `src/core/terrain.ts` |
 
@@ -99,7 +103,7 @@ Si falta uno, el juego dibuja el efecto con formas.
 | Archivo | Uso |
 |---|---|
 | `tajo_*.png` | Corte, hacia la derecha |
-| `nova_*.png` | Onda alrededor del personaje, y la bomba elemental |
+| `nova_*.png` | Onda alrededor del personaje |
 | `golpe_*.png` | Meteoro, columna de luz, grieta o rayo que cae |
 | `estallido_*.png` | Explosión de las balas |
 | `zona_*.png` | Suelo ardiendo (en bucle) |
@@ -118,6 +122,7 @@ Si falta uno, el juego dibuja el efecto con formas.
 | `interfaz/vida_marco.webp`, `vida_relleno`, `exp_marco`, `exp_relleno` | Barras de vida y experiencia: el marco lleva el hueco transparente y el relleno se ve por debajo |
 | `interfaz/dash.webp`, `morral.webp` | Botones de dash y de equipo en la partida |
 | `interfaz/cartas/<id>.png` | Icono de cada carta. Mira los nombres en la carpeta |
+| `interfaz/cartas/escudo_<elemento>.webp`, `tiempo.webp` | Dibujos de las cartas de escudo y de tiempo, 192 × 192 |
 
 ## Iconos de equipo
 

@@ -1,13 +1,15 @@
 import { BAR, ChargeFx } from './charge';
+import type { Card } from '../core/cards';
 import { DASH_COOLDOWN, type World } from '../core/world';
-import { mitigate, permXpToNext, runXpToNext, type PermProgress } from '../core/progression';
+import { mitigate, permXpToNext, runXpToNext, specialLevel, type PermProgress } from '../core/progression';
 import { RARITIES, SET_SLOTS, SLOTS, type ItemRoll } from '../core/gear';
-import { NAME_MAX, SUPPLIES, cleanName, heroName, type SaveData, type Supply } from '../core/save';
+import { NAME_MAX, SUPPLIES, SUPPLY_MAX, cleanName, heroName, type SaveData, type Supply } from '../core/save';
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { assetUrl } from '../render/assets';
 import { nowPlaying, say, setVolume, sfx, volumes, type Volumes } from '../audio/audio';
 import { click, closePanel, css, fmt, esc, fitRow, panel, posterTag, root, tint } from './common';
 import { fullButton } from './fullscreen';
+import { offscreen } from './hunt';
 import { isTouch, tap } from './touch';
 import { SUPPLY_INFO, emptyTile, itemName, itemTile, rarityColor, setInfo, slotName, supplyIcon } from './gear';
 
@@ -112,12 +114,14 @@ export function showHud(w: World, on: HudActions): void {
     <time data-p="time"></time>
     <div class="right"><span data-p="kills"></span><span class="coin" data-p="coins"></span></div>
     <div class="boss" data-p="boss" hidden><span data-p="bossName"></span><div><i data-p="bossHp"></i></div></div>
+    <div class="hunts" data-p="hunts" aria-hidden="true"></div>
     <div class="feed" data-p="feed" role="log"></div>
     <div class="tools"><button tabindex="-1" class="pause" data-do="pause"><i></i><span>Pausa</span></button><button tabindex="-1" data-do="stats"><img class="fine" src="${pic('estadisticas')}" alt=""><kbd>C</kbd><span>Estadísticas</span></button><button tabindex="-1" data-do="gear"><img class="fine" src="${pic('morral')}" alt=""><kbd>B</kbd><span>Equipo</span></button></div>
     <button class="special" tabindex="-1" data-do="special" data-p="special"><img class="fine" src="${pic(`especial_${w.element}_vacia`)}" alt=""><img class="fine full" data-p="charge" src="${pic(`especial_${w.element}_llena`)}" alt=""><canvas></canvas><span data-p="chargeText"></span></button>
-    <div class="dock"><button tabindex="-1" class="dash" data-do="dash" title="Dash"><img class="fine" src="${pic('dash')}" alt="Dash"><i data-p="dash"></i><kbd>Espacio</kbd></button>
+    <div class="dock"><button tabindex="-1" class="dash" data-do="dash" title="Dash"><img class="fine" src="${pic('dash')}" alt="Dash"><i data-p="dash"></i><b data-p="dashLeft"></b><kbd>Espacio</kbd></button>
       <div class="kit" data-p="kit"><p data-p="setText"></p><div data-p="pieces"></div></div></div>
     <div class="supplies">${SUPPLIES.map((s) => `<button tabindex="-1" data-s="${s}" data-p="${s}" title="${SUPPLY_INFO[s].name}: ${SUPPLY_INFO[s].text}"><kbd>${SUPPLY_INFO[s].key}</kbd><img class="fine" src="${supplyIcon(s)}" alt="${SUPPLY_INFO[s].name}"><b></b></button>`).join('')}</div>
+    <i class="slowmo" data-p="slowmo"></i>
     <p class="banner" data-p="banner" role="status"></p>`;
   root.prepend(hud);
   chargeFx = new ChargeFx(hud.querySelector('.special canvas')!, w.element);
@@ -133,8 +137,14 @@ export function updateSupplies(save: SaveData): void {
   if (!hud) return;
   for (const s of SUPPLIES) {
     text(parts[s].querySelector('b')!, String(save.supplies[s]));
-    parts[s].classList.toggle('none', !save.supplies[s]);
+    // La bomba deja su sitio a la vista aunque no quede ninguna.
+    parts[s].classList.toggle(s === 'bomba' ? 'out' : 'none', !save.supplies[s]);
+    parts[s].classList.toggle('full', s === 'bomba' && save.supplies[s] >= SUPPLY_MAX);
   }
+}
+/** Llama la atención sobre el botón al guardar una bomba. */
+export function gotBomb(): void {
+  if (hud) parts.bomba.animate([{ transform: 'none' }, { transform: 'scale(1.35)', filter: 'brightness(1.6)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
 }
 export function hideHud(): void { hud?.remove(); hud = undefined; }
 
@@ -183,10 +193,31 @@ export function updateHud(w: World): void {
   chargeAt = w.time;
   parts.special.classList.toggle('ready', ready);
   text(parts.chargeText, ready ? `${isTouch() ? '' : 'F  '}¡${CHARACTERS[w.element].special.name}!` : `Especial ${w.charge} / ${w.chargeNeed}`);
-  parts.dash.style.setProperty('--wait', `${(w.dashIn / DASH_COOLDOWN).toFixed(3)}turn`);
+  parts.dash.style.setProperty('--wait', `${(w.dashLeft ? 0 : w.dashIn / DASH_COOLDOWN).toFixed(3)}turn`);
+  parts.dashLeft.hidden = w.dashes < 2;
+  text(parts.dashLeft, String(w.dashLeft));
+  parts.slowmo.classList.toggle('on', w.slowTime > 0.3);
   const b = w.boss;
   parts.boss.hidden = !b;
-  if (b) { text(parts.bossName, b.type.name); fill(parts.bossHp, b.hp / b.maxHp); }
+  updateHunts(w);
+  if (b) { text(parts.bossName, b.lord ? `Jefe de dominio: ${b.type.name}` : b.type.name); parts.boss.classList.toggle('lord', b.lord); fill(parts.bossHp, b.hp / b.maxHp); }
+}
+
+/** Dónde está cada jefe que no se ve: la corona se pega al borde y su punta señala hacia él. */
+function updateHunts(w: World): void {
+  const W = innerWidth, H = innerHeight, touch = isTouch(), low = H < 500;
+  const bosses = w.enemies.filter((e) => e.boss), spots = offscreen(bosses, w, { W, H }, low
+    ? { left: 58, right: touch ? 124 : 58, top: 120, bottom: 142 }
+    : { left: 74, right: touch ? 130 : 74, top: 200, bottom: 262 });
+  const box = parts.hunts;
+  while (box.children.length < spots.length) box.insertAdjacentHTML('beforeend', `<div class="hunt"><i></i><img src="${assetUrl('interfaz/jefe') ?? ''}" alt=""></div>`);
+  [...box.children].forEach((c, i) => {
+    const el = c as HTMLElement, p = spots[i];
+    el.hidden = !p;
+    if (!p) return;
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    el.style.setProperty('--a', `${p.angle.toFixed(3)}rad`);
+  });
 }
 
 export function banner(message: string, color = ''): void {
@@ -209,9 +240,13 @@ export function feedItem(i: ItemRoll, who: Element, note = ''): void {
   el.animate([{ opacity: 0, transform: 'translateX(-16px)' }, { opacity: 1, transform: 'none', offset: 0.06 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 3600 }).onfinish = () => el.remove();
 }
 
+/** Encuadre de la ilustración del especial en su carta: ancho y punto que queda en el centro, en % del dibujo. */
+const FACE: Record<Element, [number, number, number]> = { fuego: [142, 49.6, 32], hielo: [155, 48.5, 28], luz: [152, 50.5, 49], oscuridad: [162, 53, 46], rayo: [124, 44, 37] };
+
 export function cardIcon(id: string, who: Element): string {
-  const url = assetUrl(`interfaz/cartas/${id === 'maestria' ? who : id}`) ?? (id === 'iman' ? supplyIcon(id) : undefined);
-  return url ? `<img${/\.webp/.test(url) ? ' class="fine"' : ''} src="${url}" alt="">` : '';
+  const url = assetUrl(id === 'dash' ? 'interfaz/dash' : id === 'especial' ? `personajes/${who}/especial` : `interfaz/cartas/${id === 'maestria' ? who : id === 'escudo' ? `escudo_${who}` : id}`) ?? (id === 'iman' || id === 'bomba' ? supplyIcon(id) : undefined);
+  const [size, x, y] = FACE[who], face = id === 'especial' ? ` style="--size:${size}%;--at:${-x}%,${-y}%"` : '';
+  return url ? `<img${/\.webp/.test(url) ? ' class="fine"' : ''}${face} src="${url}" alt="">` : '';
 }
 
 /** Marco de las cartas de cada elemento. Se piden al empezar para que la primera subida de nivel ya los tenga. */
@@ -219,13 +254,30 @@ const cardFrame = (e: Element) => assetUrl(`interfaz/cartas/marco_${e}`);
 const warm = ELEMENTS.map(cardFrame).filter((u) => u !== undefined).map((u) => Object.assign(new Image(), { src: u }));
 void warm;
 
+/** La del especial lleva otro nombre porque `special` es la barra del combate. */
+const look = (c: Card) => (c.kind === 'special' ? 'foiled prism' : c.kind === 'time' ? 'foiled chrono' : c.kind === 'shield' || c.id === 'bomba' ? `foiled ${c.kind}` : c.kind);
+/** Capas de la carta holográfica: aura, marco, reflejo de colores, destellos y brillo que la cruza. */
+const HOLO = '<i class="holo aura"></i><i class="holo base"></i><i class="holo foil"></i><i class="holo glint"></i><i class="holo sheen"></i>';
+
+/** La carta holográfica se inclina hacia el puntero y su reflejo lo sigue. */
+function tilt(card: HTMLElement): void {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.setProperty('--px', x.toFixed(3));
+    card.style.setProperty('--py', y.toFixed(3));
+    card.classList.add('held');
+  });
+  card.addEventListener('pointerleave', () => card.classList.remove('held'));
+}
+
 export function showCards(w: World, onPick: (id: string) => void): void {
   const frame = cardFrame(w.element);
   const el = panel('cards', `<h2>Nivel ${w.level}</h2><div class="row">${w.cards.map((c, i) => frame ? `
-    <button class="card framed ${c.kind}" data-id="${c.id}" style="background-image:url('${frame}');--len:${Math.max(17, c.name.length)}">
-      <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span><kbd>${i + 1}</kbd></button>` : `
-    <button class="card ${c.kind}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
+    <button class="card framed ${look(c)}" data-id="${c.id}" style="background-image:url('${frame}');--frame:url('${frame}');--len:${Math.max(17, c.name.length)}">
+      <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span>${/foiled/.test(look(c)) ? HOLO : ''}<kbd>${i + 1}</kbd></button>` : `
+    <button class="card ${look(c)}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
   tint(el, w.element);
+  el.querySelectorAll<HTMLElement>('.card.foiled').forEach(tilt);
   el.querySelectorAll<HTMLElement>('.card').forEach((b) => b.addEventListener('click', () => onPick(b.dataset.id!)));
 }
 
@@ -256,6 +308,7 @@ export function showResult(w: World, name: string, before: PermProgress, after: 
   const el = panel('box duo result', `<h2>${w.state === 'dead' ? 'Has caído' : 'Partida terminada'}</h2>
     <div class="tally"><dl><dt>Tiempo</dt><dd>${clock(w.time)}</dd><dt>Bajas</dt><dd>${fmt(w.kills)}</dd><dt>Nivel de partida</dt><dd>${w.level}</dd><dt>Monedas</dt><dd>+${fmt(w.coins)}</dd></dl>
     <p>${esc(name)}: nivel ${before.level}${after.level > before.level ? ` → <b>${after.level}</b>` : ''} de 1000</p>
+    ${specialLevel(after.level) > specialLevel(before.level) ? `<p>${CHARACTERS[w.element].special.name}: nivel ${specialLevel(before.level)} → <b>${specialLevel(after.level)}</b></p>` : ''}
     <div class="meter"><i style="transform:scaleX(${after.xp / permXpToNext(after.level)})"></i></div>
     ${w.loot.length ? `<div class="loot">${[...w.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 12).map((i) => `<div style="--r:${rarityColor(i)}">${itemTile(i, w.element)}<span>${itemName(i, w.element)}<small>${RARITIES[i.rarity].name}</small></span></div>`).join('')}</div>${w.loot.length > 12 ? `<p>y ${w.loot.length - 12} piezas más en tu inventario</p>` : ''}` : ''}
     </div><div class="acts"><button class="go">Otra partida</button><button class="side">Volver al menú</button></div>`);

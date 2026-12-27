@@ -19,12 +19,13 @@ export function play(element: Element, seconds: number, seed: number, opts: { im
   while (w.time < seconds && w.state !== 'dead') {
     if (w.state === 'cards') {
       // Prefiere evolucionar y, si no, subir el ataque que ya tiene más nivel.
-      const rank = (c: Card) => c.kind === 'evolution' ? 99 : c.kind === 'mastery' ? w.mastery + 1 : c.kind === 'skill' ? w.skills.get(c.id) ?? 1.5 : 0;
+      const rank = (c: Card) => c.kind === 'evolution' ? 99 : c.kind === 'mastery' ? w.mastery + 1 : c.kind === 'special' ? 5 : c.kind === 'shield' ? 3 : c.kind === 'skill' ? w.skills.get(c.id) ?? 1.5 : 0;
       w.choose([...w.cards].sort((a, b) => rank(b) - rank(a))[0].id);
       continue;
     }
     if (!evolvedAt && Math.max(w.mastery + 1, ...w.skills.values()) > 10) evolvedAt = w.time;
     if (opts.special !== false && w.useSpecial()) w.releaseSpecial();
+    if (w.enemies.filter((e) => Math.hypot(e.x - w.x, e.y - w.y) < 260).length > 8) w.useSupply('bomba');
     let x = 0, y = 0;
     for (const e of w.enemies) {
       const dx = w.x - e.x, dy = w.y - e.y, d = Math.hypot(dx, dy) || 1;

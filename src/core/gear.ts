@@ -149,8 +149,8 @@ export function rollItem(rng: () => number, luck: number, common = 1): ItemRoll 
 }
 
 /** Botín de un jefe: piezas distintas de una misma clase y rango, mejor si le faltan a quien juega. */
-export function rollHoard(rng: () => number, luck: number, owned: (key: string) => boolean, count: number): ItemRoll[] {
-  let { family, rarity } = rollItem(rng, luck);
+export function rollHoard(rng: () => number, luck: number, owned: (key: string) => boolean, count: number, common = 1): ItemRoll[] {
+  let { family, rarity } = rollItem(rng, luck, common);
   const missing = (f: Family) => SET_SLOTS.filter((slot) => !owned(sameItem({ slot, family: f, rarity })));
   // A menudo sigue con el conjunto que ya está empezado.
   const begun = FAMILIES.filter((f) => missing(f).length > 0 && missing(f).length < SET_SLOTS.length).sort((a, b) => missing(a).length - missing(b).length)[0];

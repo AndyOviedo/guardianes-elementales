@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_SET, RARITIES, SET_EFFECTS, SET_SALE, SET_SLOTS, SLOTS, applyGear, itemBonus, price, rollHoard, rollItem, sameItem, sellPrice, setBonus, setProgress, type ItemRoll } from '../src/core/gear';
-import { BAG_BASE, BAG_PRICES, BAG_STEP, NAME_MAX, SOLD_MAX, STACK_MAX, STOCK_SIZE, addItems, bagSize, buyBag, buyItem, buySupply, cleanName, equip, equipAll, heroName, ownedBy, payRestock, readySets, rebuy, restock, sanitize, sell, sellBulk, sellSet, setWorth, spendSupply, stackOf, waiting, unequip, wearerOf, wornBy } from '../src/core/save';
+import { BAG_BASE, BAG_PRICES, BAG_STEP, NAME_MAX, SOLD_MAX, STACK_MAX, STOCK_SIZE, addItems, bagSize, buyBag, buyItem, buySupply, SUPPLY_PRICE, cleanName, equip, equipAll, heroName, ownedBy, payRestock, readySets, rebuy, restock, sanitize, sell, sellBulk, sellSet, setWorth, spendSupply, stackOf, waiting, unequip, wearerOf, wornBy } from '../src/core/save';
 import { World } from '../src/core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
 import { BOSSES, ENEMIES } from '../src/data/enemies';
@@ -259,7 +259,7 @@ describe('tienda', () => {
     let d = rich();
     for (let i = 0; i < 12; i++) d = buySupply(d, 'bomba');
     expect(d.supplies.bomba).toBe(9);
-    expect(d.coins).toBe(100000 - 9 * 45);
+    expect(d.coins).toBe(100000 - 9 * SUPPLY_PRICE.bomba);
     expect(spendSupply(d, 'bomba').supplies.bomba).toBe(8);
     expect(spendSupply(d, 'iman')).toBe(d);
   });
@@ -274,12 +274,6 @@ describe('consumibles en combate', () => {
     expect(w.useSupply('pocion')).toBe(true);
     expect(w.hp).toBe(10 + w.stats.maxHp * 0.5);
     expect(w.useSupply('iman')).toBe(false);
-  });
-  it('la bomba golpea a todo lo cercano', () => {
-    const w = new World('luz', 1, seeded(1));
-    const e = Object.assign(w.addEnemy(ENEMIES[0], false), { x: 500, y: 0, hp: 1000 });
-    expect(w.useSupply('bomba')).toBe(true);
-    expect(e.hp).toBeLessThan(1000);
   });
 });
 

@@ -1,10 +1,11 @@
+import { SPECIAL_CARDS, SPECIAL_MAX } from './core/progression';
 import * as Phaser from 'phaser';
 import { say, setDuck, setMood, sfx, soundOf } from './audio/audio';
 import { configured, type Cloud } from './cloud/firebase';
 import { BACKUP_URL, withBackup } from './core/backup';
 import { CloudSync, type Link } from './core/cloud';
 import { RARITIES, type SetProgress } from './core/gear';
-import { RESTOCK_AFTER, bank, heroName, loadSave, ownedBy, STACK_MAX, readySets, restock, spendSupply, stackOf, waiting, writeSave, wornBy, type SaveData, type Store, type Supply } from './core/save';
+import { RESTOCK_AFTER, bank, heroName, loadSave, ownedBy, STACK_MAX, SUPPLY_MAX, readySets, restock, spendSupply, stackOf, waiting, writeSave, wornBy, type SaveData, type Store, type Supply } from './core/save';
 import { World } from './core/world';
 import { CHARACTERS, type Element } from './data/characters';
 import { density } from './render/density';
@@ -98,6 +99,7 @@ async function play(element: Element): Promise<void> {
   before = save.characters[element];
   recordBefore = Math.max(60, save.bestTime);
   const next = starting = new World(element, before.level, Math.random, wornBy(save, element), ownedBy(save, element));
+  next.bombs = save.supplies.bomba;
   await scene.prepare(next);
   starting = undefined;
   world = next;
@@ -119,7 +121,7 @@ function useSpecial(): void {
   const mine = world;
   sfx('vineta', { vol: 0.6, key: true });
   say(mine.element);
-  showCutIn(mine.element, heroName(save, mine.element), () => {
+  showCutIn(mine.element, heroName(save, mine.element), mine.specialLevel, mine.specialCards >= SPECIAL_MAX, () => {
     if (world !== mine) return;
     mine.releaseSpecial();
     // Si se cambió de ventana durante la viñeta, el combate espera.
@@ -331,7 +333,7 @@ function togglePause(): void {
 let shown: unknown;
 function choose(id: string | undefined): void {
   if (!world || !id) return;
-  const evolves = world.cards.find((c) => c.id === id)?.kind === 'evolution';
+  const evolves = world.cards.find((c) => c.id === id)?.kind === 'evolution' || (id === 'especial' && world.specialCards === SPECIAL_CARDS);
   world.choose(id);
   if (evolves) say(world.element, 'evolucion_');
   sfx('carta', { vol: 0.6, key: true });
@@ -340,7 +342,7 @@ function choose(id: string | undefined): void {
 
 scene.onFx = (f) => {
   if (world) soundOf(f, world);
-  if (f.t === 'boss') ui.banner(`¡Se acerca ${f.name}!`);
+  if (f.t === 'boss') ui.banner(f.lord ? `¡Jefe de dominio: ${f.name}!` : `¡Se acerca ${f.name}!`, f.lord ? '#ff6a6a' : '');
   if (f.t === 'loot' && world) {
     const had = stackOf(save, world.element, f.item)?.n ?? 0;
     bankRun();
@@ -353,8 +355,14 @@ scene.onFx = (f) => {
     const now = world.set, done = readySets(save, world.element).find((s) => !s.worn && !s.outside && s.family === f.item.family && s.rarity === f.item.rarity);
     if (done && (!now?.active || done.rarity > now.rarity)) cheer(done, isTouch() ? '¡completo! Póntelo en Equipo' : '¡completo! Pulsa B para ponértelo');
   }
+  if (f.t === 'pick' && f.kind === 'bomba') {
+    save = { ...save, supplies: { ...save.supplies, bomba: Math.min(SUPPLY_MAX, save.supplies.bomba + 1) } };
+    writeSave(store, save);
+    ui.updateSupplies(save);
+    ui.gotBomb();
+  }
   if (f.t === 'biome') ui.banner(f.biome.name);
-  if (f.t === 'bossDown') ui.banner(`${f.name} derrotado`);
+  if (f.t === 'bossDown') ui.banner(f.lord ? '¡Dominio conquistado! Recoge el tesoro' : `${f.name} derrotado`, f.lord ? '#ffd76a' : '');
 };
 scene.onFrame = (dt) => {
   setDuck(!!world && (scene.paused || world.state === 'cards' || world.state === 'special'));

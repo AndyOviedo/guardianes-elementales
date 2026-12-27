@@ -112,6 +112,8 @@ export function soundOf(f: Fx, w: World): void {
     case 'strike': return sfx(`golpe_${el}`, { vol: w.act ? 0.2 : 0.42, rate: vary(), pan, gap: 0.09 });
     case 'blast': return sfx('estallido', { vol: 0.3, rate: vary(0.12), pan, gap: 0.09 });
     case 'aura': return sfx(el === 'hielo' ? 'ventisca' : 'llamas', { vol: 0.26, rate: vary(0.05), pan, gap: 0.62 });
+    case 'bomb': sfx('estallido', { vol: f.evolved ? 0.9 : 0.6, rate: f.evolved ? 0.55 : 0.75, gap: 0.1, key: true }); return sfx(`nova_${el}`, { vol: f.evolved ? 0.85 : 0.6, rate: 0.85, gap: 0.1, key: true });
+    case 'bombed': return sfx(`golpe_${el}`, { vol: 0.4, rate: vary(), pan, gap: 0.05 });
     case 'beam': return sfx('haz', { vol: 0.45, rate: vary(0.04), pan, gap: 0.14 });
     case 'charged': return sfx('cadena', { vol: 0.6, rate: 0.62, gap: 0.2, key: true });
     case 'chain': return sfx('cadena', { vol: 0.4, rate: vary(0.1), gap: 0.12 });
@@ -119,6 +121,11 @@ export function soundOf(f: Fx, w: World): void {
     case 'death': return sfx('muerte', { vol: 0.24, rate: vary(0.16), pan, gap: 0.06 });
     case 'special': return sfx(`especial_${el}`, { vol: 0.9, gap: 0.5, key: true });
     case 'dash': return sfx('dash', { vol: 0.5, rate: vary(0.05), key: true });
+    case 'ward': return sfx('escudo', { vol: 0.6, key: true });
+    case 'warded': return sfx('escudo_golpe', { vol: 0.45, rate: vary(), gap: 0.1, key: true });
+    case 'wardEnd': return sfx('escudo_golpe', { vol: 0.4, rate: 0.6, key: true });
+    case 'slow': return sfx('tiempo', { vol: 0.8, key: true });
+    case 'slowEnd': return sfx('tiempo_fin', { vol: 0.6, key: true });
     case 'hurt': return sfx(f.grave ? 'herido_grave' : 'herido', { vol: 0.6, rate: vary(0.05), gap: 0.12, key: true });
     case 'heal': return sfx('pocion', { vol: 0.5, key: true });
     case 'level': return sfx('nivel', { vol: 0.55, key: true });
@@ -127,7 +134,7 @@ export function soundOf(f: Fx, w: World): void {
     case 'loot': return f.item.rarity >= 2 ? sfx('equipo_raro', { vol: 0.6, key: true }) : sfx('equipo', { vol: 0.45, key: true });
     case 'biome': return sfx('listo', { vol: 0.6, key: true });
     case 'pick':
-      if (f.kind === 'iman') return sfx('equipo_raro', { vol: 0.5, key: true });
+      if (f.kind === 'iman' || f.kind === 'bomba') return sfx('equipo_raro', { vol: 0.5, key: true });
       if (f.kind === 'moneda') return sfx('moneda', { vol: 0.3, gap: 0.08 });
       // Recoger seguido va subiendo de tono.
       expStep = w.time - expAt < 0.45 ? Math.min(12, expStep + 1) : 0;

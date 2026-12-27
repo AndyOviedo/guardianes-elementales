@@ -4,12 +4,34 @@ import { BOSSES, ENEMIES, type EnemyType } from '../data/enemies';
 export const BOSS_EVERY = 120;
 export const MAX_ENEMIES = 320;
 
-/** Monstruos por segundo. */
-export const spawnRate = (t: number): number => Math.min(14, 1.3 + (t / 60) * 0.95);
+/** Cada cuántos jefes sale uno de dominio, el doble de fuerte. */
+export const LORD_EVERY = 3;
+/** Lo que multiplica a un jefe ser de dominio. */
+export const LORD = { hp: 3.5, damage: 2, size: 1.3, xp: 2.5 };
 
-export const hpScale = (t: number): number => 1 + 0.32 * (t / 60) + 0.1 * (t / 60) ** 2 + 0.075 * (t / 60) ** 3;
+/** Horda multiplicada por los jefes ya superados: el primero la aumenta de golpe y los demás, poco a poco. */
+export const pressure = (beaten: number): number => (beaten > 0 ? Math.min(1.8, 1.25 + 0.06 * (beaten - 1)) : 1);
+/** Monstruos por segundo. */
+export const spawnRate = (t: number, beaten = 0): number => Math.min(14, 1.3 + (t / 60) * 0.95) * pressure(beaten);
+
+/**
+ * Monstruos que debe haber vivos como mínimo. A quien los elimina al instante le llegan refuerzos;
+ * a quien ya va apurado no le cambia nada, porque tiene más que estos encima.
+ */
+export const crowd = (t: number, beaten = 0): number => (beaten > 0 ? Math.min(240, Math.max(14 + (t / 60 - 2) * 8, (t / 60 - 10) * 20 + 60)) : 0);
+/** Refuerzos por segundo cuando faltan `missing` monstruos. */
+export const refill = (missing: number): number => Math.max(0, Math.min(55, missing * 0.9));
+
+/** Vida y daño de los monstruos normales respecto a los de su ficha. Los jefes no lo usan. */
+export const HORDE = 0.75;
+
+/** Desde el minuto 13 la vida crece además en proporción, como el poder de quien juega. */
+const late = (t: number): number => 1.33 ** Math.max(0, t / 60 - 13);
+/** Los jefes crecen menos, para que no se hagan eternos. */
+export const hpScale = (t: number, boss = false): number => (1 + 0.32 * (t / 60) + 0.1 * (t / 60) ** 2 + 0.075 * (t / 60) ** 3) * late(t) ** (boss ? 0.6 : 1);
 export const damageScale = (t: number): number => 1 + 0.1 * (t / 60) + 0.045 * (t / 60) ** 2 + 0.012 * (t / 60) ** 3;
-export const xpScale = (t: number): number => 1 + 0.12 * (t / 60);
+/** Con más monstruos, cada uno da menos: la horda es más difícil, pero no hace subir más deprisa. */
+export const xpScale = (t: number, beaten = 0): number => (1 + 0.07 * (t / 60)) / pressure(beaten);
 
 /** Los monstruos propios del bioma salen mucho más. */
 export function pickEnemy(t: number, rng: () => number, biome?: Biome): EnemyType {

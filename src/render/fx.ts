@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
-import { crossOf, helixAt, type Fx, type World } from '../core/world';
+import { ICICLES, crossOf, helixAt, type Fx, type World } from '../core/world';
 import { SKILLS, skillAt } from '../data/skills';
-import { Aura, Dust, OVER, Rainbow, Vfx, arc, beam, glacier, inferno, meteor, overload, rnd, sparks, special, stormArms, thunder } from './vfx';
+import { Aura, Clock, Dust, OVER, Rainbow, Vfx, Ward, arc, beam, bombBlast, bombHit, glacier, icicleHit, icicles, inferno, meteor, overload, rnd, sparks, special, stormArms, thunder } from './vfx';
 
 const WASH = { fuego: 0x5c1004, hielo: 0x071a40, luz: 0x4a3a10, oscuridad: 0x06020c, rayo: 0x0b1436 } as const;
 /** Giro y colocación del dibujo del tajo: cuánto se adelanta su centro respecto al del arco. */
@@ -17,8 +17,12 @@ export class FxLayer {
   private aura?: Aura;
   private rainbow: Rainbow;
   private dust: Dust;
+  private ward?: Ward;
+  private clock: Clock;
   private strands: Phaser.GameObjects.Graphics;
   private frost = 0;
+  private rime = 0;
+  private embers = 0;
   private cores?: Phaser.GameObjects.Sprite[];
   private sips = 0;
   private warns: { x: number; y: number; r: number; age: number; life: number }[] = [];
@@ -34,6 +38,7 @@ export class FxLayer {
     this.v = new Vfx(scene);
     this.rainbow = new Rainbow(this.v);
     this.dust = new Dust(this.v);
+    this.clock = new Clock(this.v);
     this.strands = scene.add.graphics().setDepth(OVER - 1);
   }
 
@@ -53,6 +58,12 @@ export class FxLayer {
         v.add('circulo_luz', f.x, f.y + 10, { size: 150 + 22 * f.evo, w: 210 + 30 * f.evo, life: 0.3, layer: 'suelo', add: true, fade: [0.1, 0.6], grow: 1.35 });
         v.add('impacto_luz', f.x, f.y, { size: 150 + 25 * f.evo, life: 0.22, angle: rnd(0, 6), alpha: 0.7 });
         break;
+      case 'pick': if (f.kind === 'exp' && v.count < 700) v.add('brillo', w.x + rnd(-12, 12), w.y + rnd(-16, 10), { size: rnd(26, 40), life: 0.22, add: true, tint: 0x7dffd8, alpha: 0.6, fade: [0, 1], vy: -50 }); break;
+      case 'bomb': bombBlast(v, w, f.x, f.y, f.evolved, this.color); break;
+      case 'bombed': if (v.count < 900) bombHit(v, w, f.x, f.y, f.r, f.evolved, this.color); break;
+      case 'icicles': icicles(v, f.x, f.y, f.r); break;
+      // Con la horda encima hay decenas de golpes a la vez: a partir de ahí no se distinguen.
+      case 'icicle': if (v.count < 500) icicleHit(v, f.x, f.y, f.angle, f.r); break;
       case 'strike':
         if (el === 'luz') { v.add('golpe_luz', f.x, f.y, { size: f.r * 4.6, w: f.r * 3.6, life: 0.6, origin: [0.5, 0.86] }); sparks(v, f.x, f.y, 5, 0xffe28a, 200, 20); }
         else if (el === 'oscuridad') {
@@ -99,8 +110,10 @@ export class FxLayer {
       case 'ash':
         for (let i = 0; i < 4; i++) v.add('niebla', f.x + rnd(-0.5, 0.5) * f.r, f.y, { size: f.r * rnd(0.6, 1.1), life: rnd(0.5, 0.9), frame: i, tint: i % 2 ? 0x2a1a3c : 0x6b5a86, alpha: 0.75, vx: rnd(-26, 26), vy: rnd(-80, -30), fade: [0.05, 0.7] });
         break;
-      case 'death': v.add('muerte', f.x, f.y - f.enemy.r * 0.3, { size: f.enemy.r * 3.6, life: 0.42 }); break;
+      case 'death': if (!f.enemy.blasted) v.add('muerte', f.x, f.y - f.enemy.r * 0.3, { size: f.enemy.r * 3.6, life: 0.42 }); break;
       case 'level': v.add('nivel', w.x, w.y + 24, { size: 250, life: 0.9, origin: [0.5, 0.87] }); break;
+      case 'ward': case 'warded': case 'wardEnd': this.shell(w).add(f.t, w, f.t === 'warded' ? f.angle : 0); break;
+      case 'slow': case 'slowEnd': this.clock.add(f.t === 'slow', w); break;
       case 'special':
         this.act = { age: 0, life: f.life };
         special(v, w, f.life);
@@ -108,6 +121,20 @@ export class FxLayer {
       case 'impact': this.impact(f, w); break;
       case 'heal': for (let i = 0; i < 9; i++) v.add('chispa', w.x + rnd(-22, 22), w.y + rnd(-20, 24), { size: rnd(12, 22), life: rnd(0.5, 0.9), delay: i * 0.03, add: true, tint: 0x7dff9b, vy: rnd(-110, -50), fade: [0.1, 0.5] }); break;
     }
+  }
+
+  private shell(w: World): Ward { return this.ward ??= new Ward(this.v, w.element, this.color); }
+
+  /** Rastro de un orbe de experiencia que vuela hacia quien juega. */
+  orbTrail(x: number, y: number, size: number, value: number): void {
+    if (this.v.count > 500 || Math.random() > 0.4) return;
+    this.v.add('brillo', x + rnd(-3, 3), y + rnd(-3, 3), { size: size * 0.62, life: 0.26, add: true, tint: value > 40 ? 0xffb040 : value > 8 ? 0x7a90ff : 0x40ffc8, alpha: 0.55, fade: [0, 1], grow: 0.3 });
+  }
+
+  /** Mecha encendida de una bomba en el suelo. */
+  fuse(x: number, y: number): void {
+    if (this.v.count > 600 || Math.random() > 0.3) return;
+    this.v.add('chispa', x + rnd(-6, 10), y + rnd(-6, 4), { size: rnd(9, 17), life: rnd(0.3, 0.55), add: true, tint: this.color, vx: rnd(-50, 50), vy: rnd(-90, -30), gravity: 160, fade: [0, 0.5] });
   }
 
   /** Una diagonal de la X de Hielo; la otra daga traza la contraria. En pantalla siempre se ve como una X. */
@@ -218,6 +245,7 @@ export class FxLayer {
       const k = this.act.age / this.act.life, a = Math.min(1, k * 8, (1 - k) * 4) * (dark ? 0.86 : w.element === 'hielo' ? 0.78 : 0.62);
       g.fillStyle(WASH[w.element], a).fillRect(w.x - w.view.w - 60, w.y - w.view.h - 60, w.view.w * 2 + 120, w.view.h * 2 + 120);
     }
+    if (w.slowTime > 0) g.fillStyle(0x0a2a6a, 0.42 * Math.min(1, w.slowTime * 2)).fillRect(w.x - w.view.w - 60, w.y - w.view.h - 60, w.view.w * 2 + 120, w.view.h * 2 + 120);
     // Columna de luz del color del rango sobre el equipo valioso.
     for (const p of w.pickups) {
       if (!p.item) continue;
@@ -236,10 +264,23 @@ export class FxLayer {
     if (s) (this.aura ??= new Aura(v, w.element === 'hielo')).update(w.x, w.y, skillAt(s, w.skills.get(s.id)!).radius, dt);
     this.rainbow.update(w.x, w.y, w.state !== 'dead' && w.charge >= w.chargeNeed, w.moving, dt);
     this.dust.update(w, w.state !== 'dead' && w.set?.active && w.set.rarity >= 3 ? w.set.rarity : 0, dt);
+    if (w.ward) this.shell(w).update(w, dt);
+    this.clock.update(w, dt);
     this.scythe(w, dt);
     this.helices(w);
     this.gyro(w, dt);
     this.charging(w, dt);
+    // Ascuas que suben del círculo de un jefe de dominio.
+    for (this.embers += dt * 26; this.embers >= 1; this.embers--) for (const e of w.enemies) if (e.lord && v.count < 700) {
+      const a = rnd(0, Math.PI * 2), q = e.r * rnd(1.2, 2.6);
+      v.add('chispa', e.x + Math.cos(a) * q, e.y + e.r * 0.8 + Math.sin(a) * q * 0.5, { size: rnd(12, 26), life: rnd(0.6, 1.2), add: true, tint: Math.random() < 0.6 ? 0xff3a50 : 0xffb050, vy: rnd(-130, -60), fade: [0.1, 0.6], grow: 0.3 });
+    }
+    // Estela de los carámbanos.
+    for (this.rime += dt * 22; this.rime >= 1; this.rime--) for (const s of w.shots) if (s.by === ICICLES && v.count < 600) {
+      const u = rnd(1, 3) * s.r, l = Math.hypot(s.vx, s.vy), x = s.x - (s.vx / l) * u, y = s.y - (s.vy / l) * u;
+      if (Math.random() < 0.5) v.add('copo_hielo', x + rnd(-6, 6), y + rnd(-6, 6), { size: rnd(8, 15) + s.r * 0.2, life: rnd(0.3, 0.55), frame: Math.floor(rnd(0, 8)), vx: s.vx * 0.1, vy: s.vy * 0.1 + 18, spin: rnd(-4, 4), fade: [0, 0.6] });
+      else v.add('brillo', x, y, { size: s.r * 1.5, w: s.r * 5, life: 0.22, angle: Math.atan2(s.vy, s.vx), add: true, tint: 0x4fb8ff, alpha: 0.5, fade: [0, 0.9] });
+    }
     // Escarcha que deja el tajo helado del conjunto.
     for (this.frost += dt * 45; this.frost >= 1; this.frost--) for (const s of w.shots) if (s.cross) {
       const x = s.x + rnd(-50, 50), y = s.y + rnd(-50, 50);

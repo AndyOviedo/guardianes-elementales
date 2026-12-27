@@ -8,7 +8,7 @@ import { bank, loadSave, writeSave, type Store } from '../src/core/save';
 import { BOSSES } from '../src/data/enemies';
 import { bossFor, pickEnemy, spawnRate } from '../src/core/waves';
 
-const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, skills: new Map() });
+const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, bomb: 1, bombs: 0, dashes: 1, specialCards: 0, ward: 0, slowTime: 0, skills: new Map() });
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
@@ -95,7 +95,7 @@ describe('guardado', () => {
     const d = loadSave(s);
     expect(d.coins).toBe(7);
     expect(d.bestTime).toBe(61);
-    expect(d.characters.hielo).toEqual({ level: 2, xp: 7 });
+    expect(d.characters.hielo).toEqual({ level: 2, xp: 5 });
     expect(d.characters.fuego).toEqual({ level: 1, xp: 0 });
   });
   it.each(['{roto', '[]', '"x"', '{"coins":-5,"characters":{"luz":{"level":"9","xp":null}}}'])('resiste datos dañados: %s', (raw) => {

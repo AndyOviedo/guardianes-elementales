@@ -1,3 +1,4 @@
+import { SPECIAL_EVOLVED } from '../core/cards';
 import { CHARACTERS, type Element } from '../data/characters';
 import { assetUrl } from '../render/assets';
 import { css, esc, portraits, root } from './common';
@@ -5,14 +6,14 @@ import { css, esc, portraits, root } from './common';
 const DURATION = 1500;
 
 /** Viñeta de cómic que anuncia el especial. Llama a `onDone` al terminar. */
-export function showCutIn(who: Element, name: string, onDone: () => void): void {
+export function showCutIn(who: Element, name: string, level: number, evolved: boolean, onDone: () => void): void {
   const c = CHARACTERS[who];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = document.createElement('div');
   el.className = 'cutin';
   el.style.setProperty('--c', css(c.color));
   el.innerHTML = `<div class="band"><div class="art"><i class="lines"></i><i class="dots"></i><img src="${assetUrl(`personajes/${who}/especial`) ?? portraits[who]}" alt=""></div></div>
-    <p><small>${esc(name)}</small><strong>¡${c.special.name}!</strong><em lang="ja">${c.special.japanese}</em></p>`;
+    <p><small>${esc(name)}, especial nivel ${level}${evolved ? ', evolución máxima' : ''}</small><strong>¡${evolved ? SPECIAL_EVOLVED[who] : c.special.name}!</strong><em lang="ja">${c.special.japanese}</em></p>`;
   root.append(el);
   el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: DURATION, fill: 'both' });
   if (!calm) {

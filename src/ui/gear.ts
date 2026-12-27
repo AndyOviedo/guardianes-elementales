@@ -19,7 +19,7 @@ const STAT_NAME: Record<keyof Bonus, string> = {
 export const SUPPLY_INFO: Record<Supply, { name: string; text: string; key: string }> = {
   pocion: { name: 'Poción', text: 'Recupera la mitad de la vida', key: 'Q' },
   iman: { name: 'Imán', text: 'Atrae toda la experiencia 8 s', key: 'E' },
-  bomba: { name: 'Bomba elemental', text: 'Golpea a todo lo que ves', key: 'R' },
+  bomba: { name: 'Bomba elemental', text: 'Elimina a los 3 enemigos más cercanos. En la partida mejora con cartas', key: 'R' },
 };
 
 export const itemName = (i: ItemRoll, who: Element): string =>
@@ -262,7 +262,7 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
       <div class="bar"><h3>Para el combate</h3><p>Se usan durante la partida, con su botón o su tecla.</p></div>
       <div class="wares">${SUPPLIES.map((s) => `
         <article><img class="fine" src="${supplyIcon(s)}" alt=""><div><strong>${SUPPLY_INFO[s].name}</strong><small>Tecla ${SUPPLY_INFO[s].key}. Tienes ${d.supplies[s]} de ${SUPPLY_MAX}</small><p>${SUPPLY_INFO[s].text}</p></div>
-          <button class="buy" data-act="supply:${s}" ${d.supplies[s] >= SUPPLY_MAX || d.coins < SUPPLY_PRICE[s] ? 'disabled' : ''}><span class="coin">${SUPPLY_PRICE[s]}</span></button></article>`).join('')}</div>`;
+          <button class="buy" data-act="supply:${s}" ${d.supplies[s] >= SUPPLY_MAX || d.coins < SUPPLY_PRICE[s] ? 'disabled' : ''}><span class="coin">${fmt(SUPPLY_PRICE[s])}</span></button></article>`).join('')}</div>`;
   };
 
   const draw = () => {

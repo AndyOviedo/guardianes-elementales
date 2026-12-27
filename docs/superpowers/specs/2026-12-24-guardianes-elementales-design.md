@@ -152,3 +152,11 @@ Donde contradigan lo anterior, vale esto.
 - **Venta:** la mitad del precio de compra; un conjunto entero, un 25 % más. Comprar para revender siempre pierde.
 - **Recuperar:** las 6 últimas ventas se deshacen por lo mismo que se cobró.
 - **Renovar la tienda:** 100 monedas.
+
+## Escudo, tiempo lento y evolución del especial (27 de diciembre)
+
+- **Monstruos normales:** un 25 % menos de vida y de daño (`HORDE`). Los jefes no cambian.
+- **Especial:** 5 cartas de +40 % y una evolución máxima que duplica el total (x6). Salen con menos frecuencia que las demás.
+- **Escudo elemental:** 5 niveles (3 a 7 s). Se enciende solo con peligro cerca, para todo el daño y vuelve a los 20 s.
+- **Reloj del destino:** 7 s con los enemigos, sus disparos y su llegada al 30 % de velocidad (`foePace`).
+- **Cartas con movimiento (`foiled`):** especial en arcoíris; bomba y escudo con el color del elemento; tiempo en azul y oro.

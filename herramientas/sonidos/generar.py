@@ -83,6 +83,10 @@ S = {
  'equipo_raro': lambda: cola(mezcla((acorde([nota(k) for k in (0, 7, 12, 16, 19, 24)], .9, .06, i=1.6), 0, .8), (cristal(.8, 10, 2600), .3, .3)), 1, .5, 6500),
  'jefe': lambda: cola(sat(mezcla(*[(tono(T(.75), f * (1 + .01 * np.sin(T(.75) * 34)), (1, .7, .6, .5, .35, .25)) * env(T(.75), .04, .35), i * .55, .5) for i, f in enumerate((73.4, 69.3)) ], *[(golpe(90, 34, .7, .08), i * .55, .9) for i in range(2)]), 1.7), 1.1, .4),
  'jefe_muere': lambda: cola(mezcla((trueno(1), 0, .8), (golpe(130, 28, 1.3, .2), 0, 1), (fuego(1.3, 340), .1, .7), (acorde([nota(k) for k in (-12, -5, 0, 4, 7)], 1.4, .04, i=1.8), .35, .4)), 1.1, .4),
+ 'escudo': lambda: cola(mezcla((corte(.5, 300, 3600, .6), 0, .5), (acorde([nota(k) for k in (0, 7, 12, 19, 24)], .9, .045, i=1.1), .05, .7), (tono(T(.9), 150, (1, .4, .3), .8, .5, .4) * env(T(.9), .08, .3), 0, .35)), .8, .4, 6000),
+ 'escudo_golpe': lambda: cola(mezcla((campana(1180, .28, 2.4, 2.2), 0, .7), (golpe(260, 120, .16, .03), 0, .6), (corte(.12, 4200, 1500, .6), 0, .3)), .3, .3, 6000),
+ 'tiempo': lambda: cola(mezcla((corte(1.1, 5200, 180, .8), 0, .8), (golpe(120, 30, 1.6, .3), .1, .9), (tono(T(1.8), 60 + 620 * np.exp(-T(1.8) * 2.4), (1, .5, .3)) * env(T(1.8), .02, .6), 0, .4), *[(campana(2350 if i % 2 else 1850, .1, 2.9, 2), t, .55) for i, t in enumerate((.35, .55, .8, 1.12, 1.52, 2.02, 2.65))]), 1.2, .42, 6500),
+ 'tiempo_fin': lambda: cola(mezcla((corte(.7, 220, 5600, .8), 0, .8), (campana(2350, .12, 2.9, 2), .5, .5), (golpe(180, 60, .4), .55, .6)), .5, .35),
  'boton': lambda: mezcla((campana(1318, .07, 2, .8), 0, .6), (ruido(.03, 3500, .6) * env(T(.03), .001, .008), 0, .5)),
 }
 if __name__ == '__main__':

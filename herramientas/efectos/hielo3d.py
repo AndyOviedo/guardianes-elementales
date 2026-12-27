@@ -151,3 +151,25 @@ strip('onda_hielo', frames)
 p = np.asarray(Image.open(f'{OUT}/proyectil_rayo.webp').convert('RGBA')).astype(float)
 q = p.copy(); q[..., 0] = np.maximum(p[..., 2], p[..., 0]); q[..., 1] = p[..., 0] * .85; q[..., 2] = p[..., 0] * .8 + 20
 Image.fromarray(q.clip(0, 255).astype('uint8')).save(f'{OUT}/proyectil_rayo_carga.webp', quality=92)
+
+# Carámbano en vuelo hacia la derecha: una lanza facetada que gira sobre su eje, con cristales menores fundidos en la cola.
+def icicle(img, roll):
+    X = np.array([1., 0, 0])
+    def spear(back, tip, w, tilt=0., side=0., turn=0.):
+        a = roll + turn; out = np.array([0, np.cos(a + side), np.sin(a + side)])
+        ax = X + out * tilt; ax /= np.linalg.norm(ax); u = np.cross(ax, [0, 1, .01]); u /= np.linalg.norm(u); v = np.cross(ax, u); L = tip - back
+        foot = np.array([back, 0, 0]) + out * abs(tilt) * .1
+        ring = lambda h, r: [foot + ax * L * h + (u * np.cos(a + j * np.pi / 3) + v * np.sin(a + j * np.pi / 3)) * r * (1 + .16 * (j % 2)) for j in range(6)]
+        solid(img, [ring(.05, w * .5), ring(.2, w), ring(.5, w * .72), ring(.78, w * .36)], foot + ax * L, foot - ax * L * .03, base=.5, glint=.25 + .5 * ((roll / (2 * np.pi) * 6) % 1))
+    minor = [(-.8, .02, .085, -.34, k * 2 * np.pi / 3 + .4, k) for k in range(3)]
+    depth = lambda m: np.sin(roll + m[5] + m[4]) * SIN + np.cos(roll + m[5] + m[4]) * COS
+    for m in sorted(minor, key=depth):
+        if depth(m) < 0: spear(m[0], m[1], m[2], -m[3], m[4], m[5])
+    spear(-.86, .93, .17)
+    for m in sorted(minor, key=depth):
+        if depth(m) >= 0: spear(m[0], m[1], m[2], -m[3], m[4], m[5])
+frames = []
+for f in range(12):
+    img = Image.new('RGBA', (N * SS, N * SS)); icicle(img, f / 12 * 2 * np.pi / 1)
+    out = finish(img, 6, .75).crop((0, N // 4, N, N * 3 // 4)); frames.append(Image.fromarray((rim(np.asarray(out) / 255.) * 255).astype('uint8')))
+strip('carambano_hielo', frames)

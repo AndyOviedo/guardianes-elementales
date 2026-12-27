@@ -1,5 +1,7 @@
+import { DASH_MAX, SHIELD_SECONDS, SLOW_SECONDS, availableCards } from '../src/core/cards';
+import { SPECIAL_CARDS, runXpToNext, specialLevel, specialPower } from '../src/core/progression';
 import { describe, expect, it } from 'vitest';
-import { World } from '../src/core/world';
+import { DASH_COOLDOWN, World } from '../src/core/world';
 import { ELEMENTS, type Element } from '../src/data/characters';
 import { ENEMIES } from '../src/data/enemies';
 import { SKILLS } from '../src/data/skills';
@@ -111,7 +113,7 @@ describe('especial', () => {
   });
   it.each(ELEMENTS)('%s: golpea toda la pantalla, no lo de fuera, y luego pide más', (el) => {
     const w = world(el);
-    (w as any).basicAttack = () => {};
+    Object.assign(w, { basicAttack: () => {}, spawn: () => {} });
     const inside = [foe(w, 690, 380), foe(w, -690, -380)], outside = foe(w, 1100);
     const need = w.chargeNeed;
     w.charge = need;
@@ -196,6 +198,135 @@ describe('dash', () => {
     run(w, 2);
     expect(w.dash()).toBe(true);
   });
+  it('cada carta añade uno seguido hasta 5, y ninguno deja que te hieran', () => {
+    const w = world('fuego'), card = () => availableCards(w).find((c) => c.id === 'dash');
+    for (let n = 2; n <= DASH_MAX; n++) {
+      expect(card()?.tag).toBe(`Dash, nivel ${n} de 5`);
+      Object.assign(w, { state: 'cards', cards: [card()] });
+      w.choose('dash');
+      expect([w.dashes, w.dashLeft]).toEqual([n, n]);
+    }
+    expect(card()).toBeUndefined();
+    let used = 0;
+    for (let i = 0; i < 75; i++) {
+      const e = foe(w, w.x, w.y);
+      e.damage = 50;
+      if (w.dash()) used++;
+      if (used === DASH_MAX && i > 60) break;
+      w.step(1 / 60, still);
+      if (used < DASH_MAX || w.dashIn > 1.75) expect(w.hp).toBe(w.stats.maxHp);
+      w.enemies = [];
+    }
+    w.enemies = [];
+    expect([used, w.dashLeft, w.dash()]).toEqual([5, 0, false]);
+    run(w, DASH_COOLDOWN + 0.1);
+    expect(w.dashLeft).toBe(5);
+  });
+  it('si no los gastas todos, también se recuperan tras la espera', () => {
+    const w = world('fuego');
+    w.dashes = w.dashLeft = 3;
+    w.dash();
+    expect(w.dashLeft).toBe(2);
+    run(w, DASH_COOLDOWN + 0.1);
+    expect(w.dashLeft).toBe(3);
+  });
+});
+
+describe('escudo elemental', () => {
+  const take = (w: World, id: string) => { Object.assign(w, { state: 'cards', cards: availableCards(w).filter((c) => c.id === id) }); w.choose(id); };
+  it('cada mejora lo hace durar más, para los golpes y tarda en volver', () => {
+    const w = world('luz');
+    Object.assign(w, { spawn: () => {}, basicAttack: () => {} });
+    for (const seconds of SHIELD_SECONDS) {
+      take(w, 'escudo');
+      const e = foe(w, w.x, w.y);
+      e.damage = 30;
+      run(w, seconds - 0.2);
+      expect(w.wardTime).toBeGreaterThan(0);
+      expect(w.hp).toBe(w.stats.maxHp);
+      w.enemies = [];
+      run(w, 0.4);
+      expect(w.wardTime).toBe(0);
+    }
+    expect(availableCards(w).some((c) => c.id === 'escudo')).toBe(false);
+    const e = foe(w, w.x, w.y);
+    e.damage = 30;
+    run(w, 1);
+    expect(w.hp).toBeLessThan(w.stats.maxHp);
+  });
+  it('espera a que haya peligro cerca', () => {
+    const w = world('hielo');
+    Object.assign(w, { spawn: () => {} });
+    take(w, 'escudo');
+    foe(w, 600);
+    run(w, 3);
+    expect(w.wardTime).toBe(0);
+  });
+});
+
+describe('tiempo lento', () => {
+  it('frena a los enemigos y no a quien juega, y luego todo vuelve a su ritmo', () => {
+    const w = world('fuego');
+    Object.assign(w, { spawn: () => {}, basicAttack: () => {} });
+    const e = foe(w, 2000);
+    e.speed = 100;
+    const moved = (s: number) => { e.x = 700; w.x = 0; run(w, s); return 700 - e.x; };
+    const normal = moved(1);
+    Object.assign(w, { state: 'cards', cards: availableCards(w).filter((c) => c.id === 'tiempo') });
+    w.choose('tiempo');
+    expect(availableCards(w).some((c) => c.id === 'tiempo')).toBe(false);
+    expect(moved(1) / normal).toBeCloseTo(0.3, 1);
+    const x = w.x;
+    for (let i = 0; i < 30; i++) w.step(1 / 60, { x: 1, y: 0 });
+    expect(w.x - x).toBeGreaterThan(70);
+    run(w, SLOW_SECONDS);
+    expect(moved(1)).toBeCloseTo(normal, 0);
+  });
+});
+
+it('los monstruos normales tienen un 25 % menos de vida y de daño, y los jefes los suyos enteros', () => {
+  const w = world('luz');
+  expect(w.addEnemy(ENEMIES[0], false).maxHp).toBeCloseTo(ENEMIES[0].hp * 0.75);
+  expect(w.addEnemy(ENEMIES[0], false).damage).toBeCloseTo(ENEMIES[0].damage * 0.75);
+  expect(w.addEnemy(ENEMIES[0], true)).toMatchObject({ maxHp: ENEMIES[0].hp, damage: ENEMIES[0].damage });
+});
+
+describe('nivel del ataque especial', () => {
+  it('sube cada 10 niveles del personaje', () => {
+    expect([1, 9, 10, 19, 20, 239, 1000].map(specialLevel)).toEqual([1, 1, 2, 2, 3, 24, 101]);
+    for (let l = 1; l < 101; l++) expect(specialPower(l + 1)).toBeGreaterThan(specialPower(l));
+  });
+  it('las cartas y cada jefe superado lo refuerzan, y las cartas se acaban', () => {
+    const w = world('luz'), card = () => availableCards(w).find((c) => c.id === 'especial');
+    for (let n = 1; n <= SPECIAL_CARDS; n++) {
+      expect(card()).toMatchObject({ kind: 'special', name: 'Juicio celestial', tag: `Especial, mejora ${n} de 5` });
+      Object.assign(w, { state: 'cards', cards: [card()] });
+      w.choose('especial');
+      expect(w.specialBoost).toBeCloseTo(1 + 0.4 * n);
+    }
+    // Queda una sola carta más, la evolución máxima, que lo duplica todo.
+    expect(card()).toMatchObject({ kind: 'special', name: 'Juicio divino', tag: 'Evolución máxima' });
+    Object.assign(w, { state: 'cards', cards: [card()] });
+    w.choose('especial');
+    expect(w.specialBoost).toBeCloseTo(6);
+    expect(card()).toBeUndefined();
+    w.bossesDown = 2;
+    expect(w.specialBoost).toBeCloseTo(6 * 1.44);
+  });
+  it.each(ELEMENTS)('%s: más nivel, más daño del especial, y el resto igual', (el) => {
+    const hit = (level: number, by: string) => {
+      const w = new World(el, 1, () => 0.5);
+      Object.assign(w, { specialLevel: level, spawn: () => {}, basicAttack: () => {} });
+      const e = foe(w, 100, 0);
+      e.hp = e.maxHp = 1e9;
+      if (by === 'especial') { w.charge = w.chargeNeed; w.useSpecial(); w.releaseSpecial(); } else w.skills.set(by, 1);
+      for (let i = 0; i < 240; i++) { e.x = w.x + 100; e.y = w.y; e.frozen = 0; w.hp = w.stats.maxHp; w.step(1 / 60, still); }
+      return w.dealt.get(by)!;
+    };
+    expect(hit(21, 'especial') / hit(1, 'especial')).toBeCloseTo(2, 1);
+    const id = SKILLS.find((s) => s.element === el)!.id;
+    expect(hit(21, id)).toBe(hit(1, id));
+  });
 });
 
 describe('cartas de ataque', () => {
@@ -221,7 +352,7 @@ describe('partida', () => {
   });
   it('mucha experiencia de golpe ofrece las cartas una tras otra', () => {
     const w = world('luz');
-    w.addXp(5 + 9 + 13);
+    w.addXp(runXpToNext(1) + runXpToNext(2) + runXpToNext(3));
     w.step(1 / 60, still);
     let picks = 0;
     while (w.state === 'cards') { w.choose(w.cards[0].id); picks++; }

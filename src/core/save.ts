@@ -5,7 +5,7 @@ import { BOSS_EVERY } from './waves';
 
 export const SUPPLIES = ['pocion', 'iman', 'bomba'] as const;
 export type Supply = (typeof SUPPLIES)[number];
-export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 45 };
+export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 1500 };
 export const SUPPLY_MAX = 9;
 /** Casillas de la mochila de cada personaje. Las piezas iguales comparten casilla. */
 export const BAG_BASE = 60;

@@ -1,1 +1,1 @@
-{ "pixel": false, "ancho": { "haz_luz": 512, "arco_rayo": 512, "trueno_rayo": 256, "meteorito_fuego": 512, "coloso_rayo": 384 } }
+{ "pixel": false, "ancho": { "haz_luz": 512, "carambano_hielo": 256, "arco_rayo": 512, "trueno_rayo": 256, "meteorito_fuego": 512, "coloso_rayo": 384 } }

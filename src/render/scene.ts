@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { helixAt, type Enemy, type Fx, type Input, type World } from '../core/world';
+import { ICICLES, helixAt, type Enemy, type Fx, type Input, type World } from '../core/world';
 import { CHARACTERS, ELEMENTS } from '../data/characters';
 import { RARITIES } from '../core/gear';
 import type { Biome } from '../data/biomes';
@@ -10,7 +10,17 @@ import { FxLayer } from './fx';
 import { MONSTERS, SMALL, canvas, drawCharacter, drawGround } from './placeholders';
 
 type Sprite = Phaser.GameObjects.Sprite;
-const POTION = ['objetos/vida', 'objetos/vida_mediana', 'objetos/vida_grande'];
+/** Dibujo animado y alto en pantalla de lo que cae al suelo, menos los cofres. */
+function dropLook(p: World['pickups'][number], element: string): [key: string, size: number] {
+  const tier = p.value > 40 ? 2 : p.value > 8 ? 1 : 0;
+  switch (p.kind) {
+    case 'exp': return [`orbe_${'abc'[tier]}`, [38, 48, 62][tier]];
+    case 'vida': return [`pocion3d_${'abc'[p.value]}`, [60, 70, 84][p.value]];
+    case 'iman': return ['iman3d', 68];
+    case 'bomba': return [`bomba3d_${element}`, 80];
+    default: return ['moneda3d', [30, 38, 48][tier]];
+  }
+}
 /** Lo mínimo que se ve de lado a lado. */
 const VIEW_WIDTH = 640;
 const VIEW_HEIGHT = 800;
@@ -76,6 +86,8 @@ export class GameScene extends Phaser.Scene {
   /** Piernas sueltas, bajo el torso, al atacar en marcha. */
   private legs!: Sprite;
   private fxLayer!: FxLayer;
+  private orbs = new WeakMap<object, number>();
+  private seals: Phaser.GameObjects.Container[] = [];
   private pools!: { enemies: Pool<Enemy>; shots: Pool<object>; pickups: Pool<object>; blades: Pool<object>; embers: Pool<object>; zones: Pool<object>; decor: Pool<Prop> };
   private acting = false;
   private view: View = '_abajo';
@@ -230,9 +242,9 @@ export class GameScene extends Phaser.Scene {
     const pose: Pose = e.attack > 0 ? 'atacar' : m.hurt > 0 ? 'herido' : 'caminar';
     s.play(pick(pose), true);
     const still = e.frozen > 0;
-    s.anims.timeScale = still ? 0 : 1;
+    s.anims.timeScale = still ? 0 : w.foePace;
     const k = ((e.r * 2.7) / s.frame.height) * (cfg.escala ?? 1);
-    const t = still ? m.seed : w.time * (4 + e.speed * 0.05) + m.seed, floats = FLOATERS.has(e.type.id), walks = pose === 'caminar';
+    const t = still ? m.seed : w.foeTime * (4 + e.speed * 0.05) + m.seed, floats = FLOATERS.has(e.type.id), walks = pose === 'caminar';
     const hop = floats ? (0.5 + 0.5 * Math.sin(t * 0.6)) * e.r * 0.4 : walks ? Math.abs(Math.sin(t)) * e.r * 0.16 : 0;
     const squash = walks ? Math.cos(t * 2) * 0.03 : 0;
     s.setOrigin(0.5, cfg.pie! / cfg.alto!).setScale(k * (1 + squash), k * (1 - squash)).setRotation(walks ? Math.sin(floats ? t * 0.6 : t) * (e.boss ? 0.025 : 0.05) : 0);
@@ -348,18 +360,23 @@ export class GameScene extends Phaser.Scene {
       if (e.flash > 0) s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       else {
         s.setTintMode(Phaser.TintModes.MULTIPLY);
-        s.setTint(e.frozen > 0 ? 0x5cc8ff : e.burnTime > 0 ? (w.element === 'oscuridad' ? 0x9a70c8 : 0xffa07a) : e.chill > 0 ? 0xb4e4ff : 0xffffff);
+        s.setTint(e.frozen > 0 ? 0x5cc8ff : e.burnTime > 0 ? (w.element === 'oscuridad' ? 0x9a70c8 : 0xffa07a) : e.chill > 0 ? 0xb4e4ff : e.lord ? 0xffb4ac : 0xffffff);
       }
     });
     this.pools.shots.sync(w.shots, (s, o) => {
       const shot = o as World['shots'][number];
-      const key = shot.hostile ? 'efectos/proyectil_enemigo' : shot.cross ? 'efectos/cruz_hielo' : shot.charged ? 'efectos/proyectil_rayo_carga' : `efectos/proyectil_${w.element}`;
-      s.setTexture(key).clearTint().setScale((shot.hostile ? 30 : (shot.cross ? 2.9 : shot.helix ? 2.3 : 3.8) * shot.r) / s.width).setDepth(OVER_DEPTH - 1).setRotation(shot.cross ? 0 : Math.atan2(shot.vy, shot.vx));
+      const key = shot.hostile ? 'efectos/proyectil_enemigo' : shot.cross ? 'efectos/cruz_hielo' : shot.charged ? 'efectos/proyectil_rayo_carga' : shot.by === ICICLES ? 'efectos/carambano_hielo' : `efectos/proyectil_${w.element}`;
+      s.setTexture(key, shot.by === ICICLES ? 0 : undefined).clearTint().setScale((shot.hostile ? 30 : (shot.by === ICICLES ? 6.4 : shot.cross ? 2.9 : shot.helix ? 2.3 : 3.8) * shot.r) / s.width).setDepth(OVER_DEPTH - 1).setRotation(shot.cross ? 0 : Math.atan2(shot.vy, shot.vx));
       // Las lanzas de luz se estiran con la velocidad.
       if (w.element === 'luz' && !shot.hostile) s.scaleX *= Math.min(1.6, Math.hypot(shot.vx, shot.vy) / 900);
     }, (s, o) => {
       const shot = o as World['shots'][number], h = shot.helix;
       s.setPosition(shot.x, shot.y);
+      if (shot.by === ICICLES) {
+        // Gira sobre su eje, crece al salir y su sombra lo separa del suelo.
+        s.setFrame(Math.floor(w.time * 26 + shot.vx) % 12 >>> 0).setScale((6.4 * shot.r * Math.min(1, 0.35 + (0.85 - shot.life) * 7)) / s.width);
+        this.shadows.fillEllipse(shot.x, shot.y + 26, shot.r * (2 + 2.6 * Math.abs(shot.vx) / 620), shot.r * (0.7 + 1.5 * Math.abs(shot.vy) / 620), 12);
+      }
       if (!h) return;
       // La bala que pasa por delante se ve mayor y tapa a la otra.
       const z = Math.cos(helixAt(h, h.gone).phase) * h.side;
@@ -371,10 +388,26 @@ export class GameScene extends Phaser.Scene {
     });
     this.pools.pickups.sync(w.pickups, (s, o) => {
       const p = o as World['pickups'][number];
-      const chest = p.item && `objetos/cofre_${RARITIES[p.item.rarity].id}`;
-      s.setTexture(chest ? (this.textures.exists(chest) ? chest : 'objetos/cofre') : p.kind === 'vida' ? POTION[p.value] : `objetos/${p.kind}`);
-      s.setScale((p.item ? 74 + p.item.rarity * 5 : p.kind === 'vida' ? 38 + p.value * 9 : p.kind === 'iman' ? 48 : p.value > 40 ? 40 : p.value > 8 ? 32 : 23) / s.height).setDepth(GROUND_DEPTH + 2);
-    }, (s, o) => { const p = o as World['pickups'][number]; s.setPosition(p.x, p.y); });
+      if (p.item) {
+        const chest = `objetos/cofre_${RARITIES[p.item.rarity].id}`;
+        s.setTexture(this.textures.exists(chest) ? chest : 'objetos/cofre').setScale((74 + p.item.rarity * 5) / s.height).setDepth(GROUND_DEPTH + 2);
+        return;
+      }
+      const [key, size] = dropLook(p, w.element);
+      s.setTexture(`efectos/${key}`, 0).setScale(size / s.height).setDepth(GROUND_DEPTH + (p.kind === 'bomba' ? 2.5 : 2));
+    }, (s, o) => {
+      const p = o as World['pickups'][number];
+      if (p.item) { s.setPosition(p.x, p.y); return; }
+      // Flota sobre su sombra, gira y, al ir hacia quien juega, se estira y deja un rastro de luz.
+      let seed = this.orbs.get(p);
+      if (seed === undefined) this.orbs.set(p, seed = Math.random() * 16);
+      const t = w.time * 2.6 + seed, lift = p.pulled ? 6 : 6 + 3 * Math.sin(t);
+      s.setFrame(Math.floor(w.time * (p.kind === 'moneda' ? 17 : p.kind === 'exp' ? 14 : 11) + seed) % 16).setPosition(p.x, p.y - lift);
+      this.shadows.fillEllipse(p.x, p.y + s.displayHeight * 0.26, s.displayWidth * (0.5 - lift * 0.012), s.displayWidth * 0.17, 10);
+      if (p.pulled) this.fxLayer.orbTrail(p.x, p.y - lift, s.displayWidth, p.kind === 'exp' ? p.value : 99);
+      if (p.kind === 'bomba') this.fxLayer.fuse(p.x, p.y - lift - 30);
+    });
+    this.lords(w);
 
     const points = w.orbitPoints();
     this.pools.blades.sync(this.blades.slice(0, points.length), (s) => {
@@ -556,6 +589,7 @@ export class GameScene extends Phaser.Scene {
       cam.shake(f.grave ? 180 : 110, f.grave ? 0.008 : 0.004);
       if (this.world) this.act(`personajes/${this.world.element}`, this.anims.exists(`personajes/${this.world.element}/herido_grave`) && f.grave ? 'herido_grave' : 'herido');
     }
+    else if (f.t === 'bomb') cam.shake(f.evolved ? 480 : 200, f.evolved ? 0.013 : 0.007);
     else if (f.t === 'boss' || f.t === 'bossDown') cam.shake(350, 0.007);
     else if (f.t === 'death') this.corpse(f.enemy);
   }
@@ -592,6 +626,23 @@ export class GameScene extends Phaser.Scene {
     if (cfg.animaciones) s.setOrigin(0.5, cfg.pie! / cfg.alto!).setY(e.y + e.r * 0.85);
     this.look(s, folder, 'morir', e.r * 2.7);
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
+  }
+
+  /** Círculo mágico que gira en el suelo bajo cada jefe de dominio. */
+  private lords(w: World): void {
+    const list = w.enemies.filter((e) => e.lord);
+    while (this.seals.length < list.length) {
+      const seal = this.add.sprite(0, 0, 'efectos/dominio');
+      this.seals.push(this.add.container(0, 0, [seal]).setDepth(GROUND_DEPTH + 3));
+    }
+    this.seals.forEach((c, i) => {
+      const e = list[i], seal = c.first as Sprite;
+      if (!c.setVisible(!!e).visible) return;
+      const size = e.r * 5.4 * (1 + 0.04 * Math.sin(w.time * 3));
+      c.setPosition(e.x, e.y + e.r * 0.8).setScale(1, 0.5).setAlpha(0.8 + 0.2 * Math.sin(w.time * 5));
+      if (seal.texture.key !== 'efectos/dominio' || seal.frame.width < 40) seal.setTexture('efectos/dominio');
+      seal.setDisplaySize(size, size).setRotation(w.time * 0.7);
+    });
   }
 
   private number(f: Extract<Fx, { t: 'hit' }>): void {

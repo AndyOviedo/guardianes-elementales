@@ -1,13 +1,13 @@
 import { CHARACTERS, type Element, type Stats } from '../data/characters';
 import type { EnemyType } from '../data/enemies';
 import { EVOLVE_LEVEL, SKILLS, skillAt, weaponAt, type Skill } from '../data/skills';
-import { MAGNET_SECONDS, applyCard, drawCards, replayStats, type Card, type CardTarget } from './cards';
+import { BOMB_FOES, BOMB_MAX, MAGNET_SECONDS, SHIELD_SECONDS, SHIELD_WAIT, SLOW_PACE, applyCard, drawCards, replayStats, type Card, type CardTarget } from './cards';
 import { FULL_SET, SET_EFFECTS, applyGear, rollHoard, rollItem, sameItem, setProgress, type ItemRoll, type SetProgress } from './gear';
-import { baseStats, mitigate, runXpToNext } from './progression';
-import type { Supply } from './save';
+import { baseStats, mitigate, runXpToNext, specialCardPower, specialLevel, specialPace, specialPower } from './progression';
+import { SUPPLY_MAX, type Supply } from './save';
 import { nextBiome, type Biome } from '../data/biomes';
 import { SLOW, Terrain } from './terrain';
-import { BOSS_EVERY, MAX_ENEMIES, bossFor, damageScale, hpScale, pickEnemy, spawnRate, xpScale } from './waves';
+import { BOSS_EVERY, HORDE, LORD, LORD_EVERY, MAX_ENEMIES, bossFor, crowd, damageScale, hpScale, pickEnemy, refill, spawnRate, xpScale } from './waves';
 
 const TAU = Math.PI * 2;
 const SPAWN_DISTANCE = 860;
@@ -27,9 +27,18 @@ export const POTION_HEAL = [0.08, 0.2, 0.4];
 /** Imán que a veces sueltan los monstruos, y segundos mínimos entre dos. */
 const MAGNET_CHANCE = 0.004;
 const MAGNET_GAP = 45;
+/** Probabilidad de que un jefe suelte una bomba elemental. Los de dominio la sueltan siempre. */
+export const BOMB_CHANCE = 0.25;
+/** Golpe de la bomba a un jefe; a los demás los elimina. */
+const BOMB_BOSS = 14;
 const COIN_CHANCE = 0.06;
 /** Piezas que suelta cada jefe, todas del mismo conjunto. */
 export const BOSS_PIECES = 3;
+/** Botín de un jefe de dominio: más piezas, y cada rango más probable que el anterior de lo normal. */
+export const LORD_PIECES = 5;
+export const LORD_LUCK = 1.6;
+/** Ningún golpe quita más que esta parte de la vida: un jefe de dominio no derrota de una vez a quien está sano. */
+const MAX_HIT = 0.4;
 /** Cada cuántos jefes derrotados cambia el bioma. */
 export const BIOME_EVERY = 2;
 /** Parte de la vida máxima que debe quitar un golpe para que sea daño grave. */
@@ -40,6 +49,10 @@ const GIRTH = 13;
 const FREEZE_AT = 5;
 export const DASH_COOLDOWN = 2;
 const DASH_TIME = 0.18;
+/** Distancia a la que el escudo elemental ve venir el peligro. */
+const WARD_ALERT = 90;
+/** Con el dash a punto de acabar ya se puede encadenar el siguiente. */
+const DASH_CHAIN = 0.08;
 /** Especial de Rayo: vueltas y disparos de cada pistola por segundo. */
 const SPINS = 2.6;
 const SPRAY = 44;
@@ -50,6 +63,10 @@ const SCYTHE_RADIUS = 125;
 export interface Enemy {
   type: EnemyType;
   boss: boolean;
+  /** Jefe de dominio: el doble de fuerte, con mucha más vida y mejor botín. */
+  lord: boolean;
+  /** Lo ha eliminado la bomba: su estallido ocupa el sitio del humo. */
+  blasted?: boolean;
   x: number; y: number; r: number;
   hp: number; maxHp: number;
   damage: number; speed: number; xp: number;
@@ -63,6 +80,8 @@ export interface Enemy {
   attack: number;
   /** Retardo entre golpes de las guadañas giratorias. */
   orbitWait: number;
+  /** Refuerzo: llega porque quien juega elimina la horda muy deprisa. */
+  extra?: boolean;
   dead: boolean;
 }
 
@@ -103,11 +122,12 @@ export const STAR = Array.from({ length: ZERO.legs + 1 }, (_, i) => {
 });
 /** Rayo carga su disparo rojo durante estos segundos; hace un 38 % más de daño que sus balas. */
 export const LOAD_TIME = 1.4;
+export const ICICLES = 'lluvia_carambanos';
 export const CHARGED = 1.38;
 /** Cada cuántos ataques lanza Hielo el tajo de su conjunto. */
 export const CROSS_EVERY = 5;
 
-export interface Pickup { kind: 'exp' | 'moneda' | 'equipo' | 'vida' | 'iman'; /** En las pociones, su tamaño: 0, 1 o 2. */ value: number; item?: ItemRoll; fromBoss?: boolean; x: number; y: number; pulled: boolean; speed: number }
+export interface Pickup { kind: 'exp' | 'moneda' | 'equipo' | 'vida' | 'iman' | 'bomba'; /** En las pociones, su tamaño: 0, 1 o 2. */ value: number; item?: ItemRoll; fromBoss?: boolean; x: number; y: number; pulled: boolean; speed: number }
 export interface Zone { x: number; y: number; r: number; damage: number; time: number; total: number; tick: number; by: string }
 interface Strike { by: string; x: number; y: number; r: number; damage: number; delay: number; leavesZone: boolean; look?: 'blast' }
 
@@ -117,7 +137,11 @@ export type Fx =
   | { t: 'nova'; x: number; y: number; r: number; evo: number }
   | { t: 'strike' | 'blast' | 'ash' | 'aura'; x: number; y: number; r: number }
   /** Lanzas de Luz que salen en círculo. */
-  | { t: 'fan'; x: number; y: number; evo: number } | { t: 'finale' }
+  | { t: 'fan'; x: number; y: number; evo: number }
+  /** Carámbanos de Hielo: salen en círculo, y cada golpe salta en esquirlas. */
+  | { t: 'icicles'; x: number; y: number; r: number } | { t: 'icicle'; x: number; y: number; angle: number; r: number } | { t: 'finale' }
+  /** Bomba lanzada, y cada enemigo al que alcanza. */
+  | { t: 'bomb'; x: number; y: number; evolved: boolean } | { t: 'bombed'; x: number; y: number; r: number; evolved: boolean }
   | { t: 'warn'; x: number; y: number; r: number; delay: number; foe?: boolean }
   | { t: 'beam'; x: number; y: number; angle: number; length: number; width: number }
   | { t: 'chain'; points: { x: number; y: number }[] }
@@ -129,11 +153,15 @@ export type Fx =
   | { t: 'cut' } | { t: 'daggers' } | { t: 'shatter' }
   | { t: 'charged'; angle: number } | { t: 'pierced'; x: number; y: number }
   | { t: 'dash'; x: number; y: number }
+  /** Escudo elemental: se enciende, para un golpe y se apaga. */
+  | { t: 'ward' } | { t: 'warded'; angle: number } | { t: 'wardEnd' }
+  /** El tiempo se ralentiza y vuelve a su ritmo. */
+  | { t: 'slow' } | { t: 'slowEnd' }
   | { t: 'attack'; angle: number; every: number } | { t: 'hurt'; grave: boolean } | { t: 'heal' } | { t: 'level' }
   | { t: 'loot'; item: ItemRoll }
   | { t: 'biome'; biome: Biome }
-  | { t: 'pick'; kind: 'exp' | 'moneda' | 'iman' }
-  | { t: 'boss'; name: string } | { t: 'bossDown'; name: string };
+  | { t: 'pick'; kind: 'exp' | 'moneda' | 'iman' | 'bomba' }
+  | { t: 'boss' | 'bossDown'; name: string; lord: boolean };
 
 export interface Input { x: number; y: number }
 
@@ -143,6 +171,9 @@ export class World implements CardTarget {
   hp: number;
   magnetTime = 0;
   mastery = 0;
+  bomb = 1;
+  /** Bombas guardadas. Las pone quien crea la partida y las guarda al cambiar. */
+  bombs = 0;
   skills = new Map<string, number>();
 
   /** `special`: detenido mientras se ve la viñeta del ataque especial. */
@@ -165,6 +196,8 @@ export class World implements CardTarget {
   private owned: Set<string>;
   private potionIn = 0;
   private magnetIn = 15;
+  /** Enemigos a los que la bomba está a punto de alcanzar. */
+  private bombed: { delay: number; foe: Enemy }[] = [];
   /** Conjunto que forma lo que lleva puesto. */
   set?: SetProgress;
   /** Fuerza del efecto de conjunto; 0 si no hay conjunto completo. */
@@ -179,7 +212,20 @@ export class World implements CardTarget {
   /** Bajas acumuladas para el especial. */
   charge = 0;
   specialsUsed = 0;
+  /** Dashes seguidos que permite, los que quedan y lo que falta para recuperarlos todos. */
+  dashes = 1;
+  dashLeft = 1;
   dashIn = 0;
+  /** Nivel del ataque especial, según el del personaje. */
+  readonly specialLevel: number;
+  specialCards = 0;
+  /** Escudo elemental: nivel, segundos que le quedan y los que faltan para el siguiente. */
+  ward = 0;
+  wardTime = 0;
+  wardIn = 0;
+  slowTime = 0;
+  /** Reloj de los enemigos: corre más despacio con el tiempo lento. */
+  foeTime = 0;
   /** Medio ancho y medio alto de lo que se ve; lo ajusta el dibujo. */
   view = { w: 711, h: 400 };
 
@@ -201,6 +247,7 @@ export class World implements CardTarget {
   private attackIn = 0.3;
   private skillIn = new Map<string, number>();
   private spawnDebt = 0;
+  private extraDebt = 0;
   private bosses = 0;
   bossesDown = 0;
   biome: Biome;
@@ -226,6 +273,7 @@ export class World implements CardTarget {
 
   constructor(element: Element, permLevel: number, private rng: () => number = Math.random, gear: ItemRoll[] = [], owned: ItemRoll[] = gear) {
     this.element = element;
+    this.specialLevel = specialLevel(permLevel);
     this.base = this.stats = baseStats(CHARACTERS[element], permLevel);
     this.hp = this.stats.maxHp;
     this.gear = gear;
@@ -297,7 +345,8 @@ export class World implements CardTarget {
   }
 
   dash(): boolean {
-    if (this.state !== 'playing' || this.dashIn > 0 || this.stopped) return false;
+    if (this.state !== 'playing' || this.dashLeft < 1 || this.dashTime > DASH_CHAIN || this.stopped) return false;
+    this.dashLeft--;
     this.dashIn = DASH_COOLDOWN;
     this.dashTime = DASH_TIME;
     this.shield = Math.max(this.shield, DASH_TIME + 0.12);
@@ -316,18 +365,25 @@ export class World implements CardTarget {
     this.magnetTime = Math.max(0, this.magnetTime - dt);
     this.supplyWait = Math.max(0, this.supplyWait - dt);
     this.shield = Math.max(0, this.shield - dt);
-    this.dashIn = Math.max(0, this.dashIn - dt);
+    // La espera cuenta desde el último dash y los devuelve todos.
+    if ((this.dashIn = Math.max(0, this.dashIn - dt)) <= 0) this.dashLeft = this.dashes;
     this.potionIn = Math.max(0, this.potionIn - dt);
     this.magnetIn = Math.max(0, this.magnetIn - dt);
 
+    this.stepWard(dt);
+    const foes = dt * this.foePace;
+    if (this.slowTime > 0 && (this.slowTime -= dt) <= 0) { this.slowTime = 0; this.fx.push({ t: 'slowEnd' }); }
+    this.foeTime += foes;
+
     this.movePlayer(dt, this.stopped ? { x: 0, y: 0 } : input);
-    this.spawn(dt);
+    this.spawn(foes);
     this.moveEnemies(dt);
     this.stepAct(dt);
     if (!this.act || !CHARACTERS[this.element].special.busy) this.basicAttack(dt);
     if (!this.stopped) this.useSkills(dt);
     this.stepWaves(dt);
     this.stepStrikes(dt);
+    this.stepBomb(dt);
     this.stepZones(dt);
     this.stepShots(dt);
     this.stepPickups(dt);
@@ -341,9 +397,33 @@ export class World implements CardTarget {
     }
   }
 
+  /** Velocidad a la que van los enemigos, sus disparos y los que llegan. */
+  get foePace(): number { return this.slowTime > 0 ? SLOW_PACE : 1; }
+
+  /** El escudo se enciende solo cuando tiene un enemigo o un disparo cerca, para no malgastarse. */
+  private stepWard(dt: number): void {
+    if (!this.ward) return;
+    if (this.wardTime > 0) {
+      if ((this.wardTime -= dt) > 0) return;
+      this.wardTime = 0;
+      this.wardIn = SHIELD_WAIT;
+      this.fx.push({ t: 'wardEnd' });
+      return;
+    }
+    if ((this.wardIn = Math.max(0, this.wardIn - dt)) > 0) return;
+    const near = (q: { x: number; y: number; r: number }) => Math.hypot(q.x - this.x, q.y - this.y) < WARD_ALERT + q.r;
+    if (!this.enemies.some(near) && !this.shots.some((s) => s.hostile && near(s))) return;
+    this.wardTime = SHIELD_SECONDS[this.ward - 1];
+    this.fx.push({ t: 'ward' });
+  }
+
   choose(id: string): void {
     if (this.state !== 'cards' || !this.cards.some((c) => c.id === id)) return;
     applyCard(this, id);
+    if (id === 'dash') this.dashLeft++;
+    // Recién mejorado, está listo.
+    if (id === 'escudo') this.wardIn = 0;
+    if (id === 'tiempo') this.fx.push({ t: 'slow' });
     this.taken.push(id);
     this.cards = [];
     this.state = 'playing';
@@ -360,10 +440,9 @@ export class World implements CardTarget {
       if (this.magnetTime > 0) return false;
       this.magnetTime = MAGNET_SECONDS;
     } else {
-      if (!this.nearest(700)) return false;
-      this.fx.push({ t: 'nova', evo: 0, x: this.x, y: this.y, r: 700 });
-      this.by = 'bomba';
-      this.strikeCircle(this.x, this.y, 700, 6, FREEZE_AT);
+      if (!this.bombs || !this.inSight().length) return false;
+      this.bombs--;
+      this.explode();
     }
     this.supplyWait = 0.8;
     return true;
@@ -437,11 +516,11 @@ export class World implements CardTarget {
   }
 
   private moveEnemies(dt: number): void {
-    const list = this.enemies;
+    const list = this.enemies, real = dt, pace = this.foePace;
     for (const e of list) {
       e.flash = Math.max(0, e.flash - dt);
       e.orbitWait = Math.max(0, e.orbitWait - dt);
-      e.attack = Math.max(0, e.attack - dt);
+      e.attack = Math.max(0, e.attack - dt * pace);
       if (e.burnTime > 0) {
         e.burnTime -= dt;
         this.by = e.burnBy;
@@ -455,6 +534,7 @@ export class World implements CardTarget {
       if (e.frozen > 0) {
         e.frozen -= dt;
       } else {
+        dt = real * pace;
         const mire = !e.boss && !e.type.flies && this.terrain.slows(e.x, e.y + e.r * 0.85) ? SLOW : 1;
         const slow = mire * (1 - 0.09 * Math.min(e.chill, FREEZE_AT));
         if (e.boss) this.bossMind(e, dt, dx / d, dy / d, d);
@@ -471,9 +551,10 @@ export class World implements CardTarget {
         }
         if (d < e.r + 16) {
           if (!e.attack) e.attack = 0.5;
-          this.hurtPlayer(e.damage);
+          this.hurtPlayer(e.damage, e);
         }
       }
+      dt = real;
       if (d > LEASH) this.placeAround(e);
     }
     // Separación para que la horda no se apile en un punto.
@@ -523,23 +604,39 @@ export class World implements CardTarget {
 
   private spawn(dt: number): void {
     if (this.time >= (this.bosses + 1) * BOSS_EVERY) {
-      const type = bossFor(this.bosses++);
-      this.addEnemy(type, true);
-      this.fx.push({ t: 'boss', name: type.name });
+      const type = bossFor(this.bosses++), lord = this.bosses % LORD_EVERY === 0;
+      this.addEnemy(type, true, lord);
+      this.fx.push({ t: 'boss', name: type.name, lord });
     }
-    this.spawnDebt += spawnRate(this.time) * dt;
+    this.spawnDebt += spawnRate(this.time, this.beaten) * dt;
     while (this.spawnDebt >= 1) {
       this.spawnDebt--;
       if (this.enemies.length < MAX_ENEMIES) this.addEnemy(pickEnemy(this.time, this.rng, this.biome), false);
     }
+    this.extraDebt += refill(crowd(this.time, this.beaten) - this.enemies.length) * dt;
+    while (this.extraDebt >= 1) {
+      this.extraDebt--;
+      const e = this.addEnemy(pickEnemy(this.time, this.rng, this.biome), false);
+      e.extra = true;
+      e.xp = this.whole(e.xp / 3);
+    }
   }
 
-  addEnemy(type: EnemyType, boss: boolean): Enemy {
-    const hp = type.hp * hpScale(this.time);
+  /** Lo que multiplican el daño del especial el nivel del personaje, las cartas y los jefes superados. */
+  get specialBoost(): number { return specialPower(this.specialLevel) * specialCardPower(this.specialCards) * specialPace(this.beaten); }
+
+  /** Jefes ya superados. Dejar vivo a uno no sirve para evitar la dificultad: cuenta también al salir el siguiente. */
+  get beaten(): number { return Math.max(this.bossesDown, this.bosses - 1); }
+
+  /** Redondea al azar hacia arriba o hacia abajo, para que de media no se pierda experiencia. */
+  private whole(v: number): number { return Math.max(1, Math.floor(v + this.rng())); }
+
+  addEnemy(type: EnemyType, boss: boolean, lord = false): Enemy {
+    const hp = type.hp * hpScale(this.time, boss) * (boss ? (lord ? LORD.hp : 1) : HORDE);
     const e: Enemy = {
-      type, boss, x: 0, y: 0, r: type.radius, hp, maxHp: hp,
-      damage: type.damage * damageScale(this.time), speed: type.speed * (0.9 + this.rng() * 0.2),
-      xp: Math.max(1, Math.round(type.xp * xpScale(this.time))),
+      type, boss, lord, x: 0, y: 0, r: type.radius * (lord ? LORD.size : 1), hp, maxHp: hp,
+      damage: type.damage * damageScale(this.time) * (boss ? (lord ? LORD.damage : 1) : HORDE), speed: type.speed * (0.9 + this.rng() * 0.2),
+      xp: boss ? Math.round(type.xp * xpScale(this.time) * (lord ? LORD.xp : 1)) : this.whole(type.xp * xpScale(this.time, this.beaten)),
       burnDps: 0, burnTime: 0, burnBy: '', chill: 0, chillTime: 0, frozen: 0, flash: 0,
       castIn: 2.5, dash: 0, dashX: 0, dashY: 0, attack: 0, orbitWait: 0, dead: false,
     };
@@ -550,10 +647,11 @@ export class World implements CardTarget {
 
   // --- Daño -----------------------------------------------------------------
 
-  private hurtPlayer(raw: number): void {
+  private hurtPlayer(raw: number, from: { x: number; y: number }): void {
     if (this.grace > 0 || this.shield > 0) return;
     this.grace = HIT_GRACE;
-    const amount = mitigate(raw, this.stats.defense);
+    if (this.wardTime > 0) { this.fx.push({ t: 'warded', angle: Math.atan2(from.y - this.y, from.x - this.x) }); return; }
+    const amount = Math.min(mitigate(raw, this.stats.defense), this.stats.maxHp * MAX_HIT);
     this.hp -= amount;
     this.fx.push({ t: 'hurt', grave: amount >= this.stats.maxHp * GRAVE_HIT });
   }
@@ -570,7 +668,9 @@ export class World implements CardTarget {
     e.dead = true;
     this.kills++;
     // Las bajas del propio especial no lo recargan.
-    if (!this.act && !this.waves.length) this.charge = Math.min(this.chargeNeed, this.charge + (e.boss ? 25 : 1));
+    // De cada tres refuerzos solo uno carga el especial y puede soltar objetos: vienen muchísimos.
+    const counts = !e.extra || this.kills % 3 === 0;
+    if (counts && !this.act && !this.waves.length && this.by !== 'bomba') this.charge = Math.min(this.chargeNeed, this.charge + (e.boss ? 25 : 1));
     this.fx.push({ t: 'death', x: e.x, y: e.y, enemy: e });
     if (this.element === 'oscuridad') this.fx.push({ t: 'ash', x: e.x, y: e.y, r: e.r });
     if (this.setPower && this.element === 'fuego' && e.burnTime > 0) {
@@ -581,10 +681,11 @@ export class World implements CardTarget {
       this.strikes.push({ x: e.x, y: e.y, r: 78, damage: this.setPower, delay: 0.1, leavesZone: false, by: 'conjunto' });
     }
     if (e.boss) {
-      for (const item of rollHoard(this.rng, this.bosses - 1, (k) => this.owned.has(k), BOSS_PIECES)) this.dropGear(item, e, true);
-      this.drop('vida', this.rng() < 0.25 ? 2 : 1, e, 90);
+      for (const item of rollHoard(this.rng, this.bosses - 1, (k) => this.owned.has(k), e.lord ? LORD_PIECES : BOSS_PIECES, e.lord ? LORD_LUCK : 1)) this.dropGear(item, e, true);
+      this.drop('vida', e.lord || this.rng() < 0.25 ? 2 : 1, e, 90);
       this.drop('iman', 1, e, 90);
-      this.fx.push({ t: 'bossDown', name: e.type.name });
+      if (e.lord || this.rng() < BOMB_CHANCE) this.drop('bomba', 1, e, 120);
+      this.fx.push({ t: 'bossDown', name: e.type.name, lord: e.lord });
       if (++this.bossesDown % BIOME_EVERY === 0) {
         this.biome = nextBiome(this.rng, this.biome);
         this.terrain = new Terrain(this.biome);
@@ -592,9 +693,10 @@ export class World implements CardTarget {
         this.fx.push({ t: 'biome', biome: this.biome });
       }
       for (let i = 0; i < 12; i++) this.drop('exp', Math.ceil(e.xp / 12), e, 70);
-      for (let i = 0; i < 10; i++) this.drop('moneda', 3 + this.bosses, e, 70);
+      for (let i = 0; i < (e.lord ? 25 : 10); i++) this.drop('moneda', (3 + this.bosses) * (e.lord ? 2 : 1), e, e.lord ? 130 : 70);
     } else {
       this.drop('exp', e.xp, e, 0);
+      if (!counts) return;
       if (e.type.hoard) for (let i = 0; i < 5; i++) this.drop('moneda', 2, e, 40);
       else if (this.rng() < COIN_CHANCE) this.drop('moneda', 1, e, 14);
       if (e.type.hoard || this.rng() < GEAR_CHANCE) this.dropGear(rollItem(this.rng, this.bosses, GEAR_COMMON), e, false);
@@ -609,8 +711,8 @@ export class World implements CardTarget {
     }
   }
 
-  private dropGear(item: ItemRoll, at: { x: number; y: number }, fromBoss: boolean): void {
-    const a = this.rng() * TAU, d = fromBoss ? 45 : 16;
+  private dropGear(item: ItemRoll, at: { x: number; y: number; lord?: boolean }, fromBoss: boolean): void {
+    const a = this.rng() * TAU, d = at.lord ? 150 : fromBoss ? 45 : 16;
     if (!fromBoss) {
       // Con demasiadas piezas en el suelo desaparece la más antigua de rango normal.
       const lying = this.pickups.filter((p) => p.item);
@@ -644,7 +746,7 @@ export class World implements CardTarget {
   private strikeEnemy(e: Enemy, power: number, chill = 1): number {
     if (e.dead) return 0;
     const crit = this.rng() < this.stats.critChance;
-    const damage = this.stats.attack * power * (crit ? this.stats.critDamage : 1) * (0.92 + this.rng() * 0.16);
+    const damage = this.stats.attack * power * (crit ? this.stats.critDamage : 1) * (0.92 + this.rng() * 0.16) * (this.by === 'especial' ? this.specialBoost : 1);
     e.flash = 0.09;
     this.fx.push({ t: 'hit', x: e.x, y: e.y - e.r, damage, crit });
     if (this.element === 'hielo') {
@@ -908,7 +1010,7 @@ export class World implements CardTarget {
         if (!this.nearest(560)) return false;
         const offset = this.rng() * TAU, speed = s.speed ?? 620;
         for (let i = 0; i < v.count; i++) this.shoot(offset + (i / v.count) * TAU, speed, v.power, 2, 0, 0, v.radius, 527 / speed);
-        if (this.element === 'luz') this.fx.push({ t: 'fan', x, y, evo: v.evo });
+        this.fx.push(this.element === 'luz' ? { t: 'fan', x, y, evo: v.evo } : { t: 'icicles', x, y, r: v.radius });
         return true;
       }
       case 'strikes': {
@@ -1007,6 +1109,34 @@ export class World implements CardTarget {
     this.strikes = this.strikes.filter((s) => s.delay > 0);
   }
 
+  /** Los que se ven, del más cercano al más lejano. */
+  private inSight(): Enemy[] {
+    const far = (e: Enemy) => Math.hypot(e.x - this.x, e.y - this.y);
+    return this.enemies.filter((e) => !e.dead && Math.abs(e.x - this.x) < this.view.w + e.r && Math.abs(e.y - this.y) < this.view.h + e.r).sort((a, b) => far(a) - far(b));
+  }
+
+  /** Estalla donde está quien la lanza. Primero alcanza a los más cercanos; evolucionada, a todos los que se ven, en una onda que se abre. */
+  private explode(): void {
+    const evolved = this.bomb >= BOMB_MAX, foes = this.inSight();
+    this.fx.push({ t: 'bomb', x: this.x, y: this.y, evolved });
+    (evolved ? foes : foes.slice(0, BOMB_FOES[this.bomb - 1])).forEach((foe, i) => {
+      this.bombed.push({ foe, delay: evolved ? 0.12 + Math.hypot(foe.x - this.x, foe.y - this.y) / 1300 : 0.14 + i * 0.05 });
+    });
+  }
+
+  private stepBomb(dt: number): void {
+    if (!this.bombed.length) return;
+    for (const b of this.bombed) {
+      if ((b.delay -= dt) > 0 || b.foe.dead) continue;
+      const e = b.foe;
+      this.by = 'bomba';
+      this.fx.push({ t: 'bombed', x: e.x, y: e.y, r: e.r, evolved: this.bomb >= BOMB_MAX });
+      if (e.boss) this.strikeEnemy(e, BOMB_BOSS * (1 + 0.25 * (this.bomb - 1)));
+      else { e.blasted = true; this.hurt(e, e.hp); }
+    }
+    this.bombed = this.bombed.filter((b) => b.delay > 0 && !b.foe.dead);
+  }
+
   private stepZones(dt: number): void {
     for (const z of this.zones) {
       z.time -= dt;
@@ -1018,8 +1148,9 @@ export class World implements CardTarget {
     this.zones = this.zones.filter((z) => z.time > 0);
   }
 
-  private stepShots(dt: number): void {
+  private stepShots(real: number): void {
     for (const s of this.shots) {
+      const dt = s.hostile ? real * this.foePace : real;
       this.by = s.by;
       const px = s.x, py = s.y;
       if (s.helix) {
@@ -1035,7 +1166,7 @@ export class World implements CardTarget {
       }
       s.life -= dt;
       if (s.hostile) {
-        if (Math.hypot(s.x - this.x, s.y - this.y) < s.r + 13) { this.hurtPlayer(s.damage); s.life = 0; }
+        if (Math.hypot(s.x - this.x, s.y - this.y) < s.r + 13) { this.hurtPlayer(s.damage, s); s.life = 0; }
         continue;
       }
       for (const e of this.enemies) {
@@ -1047,6 +1178,7 @@ export class World implements CardTarget {
         } else {
           // Los jefes solo se enfrían: si no, quedarían congelados sin parar.
           this.strikeEnemy(e, s.damage, s.cross && !e.boss ? FREEZE_AT : 1);
+          if (s.by === ICICLES) this.fx.push({ t: 'icicle', x: e.x, y: e.y, angle: Math.atan2(s.vy, s.vx), r: s.r });
           if (s.charged) this.fx.push({ t: 'pierced', x: e.x, y: e.y });
         }
         if (--s.pierce < 0) { s.life = 0; break; }
@@ -1058,8 +1190,8 @@ export class World implements CardTarget {
   private stepPickups(dt: number): void {
     this.pickups = this.pickups.filter((p) => {
       const dx = this.x - p.x, dy = this.y - p.y, d = Math.hypot(dx, dy);
-      // Las pociones esperan en el suelo hasta que hagan falta.
-      if (p.kind === 'vida' && this.hp >= this.stats.maxHp) { p.pulled = false; p.speed = 0; return true; }
+      // Las pociones esperan en el suelo hasta que hagan falta, y las bombas, hasta que quepan.
+      if ((p.kind === 'vida' && this.hp >= this.stats.maxHp) || (p.kind === 'bomba' && this.bombs >= SUPPLY_MAX)) { p.pulled = false; p.speed = 0; return true; }
       if (d < this.stats.pickupRadius || (this.magnetTime > 0 && p.kind !== 'moneda')) p.pulled = true;
       if (p.pulled) {
         p.speed = Math.min(1100, p.speed + 1500 * dt);
@@ -1069,6 +1201,9 @@ export class World implements CardTarget {
           else if (p.kind === 'vida') {
             this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * POTION_HEAL[p.value]);
             this.fx.push({ t: 'heal' });
+          } else if (p.kind === 'bomba') {
+            this.bombs++;
+            this.fx.push({ t: 'pick', kind: 'bomba' });
           } else if (p.kind === 'iman') {
             this.magnetTime = MAGNET_SECONDS;
             this.fx.push({ t: 'pick', kind: 'iman' });
