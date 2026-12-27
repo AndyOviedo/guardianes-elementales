@@ -1,6 +1,6 @@
 # Activar las cuentas (correo y Google)
 
-El juego ya sabe crear cuentas, entrar y guardar el progreso en la nube. Falta conectarlo a un proyecto de Firebase, que solo puedes crear tú. Los nombres de los menús pueden variar un poco.
+El juego ya está conectado al proyecto de Firebase `guardianes-elementales`: plan gratuito Spark, base de datos en São Paulo, entrada con correo y Google, y `andyoviedo.github.io` autorizado. Estos pasos quedan como referencia, por si hay que repetirlo en otro proyecto.
 
 1. **Crea el proyecto.** Entra en <https://console.firebase.google.com>, pulsa *Agregar proyecto* y ponle nombre. Google Analytics no hace falta.
 2. **Registra el juego.** En la página del proyecto, añade una app web (icono `</>`). No marques Hosting. Verás un bloque `firebaseConfig`: déjalo a mano para el paso 6.
