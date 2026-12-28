@@ -111,7 +111,7 @@ export function soundOf(f: Fx, w: World): void {
     case 'nova': return sfx(`nova_${el}`, { vol: 0.5, rate: vary(0.05), pan, gap: 0.16 });
     case 'strike': return sfx(`golpe_${el}`, { vol: w.act ? 0.2 : 0.42, rate: vary(), pan, gap: 0.09 });
     case 'blast': return sfx('estallido', { vol: 0.3, rate: vary(0.12), pan, gap: 0.09 });
-    case 'aura': return sfx(el === 'hielo' ? 'ventisca' : 'llamas', { vol: 0.26, rate: vary(0.05), pan, gap: 0.62 });
+    case 'aura': return sfx(el === 'hielo' || el === 'viento' ? 'ventisca' : 'llamas', { vol: 0.26, rate: vary(0.05), pan, gap: 0.62 });
     case 'bomb': sfx('estallido', { vol: f.evolved ? 0.9 : 0.6, rate: f.evolved ? 0.55 : 0.75, gap: 0.1, key: true }); return sfx(`nova_${el}`, { vol: f.evolved ? 0.85 : 0.6, rate: 0.85, gap: 0.1, key: true });
     case 'bombed': return sfx(`golpe_${el}`, { vol: 0.4, rate: vary(), pan, gap: 0.05 });
     case 'beam': return sfx('haz', { vol: 0.45, rate: vary(0.04), pan, gap: 0.14 });
@@ -119,6 +119,11 @@ export function soundOf(f: Fx, w: World): void {
     case 'chain': return sfx('cadena', { vol: 0.4, rate: vary(0.1), gap: 0.12 });
     case 'hit': return f.crit ? sfx('critico', { vol: 0.26, rate: vary(0.1), pan, gap: 0.08 }) : sfx('golpe', { vol: 0.17, rate: vary(0.14), pan, gap: 0.05 });
     case 'death': return sfx('muerte', { vol: 0.24, rate: vary(0.16), pan, gap: 0.06 });
+    // El especial ya lleva su propio sonido: estos son los del combate normal.
+    case 'quake': return w.act ? undefined : sfx('nova_tierra', { vol: 0.5, rate: vary(0.06), pan, gap: 0.16 });
+    case 'echo': return sfx('ataque_tiempo', { vol: 0.2, rate: 1.35 * vary(), pan, gap: 0.09 });
+    case 'rift': return w.act ? undefined : sfx('golpe_tiempo', { vol: 0.42, rate: vary(), pan, gap: 0.12 });
+    case 'slam': return;
     case 'special': return sfx(`especial_${el}`, { vol: 0.9, gap: 0.5, key: true });
     case 'dash': return sfx('dash', { vol: 0.5, rate: vary(0.05), key: true });
     case 'ward': return sfx('escudo', { vol: 0.6, key: true });

@@ -11,7 +11,7 @@ def sheet(*names):
         for n in names: todo[n] = f
         return f
     return deco
-MAIN = {'fuego': (255, 96, 24), 'hielo': (90, 190, 255), 'luz': (255, 205, 80), 'oscuridad': (150, 60, 255), 'rayo': (80, 140, 255), 'neutro': (200, 205, 240), 'enemigo': (255, 40, 90)}
+MAIN = {'fuego': (255, 96, 24), 'hielo': (90, 190, 255), 'luz': (255, 205, 80), 'oscuridad': (150, 60, 255), 'rayo': (80, 140, 255), 'neutro': (200, 205, 240), 'enemigo': (255, 40, 90), 'agua': (40, 130, 255), 'viento': (60, 220, 140), 'tierra': (230, 140, 60), 'tiempo': (190, 140, 255)}
 el_of = lambda n: n.rsplit('_', 1)[1]
 
 # --- Llamas -------------------------------------------------------------------
@@ -98,9 +98,9 @@ def f(n):
     return out
 
 # --- Tajos --------------------------------------------------------------------
-@sheet('tajo_fuego', 'tajo_hielo', 'tajo_oscuridad')
+@sheet('tajo_fuego', 'tajo_hielo', 'tajo_oscuridad', 'tajo_tierra', 'tajo_tiempo')
 def f(n):
-    e = el_of(n); out = []; N = 12; half = {'fuego': 1.35, 'hielo': 1.15, 'oscuridad': 1.95}[e]
+    e = el_of(n); out = []; N = 12; half = {'fuego': 1.35, 'hielo': 1.15, 'oscuridad': 1.95, 'tierra': 1.05, 'tiempo': 1.25}[e]
     for i in range(N):
         k = i / (N - 1)
         def one(s):
@@ -293,7 +293,7 @@ def f(n):
         out.append(rim(glow(ss(one, 224), 9, MAIN['rayo'], .7)))
     return out
 
-@sheet('impacto_fuego', 'impacto_hielo', 'impacto_luz', 'impacto_oscuridad', 'impacto_rayo', 'impacto_neutro')
+@sheet('impacto_fuego', 'impacto_hielo', 'impacto_luz', 'impacto_oscuridad', 'impacto_rayo', 'impacto_neutro', 'impacto_agua', 'impacto_viento', 'impacto_tierra', 'impacto_tiempo')
 def f(n):
     e = el_of(n); out = []
     for i in range(8):
@@ -346,7 +346,7 @@ def f(n):
     return out
 
 # --- Aura y piezas sueltas ------------------------------------------------------
-@sheet('vortice_hielo', 'vortice_oscuridad', 'vortice_rayo')
+@sheet('vortice_hielo', 'vortice_oscuridad', 'vortice_rayo', 'vortice_viento')
 def f(n):
     """Remolino visto desde arriba, en bucle: da una vuelta de 1/3 por ciclo."""
     e = el_of(n); out = []
@@ -361,7 +361,7 @@ def f(n):
             v = (arm - .42) * 1.1 + (n1 - .5) * .7 + (n2 - .5) * .6
             v = v * env + env * .1 - .1
             edge = (.62 - np.abs(r - .87 + (n2 - .5) * .07) / .035)
-            img = ramp(v, e, .12); img[..., 3] *= {'hielo': .62, 'oscuridad': .8, 'rayo': .8}[e]
+            img = ramp(v, e, .12); img[..., 3] *= {'hielo': .62, 'oscuridad': .8, 'rayo': .8, 'viento': .75}[e]
             return over(img, fade(ramp(edge, e, .1), .85))
         out.append(rim(ss(one, 320)))
     return out
@@ -445,10 +445,10 @@ def f(n):
         return over(img, l)
     return [rim(ss(one, 768))]
 
-@sheet('circulo_fuego', 'circulo_hielo', 'circulo_luz', 'circulo_oscuridad', 'circulo_rayo')
+@sheet('circulo_fuego', 'circulo_hielo', 'circulo_luz', 'circulo_oscuridad', 'circulo_rayo', 'circulo_agua', 'circulo_viento', 'circulo_tierra', 'circulo_tiempo')
 def f(n):
     """Sello mágico, una sola imagen que gira en el juego."""
-    e = el_of(n); m = {'fuego': 5, 'hielo': 6, 'luz': 8, 'oscuridad': 7, 'rayo': 4}[e]
+    e = el_of(n); m = {'fuego': 5, 'hielo': 6, 'luz': 8, 'oscuridad': 7, 'rayo': 4, 'agua': 6, 'viento': 5, 'tierra': 4, 'tiempo': 12}[e]
     def one(s):
         x, y = grid(s); r = np.hypot(x, y); th = np.arctan2(y, x) / TAU
         v = -np.ones_like(r)

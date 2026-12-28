@@ -22,6 +22,14 @@ VOICES = {
     'oscuridad': dict(vvm=2, style=17, text='深紅の、月蝕。', evo='進化完了。うふふ。', speed=1.5, pitch=-0.02, inton=1.2, vol=1.15),
     # Chico joven y animado: 玄野武宏 (喜び)
     'rayo': dict(vvm=10, style=39, text='終焉の、嵐！', evo='よっしゃ、進化完了！', speed=1.73, pitch=0.03, inton=1.5, vol=1.3),
+    # Joven, sereno y seguro: 玄野武宏 (喜び), más grave y contenido
+    'agua': dict(vvm=10, style=39, text='海神の、大津波！', evo='進化、完了だ！', speed=1.6, pitch=-0.05, inton=1.15, vol=1.25),
+    # Elfo de voz suave: 冥鳴ひまり, más grave
+    'viento': dict(vvm=1, style=14, text='永遠の、大嵐！', evo='進化完了。いい風だ。', speed=1.58, pitch=-0.06, inton=1.3, vol=1.2),
+    # Rudo y potente: 玄野武宏 (ツンギレ), muy grave
+    'tierra': dict(vvm=10, style=40, text='巨神の、怒り！', evo='進化完了！かかってこい！', speed=1.62, pitch=-0.09, inton=1.5, vol=1.4),
+    # Tranquilo y misterioso: 玄野武宏 (悲しみ)
+    'tiempo': dict(vvm=10, style=41, text='トキの、終焉。', evo='進化、完了。時間だ。', speed=1.5, pitch=0.0, inton=1.1, vol=1.2),
 }
 
 # Ajuste fino en dB, a oído.

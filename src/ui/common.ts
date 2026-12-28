@@ -46,7 +46,7 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 // Personajes con `"pixel": false` en su sprite.json: sus retratos se suavizan aunque el resto sea pixel art.
 const smooth = document.createElement('style');
 smooth.textContent = ELEMENTS.filter((e) => spriteConfig(`personajes/${e}`).pixel === false)
-  .flatMap((e) => [portraits[e], posters[e], assetUrl(`personajes/${e}/especial`)])
+  .flatMap((e) => [portraits[e], posters[e], assetUrl(`personajes/${e}/especial`), assetUrl(`personajes/${e}/especial_b`)])
   .filter(Boolean).map((url) => `.pixel img[src="${url}"] { image-rendering: auto; }`).join('\n');
 document.head.append(smooth);
 

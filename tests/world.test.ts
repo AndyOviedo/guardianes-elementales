@@ -2,7 +2,7 @@ import { DASH_MAX, SHIELD_SECONDS, SLOW_SECONDS, availableCards } from '../src/c
 import { SPECIAL_CARDS, runXpToNext, specialLevel, specialPower } from '../src/core/progression';
 import { describe, expect, it } from 'vitest';
 import { DASH_COOLDOWN, World } from '../src/core/world';
-import { ELEMENTS, type Element } from '../src/data/characters';
+import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
 import { ENEMIES } from '../src/data/enemies';
 import { SKILLS } from '../src/data/skills';
 import { seeded } from './bot';
@@ -61,6 +61,35 @@ describe('ataques dobles', () => {
     expect(cuts.map((f) => f.t === 'slash' && f.mirrored)).toEqual([false, true]);
     expect(w.fx.filter((f) => f.t === 'hit')).toHaveLength(2);
     expect(e.hp).toBeLessThan(e.maxHp);
+  });
+  it('Tiempo encadena un combo de tajos distintos, más largo al evolucionar, y lo cierra un eco', () => {
+    const seen = [0, 12].map((mastery) => {
+      const w = world('tiempo');
+      w.mastery = mastery;
+      const e = foe(w, 80);
+      e.hp = e.maxHp = 1e9;
+      run(w, 0.65);
+      const cuts = w.fx.flatMap((f) => (f.t === 'slash' ? [f.form] : []));
+      const first = cuts.slice(0, mastery ? 6 : 3);
+      expect(new Set(first).size).toBeGreaterThanOrEqual(3);
+      return cuts.length / w.fx.filter((f) => f.t === 'attack').length;
+    });
+    expect(seen[1]).toBeGreaterThan(seen[0]);
+  });
+  it('el giro completo de Tiempo alcanza también a los de detrás', () => {
+    const w = world('tiempo');
+    w.mastery = 12;
+    foe(w, 60);
+    const back = foe(w, -90);
+    run(w, 0.8);
+    expect(back.hp).toBeLessThan(back.maxHp);
+  });
+  it('Tiempo hace un gesto con cada habilidad', () => {
+    const w = world('tiempo');
+    w.skills.set('grieta', 1).set('dagas_eternas', 1);
+    foe(w, 200);
+    run(w, 1);
+    expect(new Set(w.fx.flatMap((f) => (f.t === 'cast' ? [f.id] : [])))).toEqual(new Set(['grieta', 'dagas_eternas']));
   });
   it('Rayo evolucionado entrelaza sus balas y sigue acertando al frente', () => {
     const w = world('rayo');
@@ -122,7 +151,7 @@ describe('especial', () => {
     run(w, 0.5);
     expect(w.time).toBe(t);
     w.releaseSpecial();
-    run(w, 3.2);
+    run(w, 3.3);
     for (const e of inside) expect(e.maxHp - e.hp).toBeGreaterThan(w.stats.attack * 10);
     expect(outside.hp).toBe(outside.maxHp);
     expect(w.charge).toBe(0);
@@ -446,4 +475,12 @@ it('Danza de guadañas hace más daño a una horda con cada evolución', () => {
     return w.dealt.get('danza_guadanas');
   });
   expect(dps).toEqual([...dps].sort((a, b) => a - b));
+});
+
+it('Tiempo supera a los demás en todas las estadísticas y en ritmo de ataque', () => {
+  const { tiempo, ...rest } = CHARACTERS;
+  for (const c of Object.values(rest)) {
+    for (const k of Object.keys(tiempo.stats) as (keyof typeof tiempo.stats)[]) expect(tiempo.stats[k], `${k} de ${c.id}`).toBeGreaterThan(c.stats[k]);
+    expect(tiempo.stats.attackSpeed / tiempo.weapon.interval, c.id).toBeGreaterThan(c.stats.attackSpeed / c.weapon.interval);
+  }
 });

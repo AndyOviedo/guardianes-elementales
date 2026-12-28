@@ -4,7 +4,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 X0,X1,Y0,Y1=642,808,30,174
 C={'fuego':((120,22,8),(226,74,20),(255,170,84)),'hielo':((10,60,104),(34,134,190),(160,226,250)),'luz':((112,66,6),(206,140,22),(255,220,120)),
-   'oscuridad':((44,14,84),(112,48,184),(196,140,255)),'rayo':((12,34,110),(38,92,214),(140,190,255))}
+   'oscuridad':((44,14,84),(112,48,184),(196,140,255)),'rayo':((12,34,110),(38,92,214),(140,190,255)),
+   'agua':((6,44,96),(20,112,196),(140,220,255)),'viento':((6,72,48),(24,150,92),(170,255,200)),'tierra':((86,42,10),(188,106,34),(255,206,130)),'tiempo':((58,20,104),(140,72,206),(240,204,255))}
+# Con elementos detrás de la carpeta, solo rehace esos.
+C={k:v for k,v in C.items() if len(sys.argv)<3 or k in sys.argv[2:]}
 sheet=Image.new('RGB',(1000,900),(30,33,48))
 for k,(e,(lo,mid,hi)) in enumerate(C.items()):
   im=Image.open(f'assets/interfaz/especial_{e}_vacia.webp').convert('RGBA').crop((X0,Y0,X1,Y1)); a=np.asarray(im).astype(float)

@@ -160,3 +160,24 @@ Donde contradigan lo anterior, vale esto.
 - **Escudo elemental:** 5 niveles (3 a 7 s). Se enciende solo con peligro cerca, para todo el daño y vuelve a los 20 s.
 - **Reloj del destino:** 7 s con los enemigos, sus disparos y su llegada al 30 % de velocidad (`foePace`).
 - **Cartas con movimiento (`foiled`):** especial en arcoíris; bomba y escudo con el color del elemento; tiempo en azul y oro.
+
+## Cuatro personajes nuevos y experiencia (27 de diciembre)
+
+- **Agua** (tridente, golpes en línea que se abren), **Viento** (cetro, ráfagas que empujan), **Tierra** (guanteletes, puñetazos que abren el suelo) y **Tiempo** (dagas dobles, cada corte se repite como un eco). Tres habilidades cada uno, con sus tres evoluciones.
+- **Especiales:** Gran tsunami, Huracán eterno, Furia del titán y Fin del tiempo. El de Tiempo usa dos dibujos en la viñeta.
+- **Desbloqueados de momento.** Tiempo es algo más fuerte; se le puede poner precio en monedas.
+- **Equipo:** iconos provisionales, recoloreados de los otros personajes (`herramientas/interfaz/cuatro.py`).
+- **Cataclismo ígneo:** un dragón de fuego en 3D nace como aura, recorre la pantalla golpeando y se deshace (`dragon.ts`).
+- **Tempestad final:** menos rayos; sin ondas de líneas ni líneas entre las balas.
+- **Orbes:** verde x1, azul x2,5 y dorado x6. Azules y dorados salen cada vez más (`orbTier`), y desde el minuto 5 cada monstruo da más. A cambio, la horda aguanta algo más desde el minuto 7 (`grown`).
+
+## Tiempo fluido, tajos en combo y dragón de agua (27 de diciembre)
+
+- **Animaciones de Tiempo:** de 3 a 7 cuadros por ataque, 16 pasos al caminar y gestos de 28 a 46 cuadros. Entra en combate por una grieta; en calma cruza otra, come una galleta o se pone la capucha.
+- **Gestos con habilidades (`cast`):** saca el reloj con Grieta y Engranajes, y chasquea con Dagas. Como mucho uno cada 3 s; no frena los ataques.
+- **Filo eterno (`COMBOS`):** combos de 3, 4, 4 y 5 tajos según la evolución, de cinco formas; el giro completo alcanza alrededor. Lo cierra un eco.
+- **Fin del tiempo:** potencia 80 (antes 62). La viñeta usa uno de sus dos dibujos al azar.
+- **Cartas de Tiempo:** todas holográficas (`eon`); la del especial conserva su arcoíris propio.
+- **Gran tsunami:** dura 3,2 s; un dragón de agua da vueltas y se deshace en burbujas.
+- **Equipo, cartas, barras y viñetas** de los cuatro: láminas definitivas (`herramientas/interfaz/laminas4.py`). `cuatro.py` queda solo como referencia.
+- **Tiempo, personaje especial:** supera a todos en cada estadística. Costará 999.999 monedas; sigue abierto hasta que se decida activarlo.

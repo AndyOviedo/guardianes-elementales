@@ -15,7 +15,7 @@ TAU = 2 * np.pi; SIN, COS = .6, .8
 
 def wall(el, tall, seed):
     """Anillos apilados en altura, vistos en diagonal: lenguas de fuego o púas eléctricas."""
-    out = []; M = 384; x, y = grid(M); y = y - .12; fire = el == 'fuego'
+    out = []; M = 384; x, y = grid(M); y = y - .12; fire = el != 'rayo'
     for f in range(14):
         k = f / 13; R = .12 + .74 * (1 - (1 - k) ** 2.2); H = tall * np.sin(np.pi * min(1, k * 1.05 + .16)); v = np.zeros((M, M)); L = 18
         for q in range(L):
@@ -30,7 +30,7 @@ def wall(el, tall, seed):
         inner = sample(a * 3, rr * .8 - k, seed + 2, 1.4) if fire else 1 - 5 * np.abs(sample(a * 5, rr * 1.2 - k, seed + 2, 1.5) - .5)
         v = np.maximum(v, .5 * smooth(R - .4, R, rr) * (rr < R) * np.clip(inner, 0, 1))
         c = ramp(v * (1 - smooth(.55, 1, k) * .95), el, .1); c[..., 3] *= (1 - smooth(.62, 1, k)) * .96
-        out.append(rim(glow(c, 7, (255, 96, 24) if fire else (80, 140, 255), .5)))
+        out.append(rim(glow(c, 7, {'fuego': (255, 96, 24), 'agua': (40, 130, 255), 'viento': (60, 220, 140), 'tierra': (230, 140, 60), 'tiempo': (190, 140, 255)}.get(el, (80, 140, 255)), .5)))
     return out
 
 def rock(s, spin, seed, cx=0., cy=0., r=.6):
@@ -116,7 +116,7 @@ def sphere():
         out.append(rim(shrink(over(glow(img, 16, (70, 130, 255), .8), electric(ink(s, s, lines), 4)))))
     return out
 
-todo = {'onda_fuego': lambda: wall('fuego', .52, 121), 'onda_rayo': lambda: wall('rayo', .5, 131), 'meteorito_fuego': meteor,
+todo = {'onda_fuego': lambda: wall('fuego', .52, 121), 'onda_rayo': lambda: wall('rayo', .5, 131), 'onda_agua': lambda: wall('agua', .46, 141), 'onda_viento': lambda: wall('viento', .4, 151), 'onda_tierra': lambda: wall('tierra', .3, 161), 'onda_tiempo': lambda: wall('tiempo', .3, 171), 'meteorito_fuego': meteor,
         'roca_fuego': lambda: [rim(ss(lambda s: rock(s, i / 10, 75, r=.85), 96)) for i in range(10)],
         'brasas_fuego': lambda: cracks('fuego'), 'brasas_oscuridad': lambda: cracks('oscuridad'), 'coloso_rayo': colossus, 'esfera_rayo': sphere}
 for name, fn in todo.items():

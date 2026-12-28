@@ -48,6 +48,10 @@ const LOOK: Record<Element, { cloth: string; trim: string; hair: string; long: b
   luz: { cloth: '#f1e6c4', trim: '#e0a92e', hair: '#ffd65c', long: true },
   oscuridad: { cloth: '#2b1a45', trim: '#a35bff', hair: '#e9e2f5', long: true },
   rayo: { cloth: '#2c3a63', trim: '#ffd84a', hair: '#5b3a22', long: false },
+  agua: { cloth: '#123a7a', trim: '#7fd0ff', hair: '#2f62c8', long: false },
+  viento: { cloth: '#1f6a48', trim: '#f0d890', hair: '#e8f0c0', long: true },
+  tierra: { cloth: '#6a4020', trim: '#ffb050', hair: '#3c2418', long: false },
+  tiempo: { cloth: '#2a1c50', trim: '#d8b0ff', hair: '#f0f0ff', long: false },
 };
 
 const WEAPON: Record<Element, Draw> = {
@@ -62,6 +66,10 @@ const WEAPON: Record<Element, Draw> = {
   },
   oscuridad: (c) => { line(c, '#5a3f7d', 5, [84, 112, 104, 18]); shape(c, '#c39bff', [104, 16, 66, 8, 40, 26, 70, 20, 102, 28]); },
   rayo: (c) => { for (const x of [92, 14]) shape(c, '#c7d2ea', [x, 70, x + 24, 70, x + 24, 78, x + 10, 78, x + 8, 88, x, 88]); },
+  agua: (c) => { line(c, '#7fd0ff', 5, [96, 116, 104, 30]); for (const x of [92, 104, 116]) line(c, '#c8efff', 4, [x, 34, x + 1, 14]); },
+  viento: (c) => { line(c, '#c89a4a', 5, [96, 116, 104, 34]); oval(c, '#7dffb0', 105, 24, 10, 12); },
+  tierra: (c) => { for (const x of [96, 30]) oval(c, '#d98a3a', x, 84, 13, 12); },
+  tiempo: (c) => { shape(c, '#e0b8ff', [92, 74, 112, 50, 100, 80]); shape(c, '#b8f0ff', [36, 74, 16, 50, 28, 80]); },
 };
 
 export const drawCharacter = (el: Element): Draw => (c) => {
@@ -206,7 +214,7 @@ export const drawGear = (slot: Slot, color: string, family: number, who: Element
   if (slot === 'arma') {
     c.save();
     // Los dibujos de armas ocupan zonas distintas del lienzo del personaje.
-    const [x, y, s] = { fuego: [-84, -6, 1.45], hielo: [-10, -11, 1.15], luz: [-113, -48, 1.7], oscuridad: [-33, -2, 1.35], rayo: [-7, -23, 1.1] }[who];
+    const [x, y, s] = { fuego: [-84, -6, 1.45], hielo: [-10, -11, 1.15], luz: [-113, -48, 1.7], oscuridad: [-33, -2, 1.35], rayo: [-7, -23, 1.1], agua: [-84, -6, 1.45], viento: [-84, -6, 1.45], tierra: [-10, -30, 1.1], tiempo: [-10, -11, 1.15] }[who];
     c.setTransform(s, 0, 0, s, x, y);
     WEAPON[who](c);
     c.restore();

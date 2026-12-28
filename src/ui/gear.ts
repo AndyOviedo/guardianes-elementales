@@ -80,7 +80,7 @@ export interface Shell {
 }
 
 const heroNav = (d: SaveData, who: Element, list: readonly Element[]) =>
-  `<nav>${list.map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt="">${esc(heroName(d, e))}</button>`).join('')}</nav>`;
+  `<nav>${list.map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt=""><span>${esc(heroName(d, e))}</span></button>`).join('')}</nav>`;
 const head = (title: string, coins: number) =>
   `<header><button class="plain back">← Volver</button><h2>${title}</h2><b class="coin">${fmt(coins)}</b></header>`;
 

@@ -15,8 +15,8 @@ const memory = () => {
 };
 
 describe('personajes', () => {
-  it('Luz es la más veloz y Rayo el segundo, al moverse y al atacar', () => {
-    const by = (f: (e: (typeof ELEMENTS)[number]) => number) => [...ELEMENTS].sort((a, b) => f(b) - f(a)).slice(0, 2);
+  it('sin contar a Tiempo, Luz es la más veloz y Rayo el segundo, al moverse y al atacar', () => {
+    const by = (f: (e: (typeof ELEMENTS)[number]) => number) => ELEMENTS.filter((e) => e !== 'tiempo').sort((a, b) => f(b) - f(a)).slice(0, 2);
     expect(by((e) => CHARACTERS[e].stats.moveSpeed)).toEqual(['luz', 'rayo']);
     expect(by((e) => 1 / CHARACTERS[e].weapon.interval)).toEqual(['luz', 'rayo']);
   });

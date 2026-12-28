@@ -1,0 +1,41 @@
+{
+  "ancho": {
+    "atacar": 360,
+    "atacar_caminando": 360,
+    "habilidad": 360,
+    "invocar": 360,
+    "aparecer": 360,
+    "entrar": 360,
+    "caminar": 272,
+    "quieto": 272,
+    "piernas": 272,
+    "dash": 272,
+    "herido": 272,
+    "herido_grave": 272,
+    "morir": 272,
+    "recargar": 272,
+    "gesto_galleta": 272,
+    "gesto_reloj": 272,
+    "gesto_capucha": 272
+  },
+  "alto": 192,
+  "pie": 188,
+  "escala": 1.17,
+  "pixel": false,
+  "golpe": 3,
+  "capas": true,
+  "fps": {
+    "caminar": 13,
+    "quieto": 4,
+    "atacar": 14,
+    "atacar_caminando": 14,
+    "piernas": 14,
+    "dash": 16,
+    "herido": 9,
+    "herido_grave": 9,
+    "habilidad": 6,
+    "invocar": 8,
+    "recargar": 1.3,
+    "morir": 5
+  }
+}

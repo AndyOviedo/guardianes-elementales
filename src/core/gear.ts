@@ -55,6 +55,10 @@ const AFFINITY: Record<Element, Record<'anillo' | 'brazalete', Bonus>> = {
   luz: { anillo: { attackSpeed: 0.02 }, brazalete: { critChance: 0.01 } },
   oscuridad: { anillo: { critDamage: 0.04 }, brazalete: { maxHp: 0.04 } },
   rayo: { anillo: { critDamage: 0.04 }, brazalete: { moveSpeed: 0.01 } },
+  agua: { anillo: { attack: 0.03 }, brazalete: { maxHp: 0.04 } },
+  viento: { anillo: { attackSpeed: 0.02 }, brazalete: { moveSpeed: 0.01 } },
+  tierra: { anillo: { maxHp: 0.04 }, brazalete: { defense: 1 } },
+  tiempo: { anillo: { critChance: 0.012 }, brazalete: { attackSpeed: 0.015 } },
 };
 
 function addInto(total: Bonus, b: Bonus, k: number): void {
@@ -132,6 +136,10 @@ export const SET_EFFECTS: Record<Element, { name: string; value: (rank: number) 
   luz: { name: 'Bendición del alba', value: (r) => 1 + r, text: (r) => `Cada 6 disparos lanzas un haz sagrado con el ${pct(1 + r)} % de tu ataque.` },
   oscuridad: { name: 'Pacto de sangre', value: (r) => 0.25 + 0.25 * r, text: (r) => `Cada enemigo derrotado te cura un poco y estalla en sombras con el ${pct(0.25 + 0.25 * r)} % de tu ataque.` },
   rayo: { name: 'Velocidad de la luz', value: (r) => 1 / (6 - 0.7 * r), text: (r) => `Cada ${(6 - 0.7 * r).toLocaleString('es')} s cargas dos balas rojas gigantes que atraviesan a todos y hacen un 38 % más de daño.` },
+  agua: { name: 'Corriente abisal', value: (r) => 1.4 + 0.7 * r, text: (r) => `Cada 4 estocadas lanzas una ola gigante que atraviesa a todos con el ${pct(1.4 + 0.7 * r)} % de tu ataque.` },
+  viento: { name: 'Aliento del cielo', value: (r) => 0.5 + 0.28 * r, text: (r) => `Cada 6 ataques lanzas un tornado que avanza y golpea varias veces con el ${pct(0.5 + 0.28 * r)} % de tu ataque.` },
+  tierra: { name: 'Corazón de la montaña', value: (r) => 1 + 0.6 * r, text: (r) => `Cada 4 golpes la tierra tiembla a tu alrededor con el ${pct(1 + 0.6 * r)} % de tu ataque.` },
+  tiempo: { name: 'Paradoja', value: (r) => 0.7 + 0.42 * r, text: (r) => `Cada 5 ataques lanzas cinco dagas arcoíris que atraviesan a todos, cada una con el ${pct(0.7 + 0.42 * r)} % de tu ataque.` },
 };
 
 // --- Botín --------------------------------------------------------------------

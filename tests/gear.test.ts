@@ -151,14 +151,16 @@ describe('inventario', () => {
     const d = sanitize({ items, equipped: { rayo: { arma: 1 }, hielo: { cabeza: 2 } } });
     expect(pieces(d)).toBe(40);
     expect([d.items[0].who, d.items[1].who, d.equipped.rayo.arma, d.equipped.hielo.cabeza]).toEqual(['rayo', 'hielo', 1, 2]);
-    const share = ELEMENTS.map((e) => ownedBy(d, e).reduce((t, i) => t + i.n, 0));
+    const share = ELEMENTS.slice(0, 5).map((e) => ownedBy(d, e).reduce((t, i) => t + i.n, 0));
     expect(Math.max(...share) - Math.min(...share)).toBeLessThanOrEqual(3);
     expect(sanitize(JSON.parse(JSON.stringify(d)))).toEqual(d);
   });
   it('al repartir un guardado antiguo arma primero conjuntos completos, uno por personaje', () => {
     const items = [...armor(0), ...armor(1), ...armor(1), ...armor(2)].map((i, n) => ({ ...i, id: n + 1 }));
     const d = sanitize({ items });
-    expect(ELEMENTS.map((e) => readySets(d, e).length).sort()).toEqual([0, 1, 1, 1, 1]);
+    // Solo entre los cinco primeros: entonces no había más.
+    expect(ELEMENTS.slice(0, 5).map((e) => readySets(d, e).length).sort()).toEqual([0, 1, 1, 1, 1]);
+    expect(ELEMENTS.slice(5).some((e) => ownedBy(d, e).length)).toBe(false);
   });
   it('reconoce los conjuntos completos y los pone de una vez', () => {
     let d = addItems(sanitize(null), [...armor(0), ...armor(1).slice(1), { ...helm, family: 'cazador' }], 'rayo');

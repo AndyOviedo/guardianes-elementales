@@ -38,6 +38,8 @@ def trueno(d): t = T(d); return mezcla((chispa(.16, 30), 0, .8), (ruido(d, lambd
 def acorde(fs, d, paso=.0, g=campana, **k): return mezcla(*[(g(f, d, **k), i * paso, 1) for i, f in enumerate(fs)])
 def cristal(d, n=9, f=2200): return mezcla(*[(campana(f * R.uniform(.7, 2.1), d * R.uniform(.3, .9), R.choice([2.32, 3.17, 4.1]), 1.5), R.random() ** 2 * d * .5, R.uniform(.3, 1)) for _ in range(n)])
 def oscuro(d, f=70): t = T(d); return sat(tono(t, f * (1 + .5 * np.exp(-t * 5)) * (1 + .02 * np.sin(38 * t)), (1, .6, .45, .3, .2)) * env(t, .06, d / 3), 1.6)
+def gotas(d, n): return mezcla(*[(tono(T(.07), np.linspace(a := R.uniform(500, 1300), a * 2.2, len(T(.07)))) * env(T(.07), .004, .02), R.random() * (d - .07), R.uniform(.3, 1)) for _ in range(n)])
+def piedras(d, n): return mezcla(*[(ruido(.06, R.uniform(300, 1900), .5) * env(T(.06), .001, .014), R.random() ** 1.6 * (d - .06), R.uniform(.3, 1)) for _ in range(n)])
 C5 = 523.25; nota = lambda s: C5 * 2 ** (s / 12)
 S = {
  'ataque_fuego': lambda: mezcla((corte(.34, 500, 1900, .8), 0, .8), (fuego(.5), .05, .6), (golpe(150, 60, .22), .05, .5)),
@@ -45,6 +47,23 @@ S = {
  'ataque_luz': lambda: mezcla((ruido(.3, lambda k: 700 + 3300 * np.exp(-((k - .3) / .2) ** 2), .55) * np.sin(np.pi * np.minimum(1, T(.3) / .3) ** .5) ** 1.6, 0, 1), (ruido(.22, lambda k: 5200 * .35 ** k, .4) * env(T(.22), .03, .06), .02, .3), (golpe(210, 95, .1, .03), 0, .45), (tono(T(.2), 2900 * (1 - .12 * T(.2) / .2), (1, .4, .2)) * env(T(.2), .012, .05), .015, .06)),
  'ataque_oscuridad': lambda: cola(mezcla((corte(.4, 1500, 260, .8), 0, .9), (oscuro(.42, 82), .04, .55), (campana(620, .4, 1.41, 3), .05, .16)), .4, .25),
  'ataque_rayo': lambda: mezcla((ruido(.12, lambda k: 3200 * .15 ** k, 1.2) * env(T(.12), .001, .025), 0, 1), (tono(T(.14), 2300 * np.exp(-T(.14) * 22) + 180, (1, .5, .3)) * env(T(.14), .001, .035), 0, .7), (chispa(.12, 8), .01, .35)),
+ # Agua, Viento, Tierra y Tiempo
+ 'ataque_agua': lambda: mezcla((ruido(.3, lambda k: 900 + 1500 * np.sin(k * 3.1), .8) * np.sin(np.pi * T(.3) / .3) ** .8, 0, 1), (gotas(.3, 5), .03, .4)),
+ 'ataque_viento': lambda: corte(.26, 1300, 4600, .35),
+ 'ataque_tierra': lambda: mezcla((corte(.12, 500, 1300, .7), 0, .4), (golpe(210, 62, .24, .03), .05, 1), (ruido(.16, lambda k: 900 * .3 ** k, .9) * env(T(.16), .001, .04), .05, .8)),
+ 'ataque_tiempo': lambda: mezcla((corte(.13, 2400, 6000, .5), 0, .7), (campana(2637, .3, 2, 1), .02, .3), (campana(3520, .25, 2, .8), .07, .18)),
+ 'nova_agua': lambda: cola(mezcla((ruido(.9, lambda k: 420 + 1700 * np.exp(-k * 3), 1) * env(T(.9), .05, .28), 0, 1), (golpe(120, 44, .5), 0, .7), (gotas(.7, 16), .15, .4)), .6, .3),
+ 'nova_viento': lambda: cola(mezcla((corte(.8, 500, 3200, .6), 0, 1), (corte(.6, 1800, 700, .4), .1, .5)), .5, .3),
+ 'nova_tierra': lambda: cola(mezcla((golpe(110, 30, .8, .08), 0, 1), (piedras(.8, 26), .03, .8), (ruido(.6, lambda k: 700 * .3 ** k, 1.1) * env(T(.6), .004, .16), 0, .8)), .5, .25),
+ 'nova_tiempo': lambda: cola(mezcla((acorde([nota(k) for k in (12, 7, 4, 0)], .8, .04, i=1.2), 0, .7), (corte(.6, 4800, 500, .7), 0, .4)), .7, .4, 6000),
+ 'golpe_agua': lambda: mezcla((golpe(170, 60, .25), 0, .6), (ruido(.6, lambda k: 600 + 1800 * k, .9) * env(T(.6), .04, .17), 0, 1), (gotas(.5, 12), .15, .4)),
+ 'golpe_viento': lambda: mezcla((ruido(.7, lambda k: 900 + 700 * np.sin(k * 14), .45) * np.sin(np.pi * T(.7) / .7), 0, 1), (golpe(140, 70, .2), 0, .3)),
+ 'golpe_tierra': lambda: mezcla((golpe(150, 38, .5, .05), 0, 1), (piedras(.5, 16), .01, .8)),
+ 'golpe_tiempo': lambda: cola(mezcla((ruido(.3, lambda k: 5200 * .12 ** (1 - k), .7) * (T(.3) / .3) ** 2, 0, .5), (campana(1568, .5, 2.76, 2), .27, .5), (cristal(.4, 5, 2600), .27, .35)), .4, .3, 6000),
+ 'especial_agua': lambda: cola(mezcla((ruido(3, lambda k: 260 + 900 * k, 1.1) * env(T(3), .7, 1.4), 0, 1), *[(ruido(.95, lambda k: 400 + 1900 * np.sin(k * 3.1), .8) * np.sin(np.pi * T(.95) / .95), .5 + i * .4, .8) for i in range(4)], (golpe(100, 26, 1.4, .2), 2.2, 1.2), (gotas(1, 40), 2.25, .5)), 1.1, .35),
+ 'especial_viento': lambda: cola(mezcla((ruido(2.5, lambda k: 380 + 900 * k + 260 * np.sin(k * 40), .5) * np.minimum(1, T(2.5) / .8), 0, 1), (ruido(2.4, lambda k: 1300 + 1500 * k, .3) * (T(2.4) / 2.4) ** 1.5, 0, .5), (golpe(120, 30, 1.2, .15), 2.35, 1.1), (corte(.9, 400, 4200, .9), 2.33, .9)), 1, .35),
+ 'especial_tierra': lambda: cola(mezcla(*[(mezcla((golpe(120, 28, .9, .1), 0, 1), (piedras(.8, 30), .02, .7), (ruido(.5, lambda k: 900 * .25 ** k, 1.2) * env(T(.5), .002, .14), 0, .8)), t, g) for t, g in ((.5, .7), (1, .8), (1.5, .9), (2.1, 1.4))], (oscuro(2.4, 42), 0, .35)), 1, .3),
+ 'especial_tiempo': lambda: cola(mezcla((corte(.6, 5200, 160, .8), 0, .8), *[(campana(2350 if i % 2 else 1850, .1, 2.9, 2), .1 + i * .2, .35) for i in range(12)], *[(mezcla((corte(.13, 2400, 7000, .5), 0, .7), (campana(nota(7 + i * 2), .35, 2, 1), .03, .4)), .55 + i * .17, .8) for i in range(10)], (golpe(130, 26, 1.4, .2), 2.5, 1.2), (cristal(1.2, 26, 1900), 2.5, .8), (acorde([nota(k) for k in (0, 7, 12, 16, 24)], 1.3, .02, i=1.4), 2.52, .5)), 1.2, .4, 6000),
  'nova_fuego': lambda: cola(mezcla((fuego(.9, 380), 0, 1), (golpe(120, 42, .6), 0, .9)), .5, .25),
  'nova_hielo': lambda: cola(mezcla((ruido(.6, lambda k: 5200 * .3 ** k, .9) * env(T(.6), .01, .16), 0, .7), (cristal(.8, 14), .02, .6), (golpe(170, 60, .4), 0, .5)), .7, .3, 6000),
  'nova_luz': lambda: cola(acorde([784, 988, 1175, 1568], .8, .03), .8, .4, 6000),

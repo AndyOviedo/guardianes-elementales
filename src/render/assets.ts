@@ -15,6 +15,10 @@ interface SpriteConfig {
   pasos?: number;
   /** `atacar_caminando` es solo el torso, y se dibuja sobre `piernas`, que llevan su propio paso. */
   capas?: boolean;
+  /** Orden de los cuadros de una animación, si no van seguidos: así se repiten o se sostienen sin ocupar más. */
+  orden?: Record<string, number[]>;
+  /** Cuadros que trae la tira, si la última fila queda a medias. */
+  cuadros?: Record<string, number>;
   /** Todas las animaciones en una sola imagen, `hoja`: qué cuadros usa cada una. Así van los monstruos. */
   animaciones?: Record<string, number[]>;
   /** Fila del cuadro donde pisa, si no es la habitual. */
@@ -34,7 +38,7 @@ export const assetUrl = (key: string): string | undefined => images.get(key);
 export const spriteConfig = (folder: string): SpriteConfig => configs[`/assets/${folder}/sprite.json`] ?? {};
 
 /** Cuadros por segundo de cada animación. */
-const FPS = { quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, invocar: 11, herido: 12, herido_grave: 10, morir: 10 };
+const FPS = { quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, invocar: 11, herido: 12, herido_grave: 10, morir: 10, aparecer: 10, entrar: 7, gesto_galleta: 2.5, gesto_capucha: 2.5, gesto_grieta: 14, reloj: 24, reloj_caminando: 24, chasquido: 26, chasquido_caminando: 26 };
 export type Pose = keyof typeof FPS;
 /** Dirección del dibujo. Sin sufijo mira a la derecha. */
 export type View = '' | '_abajo' | '_arriba' | '_izquierda' | '_abajo_derecha' | '_abajo_izquierda' | '_arriba_derecha' | '_arriba_izquierda';
@@ -50,7 +54,7 @@ const perPose = (value: SpriteConfig['ancho'], anim: string) => (typeof value ==
 export const isAnim = (key: string): boolean =>
   (/^(personajes|monstruos|jefes)\//.test(key) && ANIMS.some((a) => key.endsWith(`/${a}`))) || isFx(key);
 /** Efectos con varios cuadros: tiras de cuadros cuadrados, salvo lo que diga su sprite.json. */
-const isFx = (key: string) => /^efectos\/(tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|bombazo|escudo|bala|ala|aura|estela|pluma3d)(_\w+)?$/.test(key);
+const isFx = (key: string) => /^efectos\/(tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|bombazo|escudo|bala|ala|aura|estela|pluma3d|dragon|ola|tornado|engranaje_[ab]|daga3d|aro|tajo3d|portal|burbuja|burbuja3d|roca3d)(_\w+)?$/.test(key);
 
 // --- Carga por partes ----------------------------------------------------------
 
@@ -61,17 +65,18 @@ export type Pack = 'base' | 'enemigos' | `heroe/${string}` | `bioma/${string}`;
 const BORROWED: Record<string, string[]> = {
   // La onda del tiempo lento es la de Luz, teñida.
   fuego: ['nova_luz'], hielo: ['nova_luz'], oscuridad: ['nova_luz'], rayo: ['brasas_fuego', 'estallido_fuego', 'zona_fuego', 'nova_luz'],
+  agua: ['nova_luz'], viento: ['nova_luz'], tierra: ['nova_luz'], tiempo: ['nova_luz', 'vidrio_hielo'],
 };
 
 /** Lo que falta aquí (menús, equipo, ilustraciones) lo carga la página cuando lo muestra. */
 export function packOf(key: string): Pack | undefined {
   // En el suelo se ven sus modelos animados de `efectos/`; estos dibujos son para los menús.
-  if (/^(interfaz|equipo)\//.test(key) || /^objetos\/(moneda|iman|pocion|bomba|vida\w*)$/.test(key) || /\/(retrato|seleccion|especial)$/.test(key)) return undefined;
+  if (/^(interfaz|equipo)\//.test(key) || /^objetos\/(moneda|iman|pocion|bomba|vida\w*)$/.test(key) || /\/(retrato|seleccion|especial(_b)?)$/.test(key)) return undefined;
   const [group, name] = key.split('/');
   if (group === 'personajes') return `heroe/${name}`;
   if (group === 'monstruos' || group === 'jefes') return 'enemigos';
   if (group === 'escenarios' && key.includes('/', group.length + 1)) return `bioma/${name}`;
-  const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo)(_|$)/.exec(name)?.[1];
+  const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo|agua|viento|tierra|tiempo)(_|$)/.exec(name)?.[1];
   return element ? `heroe/${element}` : 'base';
 }
 export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) => packOf(k) === pack
@@ -127,7 +132,7 @@ function install(scene: Phaser.Scene, key: string, img: HTMLImageElement): void 
     if (isAnim(key)) {
       const fh = Math.min(cfg.alto ?? img.height, img.height), s = shrink(img, Math.min(perPose(cfg.ancho, anim) ?? fh, img.width), fh, shrinkOf(key));
       textures.addSpriteSheet(key, s.source, { frameWidth: s.fw, frameHeight: s.fh });
-      animate(key, anims.generateFrameNumbers(key), 24);
+      animate(key, anims.generateFrameNumbers(key, { frames: cfg.orden?.[anim] ?? Array.from({ length: cfg.cuadros?.[anim] ?? textures.get(key).frameTotal - 1 }, (_, i) => i) }), 24);
     } else {
       textures.addImage(key, img);
       decor[`/assets/${key}.json`]?.forEach(([x, y, w, h], i) => textures.get(key).add(i, 0, x, y, w, h));

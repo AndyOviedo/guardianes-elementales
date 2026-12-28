@@ -15,13 +15,13 @@ export const DASH_MAX = 5;
 /** Segundos que dura el escudo elemental en cada nivel, y los que tarda en volver. Se enciende solo cuando hay peligro cerca. */
 export const SHIELD_SECONDS = [3, 4, 5, 6, 7];
 export const SHIELD_WAIT = 20;
-export const SHIELDS: Record<Element, string> = { fuego: 'Coraza ígnea', hielo: 'Cúpula glacial', luz: 'Égida sagrada', oscuridad: 'Velo de sombras', rayo: 'Campo de tormenta' };
+export const SHIELDS: Record<Element, string> = { fuego: 'Coraza ígnea', hielo: 'Cúpula glacial', luz: 'Égida sagrada', oscuridad: 'Velo de sombras', rayo: 'Campo de tormenta', agua: 'Esfera marina', viento: 'Muro de viento', tierra: 'Coraza de roca', tiempo: 'Burbuja temporal' };
 /** Carta de tiempo: cuánto dura y a qué velocidad quedan los enemigos. */
 export const SLOW_SECONDS = 7;
 export const SLOW_PACE = 0.3;
 
 /** Evolución máxima del ataque especial. */
-export const SPECIAL_EVOLVED: Record<Element, string> = { fuego: 'Apocalipsis ígneo', hielo: 'Cero eterno', luz: 'Juicio divino', oscuridad: 'Eclipse eterno', rayo: 'Tempestad divina' };
+export const SPECIAL_EVOLVED: Record<Element, string> = { fuego: 'Apocalipsis ígneo', hielo: 'Cero eterno', luz: 'Juicio divino', oscuridad: 'Eclipse eterno', rayo: 'Tempestad divina', agua: 'Ira del dios del mar', viento: 'Huracán primordial', tierra: 'Juicio del titán', tiempo: 'Fin de la eternidad' };
 
 /** Nombre de la bomba de cada elemento y de su evolución. */
 export const BOMBS: Record<Element, [string, string]> = {
@@ -30,6 +30,10 @@ export const BOMBS: Record<Element, [string, string]> = {
   luz: ['Bomba sagrada', 'Amanecer divino'],
   oscuridad: ['Bomba sombría', 'Vacío absoluto'],
   rayo: ['Bomba de trueno', 'Pulso del trueno'],
+  agua: ['Bomba marina', 'Fosa abisal'],
+  viento: ['Bomba de viento', 'Ojo del ciclón'],
+  tierra: ['Bomba de roca', 'Impacto del meteorito'],
+  tiempo: ['Bomba temporal', 'Paradoja final'],
 };
 
 export interface Card {
@@ -84,6 +88,10 @@ const MASTERY: Record<Element, [string, string]> = {
   luz: ['Lanza múltiple', 'Más daño y, cada dos niveles, otra lanza de luz'],
   oscuridad: ['Segadora', 'Guadaña más amplia y potente'],
   rayo: ['Balas de plasma', 'Estallidos más grandes y potentes'],
+  agua: ['Tridente de coral', 'Más daño y, cada cuatro niveles, otra ola'],
+  viento: ['Cetro cortante', 'Más daño y, cada tres niveles, otra cuchilla'],
+  tierra: ['Puños de hierro', 'Golpes más amplios y potentes'],
+  tiempo: ['Filo eterno', 'Cortes y ecos más amplios y potentes'],
 };
 
 /** Carta que lleva un ataque a `next`: mejora normal o evolución. */

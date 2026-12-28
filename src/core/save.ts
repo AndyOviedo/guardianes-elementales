@@ -105,11 +105,14 @@ export function sanitize(raw: any): SaveData {
   };
 }
 
+/** Los que ya existían cuando las piezas no tenían dueño. */
+const FIRST = ELEMENTS.slice(0, 5);
 /**
  * Reparte las piezas sin dueño (guardados de antes de que fueran de cada personaje). Primero completa
  * conjuntos, empezando por quien tenga menos; el resto va, de mejor a peor, a quien menos tenga de ese hueco.
  */
 function share(items: Item[]): void {
+  const ELEMENTS = FIRST;
   const free = (slot: Slot, family: Family, rarity: number) => items.find((i) => !i.who && i.slot === slot && i.family === family && i.rarity === rarity);
   const sets = Object.fromEntries(ELEMENTS.map((e) => [e, 0])) as Record<Element, number>;
   for (let rarity = RARITIES.length - 1; rarity >= 0; rarity--) for (const family of FAMILIES) {

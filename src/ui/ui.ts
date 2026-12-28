@@ -14,6 +14,11 @@ import { leanWithPhone } from './gyro';
 import { isTouch, tap } from './touch';
 import { SUPPLY_INFO, emptyTile, itemName, itemTile, rarityColor, setInfo, slotName, supplyIcon } from './gear';
 
+/** Las barras del menú se miden con el mejor de cada atributo. */
+const pace = (c: (typeof CHARACTERS)[Element]) => c.stats.attackSpeed / c.weapon.interval;
+const best = (f: (c: (typeof CHARACTERS)[Element]) => number) => Math.max(...ELEMENTS.map((e) => f(CHARACTERS[e])));
+const TOP = { attack: best((c) => c.stats.attack), pace: best(pace), moveSpeed: best((c) => c.stats.moveSpeed), maxHp: best((c) => c.stats.maxHp) };
+
 export { closePanel };
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -39,7 +44,7 @@ export function showMenu(save: SaveData, selected: Element, go: { pick: (e: Elem
         ${posterTag(id)}
         <span class="info"><small>${save.names[id] ? `${c.title}, nivel ${p.level}` : `Nivel ${p.level}`}</small><strong>${esc(heroName(save, id))}</strong>
           <span class="more"><em>${c.weaponName}</em><span>${c.blurb}</span>
-            <ul>${bar('Daño', c.stats.attack / 30)}${bar('Ritmo', 0.28 / c.weapon.interval)}${bar('Velocidad', (c.stats.moveSpeed - 120) / 110)}${bar('Vida', c.stats.maxHp / 140)}</ul>
+            <ul>${bar('Daño', c.stats.attack / TOP.attack)}${bar('Ritmo', pace(c) / TOP.pace)}${bar('Velocidad', (c.stats.moveSpeed - 120) / (TOP.moveSpeed - 120))}${bar('Vida', c.stats.maxHp / TOP.maxHp)}</ul>
           </span></span></button>`;
     }).join('')}</div>
     <footer><p class="touch">Arrastra el dedo para moverte. Los ataques salen solos.</p><p class="keys">Muévete con WASD o las flechas. Espacio: dash. F: especial. Esc: pausa.</p><div>${fullButton('side')}<button class="side" data-go="sound">Sonido</button><button class="side" data-go="rename">Renombrar</button><button class="side" data-go="stats">Estadísticas</button><button class="side" data-go="gear">Equipo</button><button class="side" data-go="shop">Tienda</button><button class="go">Jugar</button></div></footer>`);
@@ -242,10 +247,10 @@ export function feedItem(i: ItemRoll, who: Element, note = ''): void {
 }
 
 /** Encuadre de la ilustración del especial en su carta: ancho y punto que queda en el centro, en % del dibujo. */
-const FACE: Record<Element, [number, number, number]> = { fuego: [142, 49.6, 32], hielo: [155, 48.5, 28], luz: [152, 50.5, 49], oscuridad: [162, 53, 46], rayo: [124, 44, 37] };
+const FACE: Record<Element, [number, number, number]> = { fuego: [142, 49.6, 32], hielo: [155, 48.5, 28], luz: [152, 50.5, 49], oscuridad: [162, 53, 46], rayo: [124, 44, 37], agua: [150, 48, 28], viento: [160, 51, 23], tierra: [145, 46, 27], tiempo: [150, 51, 34] };
 
 export function cardIcon(id: string, who: Element): string {
-  const url = assetUrl(id === 'dash' ? 'interfaz/dash' : id === 'especial' ? `personajes/${who}/especial` : `interfaz/cartas/${id === 'maestria' ? who : id === 'escudo' ? `escudo_${who}` : id}`) ?? (id === 'iman' || id === 'bomba' ? supplyIcon(id) : undefined);
+  const url = assetUrl(id === 'dash' ? 'interfaz/dash' : id === 'especial' ? `personajes/${who}/especial` : `interfaz/cartas/${id === 'maestria' ? (assetUrl(`interfaz/cartas/arma_${who}`) ? `arma_${who}` : who) : id === 'escudo' ? `escudo_${who}` : id}`) ?? (id === 'iman' || id === 'bomba' ? supplyIcon(id) : undefined);
   const [size, x, y] = FACE[who], face = id === 'especial' ? ` style="--size:${size}%;--at:${-x}%,${-y}%"` : '';
   return url ? `<img${/\.webp/.test(url) ? ' class="fine"' : ''}${face} src="${url}" alt="">` : '';
 }
@@ -256,7 +261,7 @@ const warm = ELEMENTS.map(cardFrame).filter((u) => u !== undefined).map((u) => O
 void warm;
 
 /** La del especial lleva otro nombre porque `special` es la barra del combate. */
-const look = (c: Card) => (c.kind === 'special' ? 'foiled prism' : c.kind === 'time' ? 'foiled chrono' : c.kind === 'shield' || c.id === 'bomba' ? `foiled ${c.kind}` : c.kind);
+const look = (c: Card, el?: Element) => (c.kind === 'special' ? 'foiled prism' : c.kind === 'time' ? 'foiled chrono' : el === 'tiempo' ? `foiled eon ${c.kind}` : c.kind === 'shield' || c.id === 'bomba' ? `foiled ${c.kind}` : c.kind);
 /** Capas de la carta holográfica: aura, marco, reflejo de colores, destellos y brillo que la cruza. */
 const HOLO = '<i class="holo aura"></i><i class="holo base"></i><i class="holo foil"></i><i class="holo glint"></i><i class="holo sheen"></i>';
 
@@ -274,8 +279,8 @@ function tilt(card: HTMLElement): void {
 export function showCards(w: World, onPick: (id: string) => void): void {
   const frame = cardFrame(w.element);
   const el = panel('cards', `<h2>Nivel ${w.level}</h2><div class="row">${w.cards.map((c, i) => frame ? `
-    <button class="card framed ${look(c)}" data-id="${c.id}" style="background-image:url('${frame}');--frame:url('${frame}');--len:${Math.max(17, c.name.length)}">
-      <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span>${/foiled/.test(look(c)) ? HOLO : ''}<kbd>${i + 1}</kbd></button>` : `
+    <button class="card framed ${look(c, w.element)}" data-id="${c.id}" style="background-image:url('${frame}');--frame:url('${frame}');--len:${Math.max(17, c.name.length)}">
+      <strong>${c.name}</strong><span class="rune">${cardIcon(c.id, w.element)}</span><span class="words"><small>${c.tag}</small><span>${c.text}</span></span>${/foiled/.test(look(c, w.element)) ? HOLO : ''}<kbd>${i + 1}</kbd></button>` : `
     <button class="card ${look(c)}" data-id="${c.id}"><kbd>${i + 1}</kbd>${cardIcon(c.id, w.element)}<small>${c.tag}</small><strong>${c.name}</strong><span>${c.text}</span></button>`).join('')}</div>`);
   tint(el, w.element);
   const foiled = [...el.querySelectorAll<HTMLElement>('.card.foiled')];

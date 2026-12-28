@@ -7,7 +7,7 @@ import { baseStats, mitigate, runXpToNext, specialCardPower, specialLevel, speci
 import { SUPPLY_MAX, type Supply } from './save';
 import { nextBiome, type Biome } from '../data/biomes';
 import { SLOW, Terrain } from './terrain';
-import { BOSS_EVERY, HORDE, LORD, LORD_EVERY, MAX_ENEMIES, bossFor, crowd, damageScale, hpScale, pickEnemy, refill, spawnRate, xpScale } from './waves';
+import { BOSS_EVERY, HORDE, LORD, LORD_EVERY, MAX_ENEMIES, bossFor, crowd, damageScale, hpScale, ORB, orbTier, pickEnemy, refill, spawnRate, xpScale } from './waves';
 
 const TAU = Math.PI * 2;
 const SPAWN_DISTANCE = 860;
@@ -96,6 +96,10 @@ export interface Shot {
   by: string;
   /** Tajo helado del conjunto de Hielo: una X que congela a su paso. */
   cross?: boolean;
+  /** Proyectil grande de un conjunto. */
+  look?: 'ola' | 'tornado' | 'daga';
+  /** Vuelve a golpear a los mismos cada tantos segundos. */
+  again?: { every: number; in: number };
   /** Bala cargada del conjunto de Rayo: roja, enorme y no se detiene. */
   charged?: boolean;
   /** Balas evolucionadas de Rayo: la pareja se cruza girando. `twist` es lo que avanza en cada vuelta y `turn`, su fase al salir. */
@@ -135,16 +139,34 @@ export const ICICLES = 'lluvia_carambanos';
 export const CHARGED = 1.38;
 /** Cada cuántos ataques lanza Hielo el tajo de su conjunto. */
 export const CROSS_EVERY = 5;
+/** Quienes no caminan mientras hacen su especial. */
+const STILL = new Set<Element>(['hielo', 'luz', 'fuego', 'agua', 'viento', 'tierra', 'tiempo']);
+/** Fin del tiempo: cuándo empieza a saltar entre grietas y cuánto tarda cada salto. */
+export const RIFT = { from: 0.55, leg: 0.17 };
+/** Sitios donde aparece, de -1 a 1 en la pantalla. */
+export const RIFTS = [[-0.6, -0.45], [0.55, 0.4], [0.1, -0.7], [-0.75, 0.35], [0.8, -0.3], [-0.2, 0.7], [0.35, -0.1], [-0.4, 0.05], [0.65, 0.75], [0, 0.2]].map(([x, y]) => ({ x, y }));
+/** Furia del titán: en qué momentos cae cada puñetazo, y cuánto salta entre uno y otro. */
+export const SLAMS = [0.5, 1, 1.5, 2.1];
+/** Segundos que tarda en volver a golpear el eco de Tiempo. */
+export const ECHO = 0.42;
+/** Tajos de Filo eterno: a media luna, b diagonal, c doble estocada, d giro completo, e cruzado. */
+export type Form = 'a' | 'b' | 'c' | 'd' | 'e';
+/** Combo de cada evolución. Un ataque usa la primera serie y el siguiente, la otra. */
+export const COMBOS: Form[][][] = ['abe bca', 'abce bace', 'abed bcad', 'abced bacad'].map((q) => q.split(' ').map((s) => [...s] as Form[]));
+/** Daño de todos los tajos de un combo, y el del eco que lo cierra, respecto a la fuerza del arma. */
+const COMBO_POWER = 2.3, COMBO_ECHO = 1;
 
-export interface Pickup { kind: 'exp' | 'moneda' | 'equipo' | 'vida' | 'iman' | 'bomba'; /** En las pociones, su tamaño: 0, 1 o 2. */ value: number; item?: ItemRoll; fromBoss?: boolean; x: number; y: number; pulled: boolean; speed: number }
+export interface Pickup { kind: 'exp' | 'moneda' | 'equipo' | 'vida' | 'iman' | 'bomba'; /** En las pociones, su tamaño: 0, 1 o 2. */ value: number; /** Color del orbe de experiencia: verde, azul o dorado. */ tier?: number; item?: ItemRoll; fromBoss?: boolean; x: number; y: number; pulled: boolean; speed: number }
 export interface Zone { x: number; y: number; r: number; damage: number; time: number; total: number; tick: number; by: string }
-interface Strike { by: string; x: number; y: number; r: number; damage: number; delay: number; leavesZone: boolean; look?: 'blast' }
+interface Strike { by: string; x: number; y: number; r: number; damage: number; delay: number; leavesZone: boolean; look?: 'blast' | 'quake' | 'echo' }
 
 /** Sucesos visuales: la simulación los emite y el dibujo los consume. */
 export type Fx =
-  | { t: 'slash'; x: number; y: number; angle: number; arc: number; r: number; mirrored: boolean }
+  | { t: 'slash'; x: number; y: number; angle: number; arc: number; r: number; mirrored: boolean; form?: Form; /** Segundos hasta el tajo siguiente del combo. */ gap?: number; last?: boolean }
+  /** Tiempo hace un gesto al usar una habilidad. */
+  | { t: 'cast'; id: string }
   | { t: 'nova'; x: number; y: number; r: number; evo: number }
-  | { t: 'strike' | 'blast' | 'ash' | 'aura'; x: number; y: number; r: number }
+  | { t: 'strike' | 'blast' | 'quake' | 'echo' | 'ash' | 'aura'; x: number; y: number; r: number }
   /** Lanzas de Luz que salen en círculo. */
   | { t: 'fan'; x: number; y: number; evo: number }
   /** Carámbanos de Hielo: salen en círculo, y cada golpe salta en esquirlas. */
@@ -159,6 +181,8 @@ export type Fx =
   | { t: 'special'; life: number }
   /** Cada enemigo alcanzado por un golpe del especial. */
   | { t: 'impact'; x: number; y: number; r: number }
+  /** Salto de Tiempo a otra grieta, y puñetazo de Tierra. */
+  | { t: 'rift'; x: number; y: number; angle: number } | { t: 'slam'; n: number }
   | { t: 'edge' } | { t: 'cut' } | { t: 'daggers' } | { t: 'shatter' }
   | { t: 'charged'; angle: number } | { t: 'pierced'; x: number; y: number }
   | { t: 'dash'; x: number; y: number }
@@ -253,6 +277,7 @@ export class World implements CardTarget {
   fx: Fx[] = [];
 
   private strikes: Strike[] = [];
+  private gestureIn = 1;
   private attackIn = 0.3;
   private skillIn = new Map<string, number>();
   private spawnDebt = 0;
@@ -272,7 +297,7 @@ export class World implements CardTarget {
   /** Ataque que está golpeando ahora. */
   private by = '';
   private supplyWait = 0;
-  private cuts: { delay: number; angle: number }[] = [];
+  private cuts: { delay: number; angle: number; combo?: { form: Form; share: number; gap: number; last: boolean; mirrored: boolean } }[] = [];
   private waves: { delay: number; power: number }[] = [];
   private shield = 0;
   private spray = 0;
@@ -364,7 +389,7 @@ export class World implements CardTarget {
   }
 
   /** Mientras cruza la pantalla en su especial, ni camina ni lanza otros ataques. */
-  private get stopped(): boolean { return !!this.act && (this.element === 'hielo' || this.element === 'luz'); }
+  private get stopped(): boolean { return !!this.act && STILL.has(this.element); }
 
   step(dt: number, input: Input): void {
     if (this.state !== 'playing') return;
@@ -701,10 +726,11 @@ export class World implements CardTarget {
         for (const p of this.pickups) this.clear(p);
         this.fx.push({ t: 'biome', biome: this.biome });
       }
-      for (let i = 0; i < 12; i++) this.drop('exp', Math.ceil(e.xp / 12), e, 70);
+      for (let i = 0; i < 12; i++) this.drop('exp', Math.ceil(e.xp / 12), e, 70, 2);
       for (let i = 0; i < (e.lord ? 25 : 10); i++) this.drop('moneda', (3 + this.bosses) * (e.lord ? 2 : 1), e, e.lord ? 130 : 70);
     } else {
-      this.drop('exp', e.xp, e, 0);
+      const tier = orbTier(this.time, this.rng());
+      this.drop('exp', e.xp * ORB[tier], e, 0, tier);
       if (!counts) return;
       if (e.type.hoard) for (let i = 0; i < 5; i++) this.drop('moneda', 2, e, 40);
       else if (this.rng() < COIN_CHANCE) this.drop('moneda', 1, e, 14);
@@ -735,7 +761,7 @@ export class World implements CardTarget {
     this.clear(this.pickups[this.pickups.length - 1]);
   }
 
-  private drop(kind: Pickup['kind'], value: number, at: { x: number; y: number }, spread: number): void {
+  private drop(kind: Pickup['kind'], value: number, at: { x: number; y: number }, spread: number, tier?: number): void {
     if (this.pickups.length >= MAX_PICKUPS && (kind === 'exp' || kind === 'moneda')) {
       // Con el suelo lleno, el más lejano del mismo tipo desaparece y su valor viene al nuevo:
       // así siempre cae algo donde muere el monstruo y no se pierde nada.
@@ -744,10 +770,15 @@ export class World implements CardTarget {
         const d = Math.hypot(p.x - this.x, p.y - this.y);
         if (p.kind === kind && !p.pulled && d > farthest) { farthest = d; far = i; }
       });
-      if (far >= 0) value += this.pickups.splice(far, 1)[0].value;
+      if (far >= 0) {
+        const old = this.pickups.splice(far, 1)[0];
+        value += old.value;
+        // El orbe que junta varios se queda con el mejor color.
+        if (tier !== undefined) tier = Math.max(tier, old.tier ?? 0);
+      }
     }
     const a = this.rng() * TAU, d = this.rng() * spread;
-    this.pickups.push({ kind, value, x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d, pulled: false, speed: 0 });
+    this.pickups.push({ kind, value, tier, x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d, pulled: false, speed: 0 });
     this.clear(this.pickups[this.pickups.length - 1]);
   }
 
@@ -764,6 +795,14 @@ export class World implements CardTarget {
         e.chill = 0;
         e.frozen = e.boss ? 0.6 : 1.8;
       }
+    } else if (this.element === 'agua' || this.element === 'tiempo') {
+      // El agua y el tiempo solo frenan.
+      e.chillTime = 2.5;
+      e.chill = Math.min(4, e.chill + 0.7);
+    } else if (this.element === 'viento') {
+      if (!e.boss) this.push(e, 9);
+    } else if (this.element === 'tierra') {
+      if (!e.boss && this.rng() < 0.16) e.frozen = Math.max(e.frozen, 0.5);
     } else if (this.element !== 'luz') {
       const burn = damage * (this.element === 'fuego' ? 0.3 : 0.2);
       if (e.burnTime <= 0 || burn > e.burnDps) { e.burnDps = burn; e.burnBy = this.by; }
@@ -771,6 +810,13 @@ export class World implements CardTarget {
     }
     this.hurt(e, damage);
     return damage;
+  }
+
+  /** Aleja a un enemigo de quien juega. */
+  private push(e: Enemy, far: number): void {
+    const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
+    e.x += (dx / d) * far;
+    e.y += (dy / d) * far;
   }
 
   private strikeCircle(x: number, y: number, r: number, power: number, chill = 1): number {
@@ -811,7 +857,7 @@ export class World implements CardTarget {
     const v = weaponAt(w, this.mastery + 1);
     this.by = this.element;
     this.fireVolley(dt, v);
-    for (const c of this.cuts) if ((c.delay -= dt) <= 0) this.slash(c.angle, v, true);
+    for (const c of this.cuts) if ((c.delay -= dt) <= 0) this.slash(c.angle, v, c.combo?.mirrored ?? true, c.combo);
     this.cuts = this.cuts.filter((c) => c.delay > 0);
 
     if ((this.attackIn -= dt) > 0) return;
@@ -825,6 +871,16 @@ export class World implements CardTarget {
     if (Math.abs(Math.cos(angle)) > 0.1) this.facing = Math.sign(Math.cos(angle));
 
     if (w.kind === 'slash') {
+      if (this.element === 'tiempo') {
+        const series = COMBOS[Math.min(3, Math.max(0, this.mastery + 1 - EVOLVE_LEVEL))], forms = series[this.attacks % 2], n = forms.length;
+        // El combo cabe entero antes del ataque siguiente.
+        const gap = Math.min(0.085, this.attackIn / (n + 0.5));
+        const combo = (i: number) => ({ form: forms[i], share: COMBO_POWER / n, gap, last: i === n - 1, mirrored: (i + this.attacks) % 2 > 0 });
+        this.slash(angle, v, combo(0).mirrored, combo(0));
+        for (let i = 1; i < n; i++) this.cuts.push({ delay: i * gap, angle, combo: combo(i) });
+        if (this.setPower && this.attacks % 5 === 0) for (let i = -2; i <= 2; i++) this.big('daga', angle + i * 0.2, 860, 22, 0.9);
+        return;
+      }
       this.slash(angle, v, false);
       // La segunda daga corta en sentido contrario.
       if (this.element === 'hielo') {
@@ -833,7 +889,15 @@ export class World implements CardTarget {
           this.shoot(angle, 720, this.setPower, Infinity, 0, 0, 58, 1);
           Object.assign(this.shots[this.shots.length - 1], { cross: true, by: 'conjunto' });
         }
+      } else if (this.element === 'tierra') {
+        // El otro puño.
+        this.cuts.push({ delay: Math.min(0.2, this.attackIn / 2), angle });
+        if (this.setPower && this.attacks % 4 === 0) this.strikes.push({ x: this.x, y: this.y, r: 175, damage: this.setPower, delay: 0.12, leavesZone: false, look: 'quake', by: 'conjunto' });
       }
+    } else if (this.element === 'agua' || this.element === 'viento') {
+      for (let i = 0; i < v.arrows; i++) this.shoot(angle + (i - (v.arrows - 1) / 2) * 0.2, v.speed, v.power, v.pierce, 0, 0, v.size, 0.75);
+      if (this.setPower && this.element === 'agua' && this.attacks % 4 === 0) this.big('ola', angle, 520, 62, 1.5);
+      if (this.setPower && this.element === 'viento' && this.attacks % 6 === 0) this.big('tornado', angle, 230, 48, 3).again = { every: 0.35, in: 0.35 };
     } else if (this.element === 'luz') {
       for (let i = 0; i < v.arrows; i++) this.shoot(angle + (i - (v.arrows - 1) / 2) * 0.12, v.speed, v.power, v.pierce, 0, 0, v.size);
       if (this.setPower && this.attacks % 6 === 0) { this.by = 'conjunto'; this.beam(angle, this.setPower, 26); }
@@ -859,6 +923,12 @@ export class World implements CardTarget {
     }
   }
 
+  /** Proyectil grande del conjunto: nada lo detiene. */
+  private big(look: NonNullable<Shot['look']>, angle: number, speed: number, size: number, life: number): Shot {
+    this.shoot(angle, speed, this.setPower, Infinity, 0, 0, size, life);
+    return Object.assign(this.shots[this.shots.length - 1], { look, by: 'conjunto' });
+  }
+
   /** Ráfaga evolucionada de Rayo: cada pareja se entrelaza al avanzar y sigue la estela de la anterior, así que la ráfaga forma una sola trenza que gira. */
   private fireVolley(dt: number, v: ReturnType<typeof weaponAt>): void {
     const b = this.volley;
@@ -871,9 +941,10 @@ export class World implements CardTarget {
     }
   }
 
-  private slash(angle: number, v: ReturnType<typeof weaponAt>, mirrored: boolean): void {
-    const { range, arc, power } = v;
-    this.fx.push({ t: 'slash', x: this.x, y: this.y, angle, arc, r: range, mirrored });
+  private slash(angle: number, v: ReturnType<typeof weaponAt>, mirrored: boolean, combo?: { form: Form; share: number; gap: number; last: boolean }): void {
+    // El giro completo alcanza también a los de detrás.
+    const { range } = v, arc = combo?.form === 'd' ? TAU + 0.01 : v.arc, power = v.power * (combo?.share ?? 1);
+    this.fx.push({ t: 'slash', x: this.x, y: this.y, angle, arc, r: range, mirrored, form: combo?.form, gap: combo?.gap, last: combo?.last });
     if (this.element === 'hielo') {
       const c = crossOf(range, arc);
       this.strikeCircle(this.x + Math.cos(angle) * c.ahead, this.y + Math.sin(angle) * c.ahead, c.r, power, 0.6);
@@ -889,6 +960,9 @@ export class World implements CardTarget {
     const x = this.x + Math.cos(angle) * range * 0.6, y = this.y + Math.sin(angle) * range * 0.6;
     if (this.element === 'fuego') this.addZone(x, y, range * 0.5, 0.35 * power, 2.4);
     if (this.element === 'oscuridad') this.strikes.push({ x, y, r: range * 0.55, damage: 0.5 * power, delay: 0.28, leavesZone: false, by: this.by });
+    // Cada puñetazo levanta el suelo por delante; el combo de Tiempo se repite un instante después.
+    if (this.element === 'tierra') this.strikes.push({ x: x + Math.cos(angle) * range * 0.45, y: y + Math.sin(angle) * range * 0.45, r: range * 0.42, damage: 0.45 * power, delay: 0.1, leavesZone: false, look: 'quake', by: this.by });
+    if (combo?.last) this.strikes.push({ x, y, r: range * 0.6, damage: COMBO_ECHO * v.power, delay: ECHO, leavesZone: false, look: 'echo', by: this.by });
   }
 
   /** Lo que hace el personaje durante su especial, además de los golpes a toda la pantalla. */
@@ -914,6 +988,9 @@ export class World implements CardTarget {
     if (this.element === 'oscuridad') this.throwScythe(act.t, dt);
     if (this.element === 'hielo') this.carve(act.t, dt);
     if (this.element === 'luz') this.rush(act.t);
+    if (this.element === 'viento') this.whirl(act.t, dt);
+    if (this.element === 'tiempo') this.leap(act.t);
+    if (this.element === 'tierra') SLAMS.forEach((at, n) => { if (act.t >= at && act.t - dt < at) this.fx.push({ t: 'slam', n }); });
     if (act.t >= act.total) {
       this.act = undefined;
       this.scythe = undefined;
@@ -938,6 +1015,33 @@ export class World implements CardTarget {
     const a = at(leg), b = at(leg + 1), k = p - leg;
     this.phantom!.x = a.x + (b.x - a.x) * k;
     this.phantom!.y = a.y + (b.y - a.y) * k;
+  }
+
+  /** El huracán atrae a todos a su alrededor, los hace girar y al final los suelta. */
+  private whirl(t: number, dt: number): void {
+    const end = CHARACTERS.viento.special.finale!.at;
+    if (t < 0.3) return;
+    for (const e of this.enemies) {
+      if (e.boss || Math.abs(e.x - this.x) > this.view.w + 80 || Math.abs(e.y - this.y) > this.view.h + 80) continue;
+      const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
+      if (t > end) { this.push(e, 420 * dt); continue; }
+      const goal = 120 + ((e.maxHp % 7) || 0) * 16, r = d + (goal - d) * Math.min(1, dt * 3), a = Math.atan2(dy, dx) + dt * 4.6;
+      // Sin salirse de la pantalla: fuera no le llegaría el golpe.
+      const { w, h } = this.view, keep = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+      e.x = this.x + keep(Math.cos(a) * r, w * 0.95);
+      e.y = this.y + keep(Math.sin(a) * r, h * 0.92);
+    }
+  }
+
+  /** Con el tiempo detenido, aparece y desaparece por la pantalla. El daño llega todo al final. */
+  private leap(t: number): void {
+    const n = Math.floor((t - RIFT.from) / RIFT.leg);
+    if (n < 0) return;
+    if (n >= RIFTS.length) { this.phantom = undefined; return; }
+    if (this.phantom?.leg === n) return;
+    const from = this.phantom ?? this, p = RIFTS[n], x = this.x + p.x * this.view.w, y = this.y + p.y * this.view.h, angle = Math.atan2(y - from.y, x - from.x);
+    this.phantom = { x, y, angle, leg: n };
+    this.fx.push({ t: 'rift', x, y, angle });
   }
 
   /** Embiste de borde a borde. El daño lo reparten los golpes del especial, uno por embestida, a todo lo que se ve. */
@@ -1005,10 +1109,16 @@ export class World implements CardTarget {
       if (!level) continue;
       const v = skillAt(s, level);
       this.by = s.id;
-      if (s.kind === 'orbit') { this.orbit(v); continue; }
+      if (s.kind === 'orbit') {
+        this.orbit(v);
+        if (this.element === 'tiempo' && (this.gestureIn -= dt) <= 0 && this.nearest(300)) { this.gestureIn = 7; this.fx.push({ t: 'cast', id: s.id }); }
+        continue;
+      }
       const left = (this.skillIn.get(s.id) ?? 0.4) - dt;
       if (left > 0) { this.skillIn.set(s.id, left); continue; }
-      this.skillIn.set(s.id, this.cast(s, v) ? v.cooldown / Math.sqrt(this.stats.attackSpeed) : 0.1);
+      const done = this.cast(s, v);
+      if (done && this.element === 'tiempo') this.fx.push({ t: 'cast', id: s.id });
+      this.skillIn.set(s.id, done ? v.cooldown / Math.sqrt(this.stats.attackSpeed) : 0.1);
     }
   }
 
@@ -1034,7 +1144,7 @@ export class World implements CardTarget {
         if (!this.nearest(560)) return false;
         const offset = this.rng() * TAU, speed = s.speed ?? 620;
         for (let i = 0; i < v.count; i++) this.shoot(offset + (i / v.count) * TAU, speed, v.power, 2, 0, 0, v.radius, 527 / speed);
-        this.fx.push(this.element === 'luz' ? { t: 'fan', x, y, evo: v.evo } : { t: 'icicles', x, y, r: v.radius });
+        this.fx.push(this.element !== 'hielo' ? { t: 'fan', x, y, evo: v.evo } : { t: 'icicles', x, y, r: v.radius });
         return true;
       }
       case 'strikes': {
@@ -1189,6 +1299,7 @@ export class World implements CardTarget {
         s.y += s.vy * dt;
       }
       s.life -= dt;
+      if (s.again && (s.again.in -= dt) <= 0) { s.again.in += s.again.every; s.hit.clear(); }
       if (s.hostile) {
         if (Math.hypot(s.x - this.x, s.y - this.y) < s.r + 13) { this.hurtPlayer(s.damage, s); s.life = 0; }
         continue;

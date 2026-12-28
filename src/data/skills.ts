@@ -53,6 +53,22 @@ export const SKILLS: Skill[] = [
   { id: 'cadena', element: 'rayo', name: 'Relámpago en cadena', text: 'Un rayo salta de enemigo en enemigo.', kind: 'chain', cooldown: 1.7, power: 2.2, radius: 230, count: 5, grow: { size: 1.15, power: 1.65, rate: 0.8 } },
   { id: 'tormenta', element: 'rayo', name: 'Tormenta', text: 'Rayos caen sobre los enemigos cercanos.', kind: 'strikes', cooldown: 1.5, power: 2, radius: 58, count: 2, step: 3, grow: { size: 1.08, power: 1.25, rate: 0.84 } },
   { id: 'sobrecarga', element: 'rayo', name: 'Sobrecarga', text: 'Tu cuerpo estalla en rayos que prenden fuego.', kind: 'nova', cooldown: 2.4, power: 1.6, radius: 185, count: 1, grow: { size: 1.1, power: 1.3, rate: 0.72 } },
+
+  { id: 'geiser', element: 'agua', name: 'Géiser', text: 'Columnas de agua brotan bajo los enemigos.', kind: 'strikes', cooldown: 1.8, power: 2, radius: 66, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
+  { id: 'marea', element: 'agua', name: 'Marea viva', text: 'Una muralla de agua se abre a tu alrededor.', kind: 'nova', cooldown: 2.8, power: 1.6, radius: 185, count: 1, grow: { size: 1.1, power: 1.4, rate: 0.78 } },
+  { id: 'burbujas', element: 'agua', name: 'Burbujas', text: 'Esferas de agua giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 115, count: 3, step: 3, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
+
+  { id: 'tornado', element: 'viento', name: 'Tornado', text: 'Remolinos levantan a los enemigos cercanos.', kind: 'strikes', cooldown: 1.7, power: 1.9, radius: 64, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
+  { id: 'cuchillas', element: 'viento', name: 'Cuchillas de viento', text: 'Medias lunas de aire salen en todas direcciones.', kind: 'radial', cooldown: 2, power: 1.2, radius: 14, count: 7, speed: 820, grow: { size: 1.1, power: 1.35, rate: 0.7, count: 1 } },
+  { id: 'ojo_huracan', element: 'viento', name: 'Ojo del huracán', text: 'Un remolino corta y aleja a quien se acerca.', kind: 'aura', cooldown: 0.5, power: 0.38, radius: 128, count: 1, grow: { size: 1.09, power: 1.6, rate: 0.82 } },
+
+  { id: 'terremoto', element: 'tierra', name: 'Terremoto', text: 'El suelo se parte y levanta rocas a tu alrededor.', kind: 'nova', cooldown: 3, power: 1.7, radius: 180, count: 1, grow: { size: 1.1, power: 1.4, rate: 0.78 } },
+  { id: 'pilares', element: 'tierra', name: 'Pilares de roca', text: 'Picos de piedra atraviesan a los enemigos.', kind: 'strikes', cooldown: 1.9, power: 2, radius: 64, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
+  { id: 'rocas', element: 'tierra', name: 'Rocas orbitales', text: 'Rocas ardientes giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 118, count: 2, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
+
+  { id: 'dagas_eternas', element: 'tiempo', name: 'Dagas eternas', text: 'Dagas arcoíris salen disparadas en círculo.', kind: 'radial', cooldown: 2, power: 1.2, radius: 11, count: 8, speed: 900, grow: { size: 1.1, power: 1.35, rate: 0.7, count: 1 } },
+  { id: 'grieta', element: 'tiempo', name: 'Grieta temporal', text: 'El tiempo se rompe bajo los enemigos.', kind: 'strikes', cooldown: 1.7, power: 2, radius: 66, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
+  { id: 'engranajes', element: 'tiempo', name: 'Engranajes', text: 'Engranajes de un reloj eterno giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 120, count: 3, step: 3, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
 ];
 
 /** Nombres de las 3 evoluciones de cada ataque y de cada arma. */
@@ -72,6 +88,22 @@ export const EVOLUTION_NAMES: Record<string, [string, string, string]> = {
   cadena: ['Arco voltaico', 'Red de relámpagos', 'Cólera del trueno'],
   tormenta: ['Tormenta eléctrica', 'Ojo del huracán', 'Cielo desatado'],
   sobrecarga: ['Pulso de plasma', 'Reactor inestable', 'Big bang'],
+  geiser: ['Fuente abisal', 'Pilar del océano', 'Aliento de Leviatán'],
+  marea: ['Marejada', 'Maremoto', 'Diluvio'],
+  burbujas: ['Perlas del mar', 'Corona de mareas', 'Lunas de agua'],
+  tornado: ['Torbellino', 'Ciclón', 'Dedos del cielo'],
+  cuchillas: ['Hojas del vendaval', 'Danza de hojas', 'Mil brisas cortantes'],
+  ojo_huracan: ['Remolino esmeralda', 'Vórtice salvaje', 'Corazón del huracán'],
+  terremoto: ['Falla sísmica', 'Cataclismo', 'Fin del continente'],
+  pilares: ['Colmillos de piedra', 'Bosque de obsidiana', 'Espinas del mundo'],
+  rocas: ['Cinturón de rocas', 'Lunas de magma', 'Planetas menores'],
+  dagas_eternas: ['Segundos afilados', 'Lluvia de horas', 'Mil eternidades'],
+  grieta: ['Paradoja', 'Colapso temporal', 'Horizonte de sucesos'],
+  engranajes: ['Maquinaria eterna', 'Reloj astral', 'Motor del destino'],
+  agua: ['Tridente de las mareas', 'Tridente abisal', 'Tridente del dios del mar'],
+  viento: ['Cetro del vendaval', 'Cetro de la tempestad', 'Cetro del cielo eterno'],
+  tierra: ['Puños de granito', 'Puños del volcán', 'Manos del titán'],
+  tiempo: ['Dagas del pasado', 'Dagas del futuro', 'Dagas de la eternidad'],
   fuego: ['Espada del volcán', 'Mandoble infernal', 'Hoja del sol'],
   hielo: ['Colmillos de escarcha', 'Garras del invierno', 'Gemelas eternas'],
   luz: ['Lanza del alba', 'Lanza seráfica', 'Lanza del firmamento'],
@@ -108,10 +140,10 @@ export function weaponAt(w: Weapon, level: number) {
     power: w.power * (1 + 0.13 * n) * (w.sharpen ?? 1.4) ** evo,
     range: w.range * (w.kind === 'slash' ? (1 + reach.level * n) * reach.evo ** evo : 1),
     arc: Math.min(Math.PI * 2, (w.arc ?? 0) + 0.12 * n + 0.5 * evo),
-    /** Lanzas de luz por ataque de Luz. */
-    arrows: 1 + Math.floor(n / 2) + evo,
+    /** Lanzas, olas o cuchillas por ataque. */
+    arrows: 1 + Math.floor(n / (w.many ?? 2)) + evo,
     speed: (w.speed ?? 0) * 1.15 ** evo,
-    size: 9 * 1.35 ** evo,
+    size: (w.size ?? 9) * (w.size ? 1.15 : 1.35) ** evo,
     pierce: w.pierce ? w.pierce + 2 * evo : 0,
     blast: (w.blast ?? 0) * (1 + 0.04 * n) * 1.12 ** evo,
   };

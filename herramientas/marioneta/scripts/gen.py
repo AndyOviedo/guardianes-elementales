@@ -12,8 +12,8 @@ def stump(im,polys,hip,w=23,y1=322):
     a=np.asarray(im).copy(); q=np.max([mask(p) for p in polys],0) if polys else 0; a[...,3]=(a[...,3]*k*q).astype(np.uint8); return Image.fromarray(a)
 def cut(im,*polys):
     """Quita las piernas y los hilos de contorno que quedan sueltos junto al corte."""
-    o=np.asarray(drop(im,*polys)).copy(); z=np.zeros((CH,CW),bool)
-    for p in polys: z|=nd.binary_dilation(mask(p)>.05,iterations=9)
+    o=np.asarray(drop(im,*polys)).copy(); z=np.zeros((im.height,im.width),bool)
+    for p in polys: z|=nd.binary_dilation(mask(p,im.size)>.05,iterations=9)
     ok=nd.binary_dilation(nd.binary_opening(o[...,3]>40,DISC),DISC); o[z&~ok]=0
     L,m=nd.label(o[...,3]>12)
     if m:

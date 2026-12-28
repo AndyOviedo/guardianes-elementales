@@ -27,11 +27,21 @@ export const HORDE = 0.75;
 
 /** Desde el minuto 13 la vida crece además en proporción, como el poder de quien juega. */
 const late = (t: number): number => 1.33 ** Math.max(0, t / 60 - 13);
+/** La experiencia también crece con el tiempo: desde el minuto 7 la horda aguanta algo más, para que subir más niveles no lo haga todo fácil. */
+const grown = (t: number): number => 1 + 0.12 * Math.max(0, t / 60 - 7);
 /** Los jefes crecen menos, para que no se hagan eternos. */
-export const hpScale = (t: number, boss = false): number => (1 + 0.32 * (t / 60) + 0.1 * (t / 60) ** 2 + 0.075 * (t / 60) ** 3) * late(t) ** (boss ? 0.6 : 1);
+export const hpScale = (t: number, boss = false): number => (1 + 0.32 * (t / 60) + 0.1 * (t / 60) ** 2 + 0.075 * (t / 60) ** 3) * late(t) ** (boss ? 0.6 : 1) * (boss ? 1 : grown(t));
 export const damageScale = (t: number): number => 1 + 0.1 * (t / 60) + 0.045 * (t / 60) ** 2 + 0.012 * (t / 60) ** 3;
-/** Con más monstruos, cada uno da menos: la horda es más difícil, pero no hace subir más deprisa. */
-export const xpScale = (t: number, beaten = 0): number => (1 + 0.07 * (t / 60)) / pressure(beaten);
+/** Desde el minuto 5 crece más deprisa, porque cada nivel pide mucho más. Con más monstruos cada uno da menos: la horda es más difícil, pero no hace subir más deprisa. */
+export const xpScale = (t: number, beaten = 0): number => (1 + 0.07 * (t / 60)) * (1 + 0.05 * Math.max(0, t / 60 - 5)) / pressure(beaten);
+
+/** Lo que multiplica la experiencia cada color de orbe: verde, azul y dorado. */
+export const ORB = [1, 2.5, 6];
+/** Color del orbe que suelta un monstruo. Los azules y los dorados salen cada vez más con el tiempo. */
+export function orbTier(t: number, roll: number): 0 | 1 | 2 {
+  const m = t / 60, gold = Math.min(0.16, Math.max(0, 0.016 * (m - 2))), blue = Math.min(0.4, 0.05 + 0.035 * m);
+  return roll < gold ? 2 : roll < gold + blue ? 1 : 0;
+}
 
 /** Los monstruos propios del bioma salen mucho más. */
 export function pickEnemy(t: number, rng: () => number, biome?: Biome): EnemyType {

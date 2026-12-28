@@ -1,12 +1,14 @@
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
-import { ARM_TURN, ICICLES, crossOf, helixAt, type Fx, type Shot, type World } from '../core/world';
+import { ICICLES, crossOf, helixAt, type Fx, type Shot, type World } from '../core/world';
 import { SKILLS, skillAt } from '../data/skills';
-import { Aura, Clock, Dust, OVER, Rainbow, Vfx, Ward, arc, beam, bombBlast, bombHit, glacier, icicleHit, icicles, inferno, meteor, overload, rnd, sparks, special, stormArms, thunder } from './vfx';
+import { Aura, Clock, Dust, OVER, Rainbow, Vfx, Ward, hue, arc, beam, bombBlast, bombHit, glacier, icicleHit, icicles, inferno, meteor, overload, rnd, sparks, special, thunder } from './vfx';
+import { Dragon } from './dragon';
+import { echo, isLate, lateFan, lateImpact, lateMuzzle, lateNova, lateSlash, lateStrike, lateTrail, quake, rift, slam } from './cuatro';
 
-const WASH = { fuego: 0x5c1004, hielo: 0x071a40, luz: 0x4a3a10, oscuridad: 0x06020c, rayo: 0x0b1436 } as const;
+const WASH = { fuego: 0x5c1004, hielo: 0x071a40, luz: 0x4a3a10, oscuridad: 0x06020c, rayo: 0x0b1436, agua: 0x04163c, viento: 0x052a1c, tierra: 0x2a1408, tiempo: 0x140a38 } as const;
 /** Giro y colocación del dibujo del tajo: cuánto se adelanta su centro respecto al del arco. */
-const LEAD = { fuego: 0.18, hielo: 0, oscuridad: 0.06, luz: 0, rayo: 0 } as const;
+const LEAD = { fuego: 0.18, hielo: 0, oscuridad: 0.06, luz: 0, rayo: 0 } as Record<World['element'], number>;
 
 /** Tonos de las hebras de Rayo: los de su bala, y los del disparo cargado. */
 const BLUE = { dark: 0x1b2fa8, mid: 0x3f7bff, light: 0xa9d6ff, glow: 0x2f62ff }, RED = { dark: 0x7a0614, mid: 0xff2b32, light: 0xffaea0, glow: 0xff1a1a };
@@ -41,9 +43,10 @@ export class FxLayer {
   private act = { age: 0, life: 0 };
   private disc?: Phaser.GameObjects.Sprite;
   private trail = 0;
+  private shade = 0;
+  private shades = 0;
   private impacts = 0;
-  private cage?: Phaser.GameObjects.Graphics[];
-  private arms = 0;
+  private dragon?: Dragon;
   private burst = { at: -1, x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, private g: Phaser.GameObjects.Graphics, private color: number) {
@@ -58,16 +61,18 @@ export class FxLayer {
     const { v } = this, el = w.element;
     switch (f.t) {
       case 'slash': this.slash(f, el); break;
-      case 'attack': if (el === 'rayo' && v.count < 800) this.muzzle(f.angle, w); break;
+      case 'attack': if (el === 'rayo' && v.count < 800) this.muzzle(f.angle, w); else if (isLate(el) && v.count < 800) lateMuzzle(v, el, f.angle, w); this.angle = f.angle; break;
       case 'nova':
         if (el === 'hielo') { glacier(v, f.x, f.y, f.r); break; }
         if (el === 'fuego') { inferno(v, f.x, f.y, f.r, f.evo); break; }
         if (el === 'rayo') { overload(v, f.x, f.y, f.r, f.evo); break; }
+        if (isLate(el)) { lateNova(v, el, f.x, f.y, f.r, f.evo); break; }
         v.add(`nova_${el}`, f.x, f.y, { size: f.r * 2.32, life: 0.62 });
         v.add('brillo', f.x, f.y, { size: f.r * 2.4, life: 0.35, add: true, tint: this.color, alpha: 0.6, fade: [0, 1] });
         sparks(v, f.x, f.y, 12, this.color, f.r * 1.8, 22);
         break;
       case 'fan':
+        if (isLate(el)) { lateFan(v, el, f.x, f.y, f.evo); break; }
         v.add('circulo_luz', f.x, f.y + 10, { size: 150 + 22 * f.evo, w: 210 + 30 * f.evo, life: 0.3, layer: 'suelo', add: true, fade: [0.1, 0.6], grow: 1.35 });
         v.add('impacto_luz', f.x, f.y, { size: 150 + 25 * f.evo, life: 0.22, angle: rnd(0, 6), alpha: 0.7 });
         break;
@@ -77,7 +82,12 @@ export class FxLayer {
       case 'icicles': icicles(v, f.x, f.y, f.r); break;
       // Con la horda encima hay decenas de golpes a la vez: a partir de ahí no se distinguen.
       case 'icicle': if (v.count < 500) icicleHit(v, f.x, f.y, f.angle, f.r); break;
+      case 'quake': quake(v, f.x, f.y, f.r); break;
+      case 'echo': echo(v, f.x, f.y, f.r, this.angle); break;
+      case 'slam': slam(v, w, f.n); break;
+      case 'rift': rift(v, w, f.x, f.y, f.angle, this.last ?? w); this.last = { x: f.x, y: f.y }; break;
       case 'strike':
+        if (isLate(el)) { lateStrike(v, el, f.x, f.y, f.r); break; }
         if (el === 'luz') { v.add('golpe_luz', f.x, f.y, { size: f.r * 4.6, w: f.r * 3.6, life: 0.6, origin: [0.5, 0.86] }); sparks(v, f.x, f.y, 5, 0xffe28a, 200, 20); }
         else if (el === 'oscuridad') {
           // Bajo los personajes, para que las grietas no los tapen.
@@ -129,7 +139,9 @@ export class FxLayer {
       case 'slow': case 'slowEnd': this.clock.add(f.t === 'slow', w); break;
       case 'special':
         this.act = { age: 0, life: f.life };
+        this.last = undefined;
         special(v, w, f.life);
+        if (el === 'fuego' || el === 'agua') this.dragon ??= new Dragon(v, el);
         break;
       case 'impact': this.impact(f, w); break;
       case 'heal': for (let i = 0; i < 9; i++) v.add('chispa', w.x + rnd(-22, 22), w.y + rnd(-20, 24), { size: rnd(12, 22), life: rnd(0.5, 0.9), delay: i * 0.03, add: true, tint: 0x7dff9b, vy: rnd(-110, -50), fade: [0.1, 0.5] }); break;
@@ -139,9 +151,18 @@ export class FxLayer {
   private shell(w: World): Ward { return this.ward ??= new Ward(this.v, w.element, this.color); }
 
   /** Rastro de un orbe de experiencia que vuela hacia quien juega. */
-  orbTrail(x: number, y: number, size: number, value: number): void {
+  orbTrail(x: number, y: number, size: number, tier: number): void {
     if (this.v.count > 500 || Math.random() > 0.4) return;
-    this.v.add('brillo', x + rnd(-3, 3), y + rnd(-3, 3), { size: size * 0.62, life: 0.26, add: true, tint: value > 40 ? 0xffb040 : value > 8 ? 0x7a90ff : 0x40ffc8, alpha: 0.55, fade: [0, 1], grow: 0.3 });
+    this.v.add('brillo', x + rnd(-3, 3), y + rnd(-3, 3), { size: size * 0.62, life: 0.26, add: true, tint: [0x40ffc8, 0x7a90ff, 0xffb040][tier], alpha: 0.55, fade: [0, 1], grow: 0.3 });
+  }
+
+  /** Lo que sueltan los engranajes y las rocas que giran alrededor. */
+  orbiting(x: number, y: number, size: number, el: World['element'], dt: number): void {
+    if (this.v.count > 700 || Math.random() > dt * 9) return;
+    const a = rnd(0, 6.283), px = x + Math.cos(a) * size * 0.36, py = y + Math.sin(a) * size * 0.36;
+    if (el === 'tiempo') this.v.add('chispa', px, py, { size: rnd(12, 22), life: 0.45, add: true, tint: Math.random() < 0.6 ? 0xffd070 : 0xd8a0ff, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, fade: [0, 0.6] });
+    else if (Math.random() < 0.5) this.v.add('trozo_tierra', px, py, { size: rnd(8, 16), life: 0.55, frame: 'loop', vx: Math.cos(a) * 40, vy: -40, gravity: 420, fade: [0, 0.4] });
+    else this.v.add('niebla', px, y + size * 0.3, { size: size * 0.5, life: 0.5, frame: Math.floor(rnd(0, 8)), tint: 0xc9a077, alpha: 0.35, layer: 'suelo', fade: [0.1, 0.8] });
   }
 
   /** Mecha encendida de una bomba en el suelo. */
@@ -172,7 +193,7 @@ export class FxLayer {
     if (w.element !== 'rayo') return;
     const strands = w.shots.flatMap((s): Strand[] => {
       const h = s.helix;
-      if (!h) return s.arm || s.hostile || !s.blast ? [] : [this.wake(s)];
+      if (!h) return s.hostile || !(s.blast || s.arm) ? [] : [this.wake(s)];
       const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = s.charged ? 430 : 175;
       const pts = [];
       for (let d = 0; d <= Math.min(long, h.gone); d += s.charged ? STEP : 9) {
@@ -181,7 +202,6 @@ export class FxLayer {
       }
       return [{ pts, ux, uy, thick: s.charged ? s.r / 15 : 0.75 + s.r / 24, c: s.charged ? RED : BLUE, live: h.side, sparks: s.charged }];
     });
-    strands.push(...this.arcs(w));
     // Capa por capa, para que los tramos se fundan en un tubo continuo.
     const tube = (front: boolean) => {
       for (const { pts, thick, c } of strands) {
@@ -206,41 +226,18 @@ export class FxLayer {
     tube(true);
   }
 
-  /** Estela recta de una bala sin evolucionar. */
+  /** Estela recta de una bala sin evolucionar, o de las del giro del especial. */
   private wake(s: Shot): Strand {
-    const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, long = Math.min(95, speed * (0.85 - s.life)), pts = [];
-    for (let d = 6; d <= long; d += 9) { const x = s.x - ux * d, y = s.y - uy * d; pts.push({ x, y, ax: x, ay: y, z: 0.2, a: (1 - d / 100) ** 0.9 }); }
+    const speed = Math.hypot(s.vx, s.vy), ux = s.vx / speed, uy = s.vy / speed, at = s.arm ? woven(s) : { x: s.x, y: s.y, z: 0.2 }, pts = [];
+    const long = s.arm ? Math.min(62, Math.hypot(s.x - s.arm.x, s.y - s.arm.y)) : Math.min(95, speed * (0.85 - s.life));
+    for (let d = 6; d <= long; d += 9) { const x = at.x - ux * d, y = at.y - uy * d; pts.push({ x, y, ax: x, ay: y, z: at.z, a: (1 - d / (long + 5)) ** 0.9 }); }
     return { pts, ux, uy, thick: 0.3 + s.r / 34, c: BLUE, live: 1 };
   }
 
-  /** Los dos brazos de la espiral del especial, cada uno trenzado con dos hebras que pasan por sus balas. */
-  private arcs(w: World): Strand[] {
-    const out: Strand[] = [], arms: Shot[][] = [[], []];
-    for (const s of w.shots) if (s.arm) {
-      // Las dos balas de cada número salen en sentidos opuestos: la paridad de medias vueltas dice de qué brazo es.
-      const turns = (Math.atan2(s.vy, s.vx) - s.arm.n * ARM_TURN) / Math.PI, first = this.origin ??= turns;
-      arms[Math.abs(Math.round(turns - first)) % 2].push(s);
-    }
-    if (!arms[0].length && !arms[1].length) this.origin = undefined;
-    const far = (s: Shot) => Math.hypot(s.x - s.arm!.x, s.y - s.arm!.y), SUB = 6;
-    for (const list of arms) for (const strand of [0, 1]) {
-      let pts: Knot[] = [];
-      const flush = () => { if (pts.length > 1) out.push({ pts, ux: 0, uy: 0, thick: 1.15, c: BLUE, live: 1 }); pts = []; };
-      for (let i = 1; i < list.length; i++) {
-        const p = list[i - 1], q = list[i], gap = q.arm!.n - p.arm!.n;
-        // Donde se han gastado muchas balas, el brazo se corta.
-        if (gap < 1 || gap > 4) { flush(); continue; }
-        const from = Math.atan2(p.vy, p.vx), rp = far(p), rq = far(q);
-        for (let k = pts.length ? 1 : 0; k <= SUB * gap; k++) {
-          const u = k / (SUB * gap), r = rp + (rq - rp) * u, o = armSpot(p.arm!.x, p.arm!.y, from + ARM_TURN * gap * u, r, p.arm!.n + gap * u, strand);
-          pts.push({ ...o, ax: o.x, ay: o.y, a: Math.min(1, r / 50) * Math.max(0.15, 1 - r / 820) ** 0.5 });
-        }
-      }
-      flush();
-    }
-    return out;
-  }
-  private origin?: number;
+  /** Dirección del último ataque, y última grieta de Tiempo. */
+  private angle = 0;
+  private last?: { x: number; y: number };
+  private spray = 0;
 
   /** Fogonazo de las dos pistolas: anillos que se abren de perfil, como atravesados por las balas. */
   private muzzle(angle: number, w: World): void {
@@ -273,6 +270,7 @@ export class FxLayer {
 
   private slash(f: Extract<Fx, { t: 'slash' }>, el: World['element']): void {
     if (el === 'hielo') { this.cut(f); return; }
+    if (isLate(el)) { lateSlash(this.v, el, f); return; }
     const { v } = this, size = (f.r * 2.05) / 0.86, d = (LEAD[el] * size) / 2, dir = f.mirrored ? -1 : 1;
     const x = f.x + Math.cos(f.angle) * d, y = f.y + Math.sin(f.angle) * d, life = el === 'fuego' ? 0.36 : 0.44;
     v.add(`tajo_${el}`, x, y, { size, life, angle: f.angle, flipY: f.mirrored });
@@ -294,6 +292,7 @@ export class FxLayer {
     const { v } = this, el = w.element, size = Math.max(100, f.r * 4), rich = this.impacts++ < 14;
     v.add(`impacto_${el}`, f.x, f.y, { size, life: 0.4, angle: rnd(0, 6) });
     if (!rich) return;
+    if (isLate(el)) { lateImpact(v, el, f.x, f.y, size); return; }
     // En plena embestida, el tajo sigue la dirección en que pasa.
     if (el === 'luz' && w.phantom) v.add('estela_luz', f.x, f.y, { size: size * 0.5, w: size * 2.3, life: 0.22, angle: w.phantom.angle + rnd(-0.25, 0.25), origin: [0.6, 0.5], fade: [0, 0.7] });
     else if (el === 'luz') v.add('golpe_luz', f.x, f.y + f.r * 0.5, { size: size * 2.2, w: size * 1.3, life: 0.45, origin: [0.5, 0.86] });
@@ -309,7 +308,7 @@ export class FxLayer {
     this.impacts = 0;
     g.clear();
     if ((this.act.age += dt) < this.act.life) {
-      const k = this.act.age / this.act.life, a = Math.min(1, k * 8, (1 - k) * 4) * (dark ? 0.86 : w.element === 'hielo' ? 0.78 : 0.62);
+      const k = this.act.age / this.act.life, a = Math.min(1, k * 8, (1 - k) * 4) * (dark ? 0.86 : w.element === 'hielo' || w.element === 'tiempo' ? 0.78 : 0.62);
       g.fillStyle(WASH[w.element], a).fillRect(w.x - w.view.w - 60, w.y - w.view.h - 60, w.view.w * 2 + 120, w.view.h * 2 + 120);
     }
     if (w.slowTime > 0) g.fillStyle(0x0a2a6a, 0.42 * Math.min(1, w.slowTime * 2)).fillRect(w.x - w.view.w - 60, w.y - w.view.h - 60, w.view.w * 2 + 120, w.view.h * 2 + 120);
@@ -328,14 +327,14 @@ export class FxLayer {
 
     const s = SKILLS.find((q) => q.kind === 'aura' && w.skills.has(q.id));
     if (!s && this.aura) this.aura.hide();
-    if (s) (this.aura ??= new Aura(v, w.element === 'hielo')).update(w.x, w.y, skillAt(s, w.skills.get(s.id)!).radius, dt);
+    if (s) (this.aura ??= new Aura(v, w.element)).update(w.x, w.y, skillAt(s, w.skills.get(s.id)!).radius, dt);
     this.rainbow.update(w.x, w.y, w.state !== 'dead' && w.charge >= w.chargeNeed, w.moving, dt);
     this.dust.update(w, w.state !== 'dead' && w.set?.active && w.set.rarity >= 3 ? w.set.rarity : 0, dt);
     if (w.ward) this.shell(w).update(w, dt);
     this.clock.update(w, dt);
     this.scythe(w, dt);
     this.helices(w);
-    this.gyro(w, dt);
+    this.dragon?.update(w, dt);
     this.charging(w, dt);
     // Ascuas que suben del círculo de un jefe de dominio.
     for (this.embers += dt * 26; this.embers >= 1; this.embers--) for (const e of w.enemies) if (e.lord && v.count < 700) {
@@ -348,6 +347,12 @@ export class FxLayer {
       if (Math.random() < 0.5) v.add('copo_hielo', x + rnd(-6, 6), y + rnd(-6, 6), { size: rnd(8, 15) + s.r * 0.2, life: rnd(0.3, 0.55), frame: Math.floor(rnd(0, 8)), vx: s.vx * 0.1, vy: s.vy * 0.1 + 18, spin: rnd(-4, 4), fade: [0, 0.6] });
       else v.add('brillo', x, y, { size: s.r * 1.5, w: s.r * 5, life: 0.22, angle: Math.atan2(s.vy, s.vx), add: true, tint: 0x4fb8ff, alpha: 0.5, fade: [0, 0.9] });
     }
+    // Sombras que las dagas de Tiempo dejan atrás, como a cámara lenta.
+    if (w.element === 'tiempo') for (this.shade += dt * 17; this.shade >= 1; this.shade--) for (const s of w.shots) if (!s.hostile && v.count < 800) {
+      const size = s.r * (s.look ? 7 : 8), angle = Math.atan2(s.vy, s.vx), i = this.shades++;
+      v.add('daga_sombra_tiempo', s.x, s.y, { size, life: 0.5, angle, tint: i % 3 ? 0x2c1458 : hue(i * 0.07), alpha: i % 3 ? 0.62 : 0.45, vx: s.vx * 0.1, vy: s.vy * 0.1, fade: [0, 0.95], grow: 0.82, step: (q) => q.setDepth(OVER - 1) });
+    }
+    for (this.spray += dt * 40; this.spray >= 1; this.spray--) for (const s of w.shots) if (s.look) lateTrail(v, s.look, s.x, s.y, s.r);
     // Escarcha que deja el tajo helado del conjunto.
     for (this.frost += dt * 45; this.frost >= 1; this.frost--) for (const s of w.shots) if (s.cross) {
       const x = s.x + rnd(-50, 50), y = s.y + rnd(-50, 50);
@@ -355,31 +360,6 @@ export class FxLayer {
       v.add('niebla', x, y, { size: rnd(50, 95), life: 0.55, frame: Math.floor(rnd(0, 8)), tint: 0xbfeaff, alpha: 0.4, layer: 'suelo', fade: [0.1, 0.7] });
     }
     v.update(dt);
-  }
-
-  /** Tempestad final: jaula de rayos que gira en 3D alrededor de Rayo, y brazos de tormenta que barren la pantalla. */
-  private gyro(w: World, dt: number): void {
-    const on = !!w.act && w.element === 'rayo', end = w.act ? w.act.total - 0.45 : 0;
-    this.cage ??= [OVER - 3, OVER + 3].map((d) => this.v.graphics(d));
-    for (const g of this.cage) g.clear();
-    if (!on) return;
-    const t = w.act!.t, k = t / end, grow = Math.min(1, t / 0.35), cy = w.y - 12;
-    if (k >= 1) return;
-    // Al final se cierra sobre él antes de estallar.
-    const R = (105 + 45 * k) * grow * (k > 0.86 ? 1 - ((k - 0.86) / 0.14) * 0.75 : 1), flick = Math.floor(t * 22), N = 46;
-    for (let ring = 0; ring < 4; ring++) {
-      const r = R * (1 + ring * 0.17), tilt = 0.5 + ring * 0.8 + t * (1.1 + ring * 0.35), turn = t * (ring % 2 ? -3.4 : 2.7) + ring, pts = [];
-      for (let i = 0; i <= N; i++) {
-        const a = ((i % N) / N) * Math.PI * 2, wob = 1 + 0.085 * Math.sin((i % N) * 12.9898 + flick * 4.7 + ring * 31) + 0.05 * Math.sin((i % N) * 4.1 - flick * 2.3);
-        const px = Math.cos(a) * r * wob, q = Math.sin(a) * r * wob, py = q * Math.cos(tilt), pz = q * Math.sin(tilt);
-        pts.push({ x: w.x + px * Math.cos(turn) + pz * Math.sin(turn), y: cy + py, z: (pz * Math.cos(turn) - px * Math.sin(turn)) / r });
-      }
-      for (const [n, c, al] of [[5, BLUE.glow, 0.2], [2.4, BLUE.mid, 0.7], [1, 0xffffff, 0.95]]) for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i], z = (a.z + b.z) / 2;
-        this.cage[z > 0 ? 1 : 0].lineStyle((2.1 + 1.5 * z) * n, c, al * (0.62 + 0.38 * z)).lineBetween(a.x, a.y, b.x, b.y);
-      }
-    }
-    for (this.arms += dt * 9; this.arms >= 1; this.arms--) stormArms(this.v, w, t);
   }
 
   /** La guadaña del especial: disco de filos con una estela de copias y llamas negras. */

@@ -14,3 +14,18 @@ Salen de sus hojas `prueba_*_01` y `prueba_*_02` con estos scripts (necesitan Pi
 - `retrato.py`: retrato del menú y viñeta del especial.
 
 `python scripts/gen.py RUTA_DEL_PROYECTO fuego --guardar`. Sin `--guardar` deja solo una muestra en `h/`.
+
+## Agua, Viento, Tierra y Tiempo
+
+`src4.py` dice qué celda de cada hoja es cada pose y `gen4.py` monta las tiras con las mismas operaciones de `m.py`.
+Las hojas originales no están en el repositorio.
+
+### Movimiento fluido de Tiempo
+
+`tiempo.py` monta sus animaciones con dibujos intermedios que calcula RIFE (licencia MIT) en este equipo, sin subir nada:
+
+1. `python -I scripts/tiempo.py PROYECTO tiempo pedir` deja en `rife/in` las parejas de dibujos.
+2. `mid.py rife/l.json` calcula los intermedios. Necesita `rife-ncnn-vulkan-python-tntwise` y el modelo `rife-v4.26` de github.com/TNTwise/rife-ncnn-vulkan.
+3. `python -I scripts/tiempo.py PROYECTO tiempo montar` guarda las tiras y `sprite.json`.
+
+La grieta, la capucha y las piernas se componen por capas, porque ahí los intermedios salen borrosos.

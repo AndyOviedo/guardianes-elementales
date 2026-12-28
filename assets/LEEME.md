@@ -11,7 +11,7 @@ Nombres en minúsculas, sin tildes ni espacios.
 
 | Carpeta | Contenido |
 |---|---|
-| `personajes/fuego`, `hielo`, `luz`, `oscuridad`, `rayo` | Un personaje por carpeta |
+| `personajes/fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo` | Un personaje por carpeta. `especial_b.webp`, si existe, es otro dibujo para la viñeta: cada vez sale uno al azar en el aviso |
 | `monstruos/limo`, `murcielago`, `esqueleto`, `lobo`, `golem` | Un monstruo por carpeta, con `caminar` y `morir` |
 | `monstruos/seta`, `viento`, `agua`, `tronco`, `fuego`, `fantasma`, `arana`, `mimico`, `zombi` | Una sola imagen, `hoja.webp`, con todos los dibujos. `sprite.json` dice qué cuadros usa cada animación |
 | `jefes/orco`, `vampiro`, `demonio` | Igual, con `hoja.webp` |
@@ -99,7 +99,7 @@ de una carpeta.
 
 ## Efectos animados
 
-Tiras de cuadros **cuadrados** en `efectos/`. `*` es el elemento: `fuego`, `hielo`, `luz`, `oscuridad`, `rayo`.
+Tiras de cuadros **cuadrados** en `efectos/`. `*` es el elemento: `fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo`.
 Si falta uno, el juego dibuja el efecto con formas.
 
 | Archivo | Uso |

@@ -5,6 +5,7 @@ import { SLOW_SECONDS } from '../core/cards';
 import { BOUNCES, LIGHT, STAR, ZERO, type World } from '../core/world';
 import { CHARACTERS } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
+import { isLate, lateFlourish, lateSpecial } from './cuatro';
 
 type Sprite = Phaser.GameObjects.Sprite;
 type Step = (s: Sprite, k: number, age: number) => void;
@@ -98,11 +99,11 @@ export class Vfx {
 const TAU = Math.PI * 2;
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 /** Entra pasándose un poco y se asienta. */
-const pop = (t: number) => { const u = Math.min(1, t) - 1; return 1 + 2.7 * u ** 3 + 1.7 * u ** 2; };
+export const pop = (t: number) => { const u = Math.min(1, t) - 1; return 1 + 2.7 * u ** 3 + 1.7 * u ** 2; };
 const ORANGE = 0xff8a2a;
 
 /** Puntos en anillos aplanados alrededor del personaje, dentro de lo que se ve. */
-function rings(w: World, radii: number[], first: number, more: number): { x: number; y: number; ring: number }[] {
+export function rings(w: World, radii: number[], first: number, more: number): { x: number; y: number; ring: number }[] {
   const out: { x: number; y: number; ring: number }[] = [];
   radii.forEach((r, ring) => {
     const n = first + more * ring, turn = Math.random() * TAU;
@@ -113,7 +114,7 @@ function rings(w: World, radii: number[], first: number, more: number): { x: num
   });
   return out;
 }
-const anywhere = (w: World, m = 1) => ({ x: w.x + rnd(-m, m) * w.view.w, y: w.y + rnd(-m, m) * w.view.h });
+export const anywhere = (w: World, m = 1) => ({ x: w.x + rnd(-m, m) * w.view.w, y: w.y + rnd(-m, m) * w.view.h });
 
 export function sparks(v: Vfx, x: number, y: number, n: number, tint: number, speed = 160, size = 16, delay = 0): void {
   for (let i = 0; i < n; i++) {
@@ -168,7 +169,7 @@ export function beam(v: Vfx, x: number, y: number, angle: number, length: number
 }
 
 /** Cuánto se aplasta el suelo al verlo en diagonal. */
-const TILT = 0.72;
+export const TILT = 0.72;
 
 /** Cúmulo de cristales en 2.5D: brota inclinado hacia fuera del centro, brilla y estalla en pedazos. */
 function spikes(v: Vfx, x: number, y: number, size: number, away: number, delay: number, life: number): void {
@@ -316,32 +317,17 @@ function colossus(v: Vfx, x: number, y: number, tall: number, delay: number): vo
   for (let i = 0; i < 4; i++) v.add('coloso_rayo', x, y + 12, { size: tall, w: tall * 0.5, life: i === 3 ? 0.2 : 0.07, delay: delay + i * 0.065, frame: Math.floor(rnd(0, 5)), flipX: i % 2 > 0, origin: [0.5, 0.965], fade: [0, i === 3 ? 0.9 : 0.2] });
   v.add('brillo', x, y - tall * 0.42, { size: tall * 1.1, w: tall * 0.55, life: 0.4, delay, add: true, tint: 0x3f7dff, alpha: 0.8, fade: [0, 0.9] });
   v.add('golpe_rayo', x, y, { size: tall * 0.36, life: 0.45, delay: delay + 0.02, origin: [0.5, 0.775] });
-  v.add('onda_rayo', x, y, { size: tall * 0.42, life: 0.5, delay: delay + 0.03, origin: [0.5, 0.56] });
-  for (let i = 0; i < 4; i++) { const a = rnd(0, TAU), d = tall * rnd(0.16, 0.26); arc(v, { x, y }, { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * TILT }, 80, delay + 0.05 + i * 0.03); }
   sparks(v, x, y, 9, 0xffc15a, 380, 24, delay + 0.02);
 }
 
-/** Dos brazos de tormenta opuestos que nacen de Rayo y se curvan hasta el borde de la pantalla, barriéndola al girar. */
-export function stormArms(v: Vfx, w: World, t: number): void {
-  const far = [105, 270, 450, 640, 840];
-  for (const side of [0, Math.PI]) {
-    const at = far.map((d, i) => { const a = side + t * 2.6 - i * 0.34; return { x: w.x + Math.cos(a) * d, y: w.y - 10 + Math.sin(a) * d * 0.8 }; });
-    for (let i = 1; i < at.length; i++) {
-      if (Math.abs(at[i - 1].x - w.x) > w.view.w || Math.abs(at[i - 1].y - w.y) > w.view.h) break;
-      arc(v, at[i - 1], at[i], 120 - i * 8, (i - 1) * 0.02);
-      v.add('golpe_rayo', at[i].x, at[i].y, { size: 120, life: 0.32, delay: i * 0.02, origin: [0.5, 0.775] });
-    }
-  }
-}
-
-/** Tempestad final: la jaula y los brazos los dibuja `FxLayer`; aquí van los colosos y el estallido. */
+/** Tempestad final: unos pocos relámpagos colosales y el estallido. La espiral de balas la dibuja `FxLayer`. */
 function finalStorm(v: Vfx, w: World, life: number): void {
   const { x, y } = w, W = w.view.w, H = w.view.h, end = CHARACTERS.rayo.special.finale!.at, full = Math.hypot(W, H) * 2;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 4; i++) {
     const a = i * 2.4 + 0.6, d = 0.42 + 0.42 * ((i * 0.618) % 1);
     const py = Math.sin(a) * d * H * 0.85 + 30;
     // Siempre baja desde fuera de la pantalla, aunque caiga abajo del todo.
-    colossus(v, x + Math.cos(a) * d * W, y + py, Math.max(H * 1.45, H + py + 90), 0.3 + i * 0.185);
+    colossus(v, x + Math.cos(a) * d * W, y + py, Math.max(H * 1.45, H + py + 90), 0.4 + i * 0.4);
   }
   // Toda la energía vuelve a él...
   for (let i = 0; i < 46; i++) {
@@ -352,12 +338,6 @@ function finalStorm(v: Vfx, w: World, life: number): void {
   // ...y estalla.
   v.add('brillo', x, y, { size: full * 1.5, life: 0.5, delay: end, add: true, tint: 0xcfe2ff, fade: [0, 0.95] });
   colossus(v, x, y + 20, H * 2.3, end);
-  for (const [i, side] of [-1, 1].entries()) colossus(v, x + side * W * 0.16, y + 40, H * 2, end + 0.06 + i * 0.05);
-  [0, 0.09, 0.2].forEach((late, i) => v.add('onda_rayo', x, y + 14, { size: full * (1.15 - i * 0.24), life: 0.62, delay: end + late, origin: [0.5, 0.56], flipX: i % 2 > 0, alpha: 1 - i * 0.2 }));
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * TAU + rnd(-0.12, 0.12), b = { x: x + Math.cos(a) * W * 1.05, y: y + Math.sin(a) * H * 1.05 }, m = { x: x + Math.cos(a + 0.12) * W * 0.5, y: y + Math.sin(a + 0.12) * H * 0.5 };
-    fork(v, { x, y }, m, 190, end + 0.03); fork(v, m, b, 170, end + 0.07);
-  }
   for (let i = 0; i < 40; i++) { const p = anywhere(w); v.add('chispa', p.x, p.y, { size: rnd(14, 32), life: rnd(0.4, life - end + 0.2), delay: end + rnd(0.05, 0.25), add: true, tint: i % 3 ? 0x9cc8ff : 0xffc15a, vy: rnd(-130, 30), fade: [0.1, 0.6] }); }
 }
 
@@ -512,12 +492,18 @@ function absoluteZero(v: Vfx, w: World, life: number): void {
 export function special(v: Vfx, w: World, life: number): void {
   const { x, y } = w, W = w.view.w, H = w.view.h, el = w.element;
   const full = Math.hypot(W, H) * 2;
-  v.add('brillo', x, y, { size: full * 1.3, life: 0.35, add: true, alpha: 0.9, fade: [0, 1], tint: { fuego: 0xffb060, hielo: 0xbfeaff, luz: 0xfff0b0, oscuridad: 0xd01f50, rayo: 0x9cc4ff }[el] });
+  v.add('brillo', x, y, { size: full * 1.3, life: 0.35, add: true, alpha: 0.9, fade: [0, 1], tint: { fuego: 0xffb060, hielo: 0xbfeaff, luz: 0xfff0b0, oscuridad: 0xd01f50, rayo: 0x9cc4ff, agua: 0x8cd0ff, viento: 0xb0ffd0, tierra: 0xffc070, tiempo: 0xe0c8ff }[el] });
   const seal = (size: number, spin: number, alpha = 1) => v.add(`circulo_${el}`, x, y + 14, { size, life, layer: 'suelo', spin, alpha, fade: [0.06, 0.25], step: (s, _k, age) => { const g = pop(age / 0.3); s.setScale(s.scaleX * g, s.scaleY * g); } });
 
-  if (el === 'fuego') {
+  if (isLate(el)) lateSpecial(v, w, life);
+  else if (el === 'fuego') {
+    const end = CHARACTERS.fuego.special.finale!.at;
     seal(560, 1.4);
-    [0, 0.4].forEach((delay) => v.add('nova_fuego', x, y, { size: full * 1.1, w: full * 1.2, life: 0.8, delay, layer: 'suelo', alpha: 0.42 }));
+    // El dragón vuelve al centro y se convierte en fuego.
+    v.add('brillo', x, y, { size: full * 1.4, life: 0.45, delay: end, add: true, tint: 0xff9a40, alpha: 0.9, fade: [0, 0.95] });
+    v.add('golpe_fuego', x, y + 40, { size: H * 1.5, life: 0.8, delay: end, origin: [0.5, 0.85] });
+    for (const p of rings(w, [150, 330, 530, 760], 7, 3)) { const h = rnd(230, 320); v.add('pilar_fuego', p.x, p.y, { size: h, w: h * 0.62, life: rnd(0.6, 0.8), delay: end + 0.04 + p.ring * 0.07, layer: 'medio', origin: [0.5, 0.94], flipX: Math.random() < 0.5 }); }
+    [0, 0.4, end].forEach((delay) => v.add('nova_fuego', x, y, { size: full * 1.1, w: full * 1.2, life: 0.8, delay, layer: 'suelo', alpha: 0.42 }));
     for (const p of rings(w, [130, 260, 400, 550, 710, 860], 6, 3)) {
       const h = rnd(230, 330), delay = 0.1 + p.ring * 0.13 + rnd(0, 0.06);
       v.add('pilar_fuego', p.x, p.y, { size: h, w: h * 0.62, life: rnd(0.65, 0.85), delay, layer: 'medio', origin: [0.5, 0.94], flipX: Math.random() < 0.5 });
@@ -558,16 +544,18 @@ export function special(v: Vfx, w: World, life: number): void {
 export class Aura {
   private base: Sprite; private inner: Sprite; private bits: Sprite[] = [];
   private age = 0; private beat = 0; private size = 0;
-  constructor(private v: Vfx, private ice: boolean) {
-    const el = ice ? 'hielo' : 'oscuridad';
+  private ice: boolean; private wind: boolean;
+  constructor(private v: Vfx, el: World['element']) {
+    this.wind = el === 'viento';
+    const ice = this.ice = el === 'hielo' || this.wind;
     this.base = v.own(`vortice_${el}`, 'suelo'); this.inner = v.own(`vortice_${el}`, 'suelo');
-    for (let i = 0; i < (ice ? 16 : 20); i++) this.bits.push(v.own(ice ? (i % 4 ? 'copo_hielo' : 'trozo_hielo') : 'llama_oscuridad'));
+    for (let i = 0; i < (ice ? 16 : 20); i++) this.bits.push(this.wind ? v.own(i % 4 ? 'chispa' : 'niebla').setTint(i % 4 ? 0xc8ffd8 : 0x9effc4) : v.own(ice ? (i % 4 ? 'copo_hielo' : 'trozo_hielo') : 'llama_oscuridad'));
   }
 
   pulse(x: number, y: number, r: number): void {
     this.beat = 1;
-    this.v.add(this.ice ? 'onda_hielo' : 'nova_oscuridad', x, y, { size: r * 2.3, life: 0.5, layer: 'suelo', alpha: 0.5 });
-    if (this.ice) this.v.add('niebla', x + rnd(-0.6, 0.6) * r, y + rnd(-0.6, 0.6) * r, { size: r * 1.1, life: 0.9, frame: Math.floor(rnd(0, 3)), tint: 0xdaf4ff, alpha: 0.32, vx: rnd(-40, 40), fade: [0.3, 0.6] });
+    this.v.add(this.wind ? 'onda_viento' : this.ice ? 'onda_hielo' : 'nova_oscuridad', x, y, { size: r * 2.3, life: 0.5, layer: 'suelo', alpha: 0.5 });
+    if (this.ice) this.v.add('niebla', x + rnd(-0.6, 0.6) * r, y + rnd(-0.6, 0.6) * r, { size: r * 1.1, life: 0.9, frame: Math.floor(rnd(0, 3)), tint: this.wind ? 0xc8ffdc : 0xdaf4ff, alpha: 0.32, vx: rnd(-40, 40), fade: [0.3, 0.6] });
     else for (let i = 0; i < 4; i++) { const a = rnd(0, TAU); this.v.add('chispa', x + Math.cos(a) * r, y + Math.sin(a) * r, { size: 18, life: 0.7, add: true, tint: i % 2 ? 0xff3f7a : 0xb060ff, vy: -110, vx: -Math.cos(a) * 60, fade: [0.1, 0.6] }); }
   }
 
@@ -590,8 +578,9 @@ export class Aura {
       const n = this.bits.length;
       if (this.ice) {
         const lane = 0.42 + 0.58 * ((i * 0.618) % 1), a = t * (3.4 - 1.7 * lane) + i * 2.4;
-        s.setFrame(i % 3).setPosition(x + Math.cos(a) * R * lane, y + Math.sin(a) * R * lane - 8).setRotation(t * 3 + i);
-        const size = (i % 4 ? 15 : 24) * (0.8 + 0.4 * Math.sin(i * 7));
+        if (s.texture.frameTotal > 3) s.setFrame(i % 3);
+        s.setPosition(x + Math.cos(a) * R * lane, y + Math.sin(a) * R * lane - 8).setRotation(t * 3 + i);
+        const size = (i % 4 ? 15 : this.wind ? 46 : 24) * (0.8 + 0.4 * Math.sin(i * 7));
         s.setDisplaySize(size, size).setDepth(s.y).setAlpha(0.95);
       } else {
         const a = t * 0.9 + (i / n) * TAU, lick = 1 + 0.22 * Math.sin(t * 7 + i * 1.9) + 0.35 * this.beat, size = Math.min(118, 40 + R * 0.38) * lick;
@@ -602,7 +591,7 @@ export class Aura {
   }
 }
 
-const hue = (h: number) => Phaser.Display.Color.HSVToRGB(((h % 1) + 1) % 1, 0.75, 1).color as number;
+export const hue = (h: number) => Phaser.Display.Color.HSVToRGB(((h % 1) + 1) % 1, 0.75, 1).color as number;
 
 /** Halo arcoíris mientras el especial está listo: destellos que giran y otros que quedan atrás. */
 export class Rainbow {
@@ -662,7 +651,7 @@ export class Dust {
 
 /** Onda que recorre el suelo; cada elemento tiene la suya. */
 function groundWave(v: Vfx, el: string, x: number, y: number, r: number, life: number, delay = 0, alpha = 0.85): void {
-  const flat = el === 'fuego' || el === 'hielo' || el === 'rayo';
+  const flat = el !== 'luz' && el !== 'oscuridad';
   v.add(flat ? `onda_${el}` : `nova_${el}`, x, y, { size: r * 2.3 * (flat ? 1 : TILT), w: r * 2.3, life, delay, alpha, origin: flat ? [0.5, 0.56] : [0.5, 0.5], layer: 'suelo' });
 }
 
@@ -687,8 +676,9 @@ export function bombBlast(v: Vfx, w: World, x: number, y: number, evolved: boole
 }
 
 /** Remate propio de cada elemento en el punto de un estallido. */
-function flourish(v: Vfx, el: string, x: number, y: number, r: number, delay: number): void {
-  if (el === 'fuego') { v.add('pilar_fuego', x, y + 8, { size: r * 2.6, w: r * 1.6, life: 0.55, delay, layer: 'medio', origin: [0.5, 0.94] }); rubble(v, x, y, r * 1.5, 3, delay); }
+function flourish(v: Vfx, el: World['element'], x: number, y: number, r: number, delay: number): void {
+  if (isLate(el)) lateFlourish(v, el, x, y, r, delay);
+  else if (el === 'fuego') { v.add('pilar_fuego', x, y + 8, { size: r * 2.6, w: r * 1.6, life: 0.55, delay, layer: 'medio', origin: [0.5, 0.94] }); rubble(v, x, y, r * 1.5, 3, delay); }
   else if (el === 'hielo') { spikes(v, x, y + 10, r * 1.9, rnd(0, TAU), delay, 0.8); debris(v, x, y, r * 1.5, 3, delay); }
   else if (el === 'luz') { v.add('golpe_luz', x, y, { size: r * 4, w: r * 2.6, life: 0.55, delay, origin: [0.5, 0.86] }); sparks(v, x, y, 3, 0xffe28a, 220, 20, delay); }
   else if (el === 'oscuridad') { v.add('llama_oscuridad', x, y + 6, { size: r * 2.3, life: 0.6, delay, frame: 'loop', layer: 'medio', origin: [0.5, 0.9], fade: [0.1, 0.4] }); v.add('vortice_oscuridad', x, y, { size: r * 2.4 * TILT, w: r * 2.4, life: 0.75, delay, frame: 'loop', layer: 'suelo', fade: [0.1, 0.5], grow: 0.4 }); sparks(v, x, y, 3, 0xff7ae0, 180, 18, delay); }

@@ -189,6 +189,10 @@ EL = {  # cáscara, brillo de las grietas, luz viva, contorno
     'luz': (rgb(255, 236, 190), rgb(255, 184, 34), rgb(255, 255, 235), (112, 58, 6)),
     'oscuridad': (rgb(48, 24, 78), rgb(214, 40, 150), rgb(255, 150, 230), (12, 2, 26)),
     'rayo': (rgb(44, 66, 128), rgb(70, 160, 255), rgb(235, 248, 255), (8, 14, 48)),
+    'agua': (rgb(28, 92, 190), rgb(70, 200, 255), rgb(226, 252, 255), (6, 22, 84)),
+    'viento': (rgb(44, 140, 104), rgb(150, 255, 190), rgb(240, 255, 240), (6, 50, 40)),
+    'tierra': (rgb(122, 80, 50), rgb(255, 160, 60), rgb(255, 230, 150), (40, 22, 12)),
+    'tiempo': (rgb(74, 52, 130), rgb(255, 206, 110), rgb(255, 246, 220), (22, 10, 52)),
 }
 def bomb(el):
     shell, crack, hot, ink = EL[el]; frames = []; C = rgb(0, -.14, 0); r0 = .52
@@ -204,16 +208,16 @@ def bomb(el):
             if el == 'hielo': ds.append(np.minimum.reduce([np.maximum(seg(b, s * .4, s * .80, .0) - .12 * np.clip((.84 - b @ s) / .4, 0, 1), -1) * .6 for s in spikes]))
             elif el == 'oscuridad': w = np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1); ds.append(np.minimum(seg(w, (.30, .22, 0), (.50, .42, 0), .075), seg(w, (.50, .42, 0), (.46, .68, 0), .04)))
             elif el == 'luz': ds.append(np.minimum(ln(ln(b[..., 0], b[..., 2]) - .74, b[..., 1] * 1. + .22 * b[..., 0]) - .035, 9))
-            elif el == 'rayo': ds.append(np.minimum(ln(ln(b[..., 0], b[..., 2]) - .53, b[..., 1]) - .055, ln(ln(b[..., 1], b[..., 2]) - .53, b[..., 0]) - .055))
+            elif el in ('rayo', 'tiempo'): ds.append(np.minimum(ln(ln(b[..., 0], b[..., 2]) - .53, b[..., 1]) - .055, ln(ln(b[..., 1], b[..., 2]) - .53, b[..., 0]) - .055))
             else: ds.append(np.minimum.reduce([seg(b, s * .4, s * .6, .055) for s in spikes]))
             return ds
         sdf = lambda p: pick(parts(p))[0]
         def shade(p, n):
             _, m = pick(parts(p)); q = T(p); b = q - C; d = b / np.linalg.norm(b, axis=-1, keepdims=True); base = np.zeros_like(p) + shell
-            metal = {'fuego': rgb(120, 62, 44), 'hielo': rgb(208, 236, 255), 'luz': rgb(255, 196, 60), 'oscuridad': rgb(96, 62, 120), 'rayo': rgb(255, 178, 56)}[el]
-            base[m == 1] = metal; base[m == 2] = rgb(150, 112, 74); base[m == 3] = {'fuego': rgb(150, 66, 34), 'hielo': rgb(176, 226, 255), 'luz': rgb(255, 206, 70), 'oscuridad': rgb(40, 14, 58), 'rayo': rgb(255, 190, 70)}[el]
+            metal = {'fuego': rgb(120, 62, 44), 'hielo': rgb(208, 236, 255), 'luz': rgb(255, 196, 60), 'oscuridad': rgb(96, 62, 120), 'rayo': rgb(255, 178, 56)}.get(el, rgb(214, 178, 110))
+            base[m == 1] = metal; base[m == 2] = rgb(150, 112, 74); base[m == 3] = {'fuego': rgb(150, 66, 34), 'hielo': rgb(176, 226, 255), 'luz': rgb(255, 206, 70), 'oscuridad': rgb(40, 14, 58), 'rayo': rgb(255, 190, 70)}.get(el, rgb(226, 186, 110) if el in ('viento', 'tiempo') else shell * 1.15)
             c = light(n, base, .8 if el != 'fuego' else .4, 24); g = m == 0
-            if el == 'rayo': k = sm(.55, .95, 1 - np.abs(turb(d, 3.4, t))) * .9
+            if el in ('rayo', 'agua', 'viento'): k = sm(.55, .95, 1 - np.abs(turb(d, 3.4, t))) * .9
             elif el == 'luz': k = sm(.07, .02, np.abs(starfish(b[:, 0], b[:, 1], .4))) * (np.abs(b[:, 2]) > .2) + sm(.6, 1., turb(d, 2.5, t)) * .4
             elif el == 'hielo': k = sm(.5, 1, turb(d, 3, 0)) * .5 + .5 * np.exp(-((b[:, 0] + b[:, 1] - (f / F * 3 - 1.5)) / .12) ** 2)
             else: k = sm(.055, .012, cells(d))
@@ -232,7 +236,7 @@ def blast(el):
     """Estallido con volumen: bolas de fuego que se abren, se enfrían y se deshacen. En Hielo son esquirlas que salen despedidas."""
     shell, crack, hot, ink = EL[el]; frames = []; n, S = 14, 176; cold = 0
     if el == 'oscuridad': crack, hot, cold = rgb(128, 26, 150), rgb(236, 70, 190), .3      # casi todo humo negro, con la luz en los pliegues
-    deep = {'fuego': rgb(84, 30, 30), 'hielo': rgb(52, 128, 220), 'luz': rgb(226, 132, 20), 'oscuridad': rgb(40, 14, 66), 'rayo': rgb(30, 60, 176)}[el]
+    deep = {'fuego': rgb(84, 30, 30), 'hielo': rgb(52, 128, 220), 'luz': rgb(226, 132, 20), 'oscuridad': rgb(40, 14, 66), 'rayo': rgb(30, 60, 176), 'agua': rgb(16, 62, 170), 'viento': rgb(14, 104, 78), 'tierra': rgb(74, 46, 32), 'tiempo': rgb(96, 60, 190)}[el]
     M = 22; i = np.arange(M) + .5; ph = np.arccos(1 - 2 * i / M); th = np.pi * (1 + 5 ** .5) * i
     D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], -1); r = np.random.default_rng(9); big = r.uniform(.75, 1.25, M); far = r.uniform(.75, 1.15, M); late = r.uniform(0, .22, M)
     for f in range(n):

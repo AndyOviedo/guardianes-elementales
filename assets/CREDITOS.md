@@ -22,6 +22,10 @@ nombra a cada voz donde se pueda encontrar. En el juego está en el menú, en **
 | Luz | VOICEVOX:春日部つむぎ | 天界の審判 (Tenkai no Shinpan) |
 | Oscuridad | VOICEVOX:九州そら | 深紅の月蝕 (Shinku no Gesshoku) |
 | Rayo | VOICEVOX:玄野武宏 | 終焉の嵐 (Shūen no Arashi) |
+| Agua | VOICEVOX:玄野武宏 | 海神の大津波 (Watatsumi no Ōtsunami) |
+| Viento | VOICEVOX:冥鳴ひまり | 永遠の大嵐 (Eien no Ōarashi) |
+| Tierra | VOICEVOX:玄野武宏 | 巨神の怒り (Kyoshin no Ikari) |
+| Tiempo | VOICEVOX:玄野武宏 | 時の終焉 (Toki no Shūen) |
 
 **Hechos para este juego:** limo, murciélago, esqueleto, lobo, gólem, Rey Limo, Caballero Maldito, Coloso, objetos y efectos de ataque (dibujados por programa),
 los 44 efectos de sonido (sintetizados) y las 20 canciones (composición propia). Los programas que los
@@ -34,3 +38,6 @@ Los sprites de la web que se usaron antes (Pipoya, PVFX Foundry de nerijs y el m
 El fondo de los menús (`interfaz/fondo.webp`) sale de uno de los biomas del proyecto.
 
 **Láminas aportadas por el autor del juego:** los otros 9 monstruos, Orco, Vampiro, Demonio, los cofres y los 7 biomas. Los originales no se incluyen en el repositorio.
+
+Los cuadros intermedios de Tiempo se calcularon con [RIFE](https://github.com/TNTwise/rife-ncnn-vulkan) (licencia MIT) a partir de las láminas del autor. El programa no va en el juego.
+El equipo, los marcos de las cartas, las barras y las viñetas de Agua, Viento, Tierra y Tiempo salen de sus láminas.

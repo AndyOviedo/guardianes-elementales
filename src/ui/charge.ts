@@ -9,6 +9,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const LOOK: Record<Element, { rate: number; hue: number; vary: number }> = {
   fuego: { rate: 34, hue: 12, vary: 34 }, hielo: { rate: 20, hue: 190, vary: 24 }, luz: { rate: 18, hue: 42, vary: 16 },
   oscuridad: { rate: 24, hue: 275, vary: 50 }, rayo: { rate: 13, hue: 205, vary: 40 },
+  agua: { rate: 22, hue: 205, vary: 26 }, viento: { rate: 22, hue: 145, vary: 30 }, tierra: { rate: 26, hue: 30, vary: 20 }, tiempo: { rate: 24, hue: 180, vary: 360 },
 };
 
 /** Efectos sobre la barra: brasas, copos, destellos, sombras o chispas eléctricas. Al estar lista, en arcoíris y por toda ella. */
@@ -66,6 +67,11 @@ export class ChargeFx {
     if (el === 'hielo') Object.assign(m, { y: rnd(BAR.top - 6, 110), vy: rnd(14, 42), vx: rnd(-16, 16), size: rnd(5, 10), life: rnd(0.8, 1.4) });
     if (el === 'luz') Object.assign(m, { size: rnd(8, 19), vy: rnd(-16, 0) });
     if (el === 'oscuridad') Object.assign(m, { vy: rnd(-46, -14), size: rnd(9, 19), life: rnd(0.7, 1.2) });
+    // Burbujas que suben, brisa que corre, piedrecitas que saltan y destellos de todos los colores.
+    if (el === 'agua') Object.assign(m, { y: rnd(105, BAR.bottom), vy: rnd(-70, -30), vx: rnd(-10, 10), size: rnd(4, 9), life: rnd(0.7, 1.2) });
+    if (el === 'viento') Object.assign(m, { vx: rnd(90, 210), vy: rnd(-14, 14), size: rnd(5, 11) });
+    if (el === 'tierra') Object.assign(m, { y: BAR.bottom - 6, vy: rnd(-110, -40), vx: rnd(-30, 30), size: rnd(4, 9), life: rnd(0.4, 0.8) });
+    if (el === 'tiempo') Object.assign(m, { size: rnd(8, 18), vy: rnd(-12, 12) });
     if (el === 'rayo') {
       const to = Math.max(BAR.from, Math.min(front, x + rnd(-150, 150))), n = 7, y = rnd(80, 126);
       m.life = 0.13;
@@ -86,11 +92,12 @@ export class ChargeFx {
       }
       return;
     }
-    if (el === 'hielo' || el === 'luz') {
+    const star = el === 'luz' || el === 'tiempo';
+    if (el === 'hielo' || star) {
       // Copo de seis puntas o destello de cuatro.
-      const arms = el === 'hielo' ? 3 : 2, r = m.size * (el === 'luz' ? Math.sin(k * Math.PI) : 1);
-      c.strokeStyle = `hsl(${m.hue} 100% 86% / ${el === 'luz' ? 0.95 : a * 1.3})`;
-      c.lineWidth = el === 'luz' ? 2.2 : 1.8;
+      const arms = el === 'hielo' ? 3 : 2, r = m.size * (star ? Math.sin(k * Math.PI) : 1);
+      c.strokeStyle = `hsl(${m.hue} 100% 86% / ${star ? 0.95 : a * 1.3})`;
+      c.lineWidth = star ? 2.2 : 1.8;
       c.beginPath();
       for (let i = 0; i < arms; i++) {
         const q = (i / arms) * Math.PI + (el === 'hielo' ? m.turn + k * 1.5 : 0);

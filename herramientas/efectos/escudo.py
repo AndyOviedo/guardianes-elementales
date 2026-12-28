@@ -1,5 +1,5 @@
 """Escudo elemental en 3D, su emblema para la carta, el reloj de arena y la esfera del tiempo lento.
-   PYLIB=<carpeta con PIL, numpy y scipy> python -I escudo.py <assets> [fuego hielo luz oscuridad rayo tiempo]
+   PYLIB=<carpeta con PIL, numpy y scipy> python -I escudo.py <assets> [fuego hielo luz oscuridad rayo agua viento tierra tiempo reloj]
    efectos/escudo_{elemento}: cúpula que gira; en el juego se dibuja dos veces, detrás y delante del personaje.
    interfaz/cartas/escudo_{elemento} y tiempo: dibujos de sus cartas. efectos/reloj: esfera que se posa en el suelo."""
 import os, sys
@@ -8,11 +8,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy import ndimage as nd
 from base import grid, sample, smooth
-A = sys.argv[1]; WHAT = sys.argv[2:] or ['fuego', 'hielo', 'luz', 'oscuridad', 'rayo', 'tiempo']
+A = sys.argv[1]; WHAT = sys.argv[2:] or ['fuego', 'hielo', 'luz', 'oscuridad', 'rayo', 'agua', 'viento', 'tierra', 'tiempo', 'reloj']
 L = np.array([-.5, -.62, .6]); L /= np.linalg.norm(L)
 PAL = {'fuego': ((120, 14, 4), (255, 106, 20), (255, 226, 130)), 'hielo': ((16, 62, 150), (92, 190, 255), (236, 252, 255)),
        'luz': ((150, 84, 8), (255, 200, 70), (255, 252, 220)), 'oscuridad': ((22, 4, 48), (134, 44, 230), (255, 120, 220)),
-       'rayo': ((14, 26, 140), (70, 130, 255), (230, 246, 255))}
+       'rayo': ((14, 26, 140), (70, 130, 255), (230, 246, 255)), 'agua': ((8, 34, 120), (40, 140, 255), (214, 248, 255)),
+       'viento': ((8, 80, 60), (64, 210, 140), (232, 255, 236)), 'tierra': ((58, 32, 18), (176, 108, 54), (255, 214, 130)), 'tiempo': ((60, 28, 130), (176, 130, 255), (255, 244, 214))}
 def hexes(u, v):
     """Distancia al borde del hexágono más cercano (0 en el borde) y un número por celda."""
     s = np.array([1, np.sqrt(3)]); p = np.stack([u, v], -1)
@@ -25,6 +26,14 @@ def skin(el, lon, lat, k):
         w = lon * 4 + .16 * np.sin(lat * 11 + k * 2 * np.pi) + .1 * np.sin(lon * 6 * np.pi + lat * 7 + k * 2 * np.pi); n = sample(w, lat * .8 + k, 3, 2.1); e = abs(2 * n - 1); v = smooth(.3, .0, e) * (.5 + .5 * smooth(-.5, .4, lat)); return v, .35 + .65 * smooth(.6, .0, e)
     if el == 'hielo':
         e, r = hexes((lon + k / 7) * 7, lat * 7 * .95); f = .25 + .6 * r; return np.maximum(smooth(.07, .02, e), f * .35 + .55 * smooth(.55, 1, r) * smooth(.3, .1, abs(np.mod(r + k, 1) - .5))), f
+    if el == 'agua':
+        n = sample(lon * 3 + .08 * np.sin(lat * 16 + k * 2 * np.pi), lat * 1.4 + k, 31, 2.1); m = sample(lon * 2 - k, lat * 1.1, 32, 2.); return np.maximum(smooth(.1, .0, abs(2 * n - 1)), .7 * smooth(.08, .0, abs(2 * m - 1))), .3 + .4 * n
+    if el == 'viento':
+        n = sample(lon * 1 + k, lat * 3.2 + lon * 2, 41, 1.9); return smooth(.62, .78, n) * .9, .15 + .3 * n
+    if el == 'tierra':
+        e, r = hexes((lon + k / 5) * 5, lat * 5 * .95); return np.maximum(smooth(.035, .0, e) * .95, .25 * r), .75 + .5 * r
+    if el == 'tiempo':
+        a = (lon * 12 + k) % 1; tick = smooth(.06, .02, abs(a - .5)) * smooth(.12, .1, abs(lat - .02)); band = sum(np.exp(-((abs(lat - .02) - q) / .007) ** 2) for q in (.12, .15, .33)); e, r = hexes((lon - k / 9) * 9, lat * 9 * .95); return np.clip(np.maximum.reduce([tick, band, smooth(.03, .0, e) * .4]), 0, 1), .2 + .25 * r
     if el == 'luz':
         e, r = hexes((lon + k / 10) * 10, lat * 10 * .95); b = np.exp(-((abs(lat) - .13) / .008) ** 2) + np.exp(-((abs(lat) - .02) / .005) ** 2)
         star = smooth(.05, .0, abs(e - .28)) * (r > .55); return np.clip(np.maximum.reduce([smooth(.06, .015, e) * .8, b, star]), 0, 1), .18 + .3 * r
@@ -64,7 +73,7 @@ def emblem(el, N=192, SS=4):
     h = nd.gaussian_filter(h, SS * .9); gy, gx = np.gradient(h, 2 / M); n = np.stack([-gx, -gy, np.ones_like(h) * .75], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     lit = np.clip((n * L).sum(-1), 0, 1); spec = np.clip((n * ((L + [0, 0, 1]) / np.linalg.norm(L + [0, 0, 1]))).sum(-1), 0, 1) ** 40
     v, body = skin(el, x * .16 + .5, y * .16, .3); field = mix(dark, mid, .1 + .75 * lit * (.5 + .6 * body)); field = field + (np.array(light) - field) * np.clip(v * .8, 0, 1)[..., None]
-    metal = mix((70, 44, 26), (255, 226, 150), lit ** 1.3 * 1.15) if el in ('fuego', 'luz') else mix((34, 38, 62), (236, 242, 255), lit ** 1.3 * 1.1)
+    metal = mix((70, 44, 26), (255, 226, 150), lit ** 1.3 * 1.15) if el in ('fuego', 'luz', 'tierra', 'tiempo') else mix((34, 38, 62), (236, 242, 255), lit ** 1.3 * 1.1)
     m = smooth(rimw + .012, rimw - .012, dist)[..., None]; col = field * (1 - m) + metal * m; col = col + (255 - col) * (spec * .85)[..., None]
     im = np.zeros((M, M, 4)); g = nd.gaussian_filter(mask.astype(float), M * .03); put(im, np.broadcast_to(np.array(mid), im[..., :3].shape), g * .9)
     put(im, np.full(im[..., :3].shape, 14.), nd.binary_dilation(mask, iterations=SS * 2).astype(float)); put(im, col, mask.astype(float))
@@ -106,5 +115,5 @@ def dial(N=640, SS=2):
     g = im.filter(ImageFilter.GaussianBlur(M * .008)); im = Image.alpha_composite(g, im).resize((N, N), Image.LANCZOS); im.save(f'{A}/efectos/reloj.webp', quality=90, method=6)
 
 for w in WHAT:
-    if w == 'tiempo': hourglass(); dial()
+    if w == 'reloj': hourglass(); dial()
     else: emblem(w); dome(w)

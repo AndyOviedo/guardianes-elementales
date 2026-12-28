@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { rollHoard } from '../src/core/gear';
 import { permXpToNext, runXpToNext } from '../src/core/progression';
 import { LORD_LUCK, LORD_PIECES, World } from '../src/core/world';
-import { MAX_ENEMIES, crowd, hpScale, refill, spawnRate, xpScale } from '../src/core/waves';
+import { MAX_ENEMIES, crowd, hpScale, refill, orbTier, spawnRate, xpScale } from '../src/core/waves';
 import { BOSSES, ENEMIES } from '../src/data/enemies';
 import { offscreen } from '../src/ui/hunt';
 import { seeded } from './bot';
@@ -30,7 +30,8 @@ it('la horda crece tras el primer jefe y los refuerzos llenan la pantalla al fin
   expect(crowd(300, 1)).toBeGreaterThan(20);
   expect(spawnRate(300, 1)).toBeGreaterThan(spawnRate(300) * 1.2);
   expect(spawnRate(300, 1) * xpScale(300, 1)).toBeCloseTo(spawnRate(300) * xpScale(300));
-  expect(hpScale(600)).toBeCloseTo(89.2);
+  expect(hpScale(600)).toBeCloseTo(121.3, 1);
+  expect(hpScale(600, true)).toBeCloseTo(89.2);
   expect(crowd(1200, 9)).toBeGreaterThan(150);
   expect(crowd(9999, 50)).toBeLessThan(MAX_ENEMIES);
   expect(spawnRate(1200) + refill(150)).toBeGreaterThan(spawnRate(1200) * 4);
@@ -74,4 +75,13 @@ it('ningún golpe derrota de una vez a quien está sano', () => {
   const w = new World('luz', 1, seeded(1));
   (w as unknown as { hurtPlayer(n: number): void }).hurtPlayer(1e9);
   expect(w.hp / w.stats.maxHp).toBeCloseTo(0.6);
+});
+
+it('los orbes azules y dorados salen cada vez más, y cada monstruo da más con el tiempo', () => {
+  const share = (t: number, tier: number) => Array.from({ length: 1000 }, (_, i) => orbTier(t, i / 1000)).filter((x) => x === tier).length / 1000;
+  expect(share(0, 2)).toBe(0);
+  expect(share(300, 1)).toBeGreaterThan(share(60, 1));
+  expect(share(600, 2)).toBeGreaterThan(share(300, 2));
+  expect(share(600, 0)).toBeLessThan(0.55);
+  expect(xpScale(600)).toBeGreaterThan(xpScale(300) * 1.4);
 });
