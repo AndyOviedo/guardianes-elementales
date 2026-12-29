@@ -1,5 +1,5 @@
 import { SET_EFFECTS, applyGear } from '../core/gear';
-import { BOMBS, BOMB_FOES, BOMB_MAX, DASH_MAX, SHIELDS, SHIELD_SECONDS, SHIELD_WAIT, SPECIAL_EVOLVED } from '../core/cards';
+import { BOMBS, DASH_MAX, SHIELDS, SHIELD_SECONDS, SHIELD_WAIT, SPECIAL_EVOLVED } from '../core/cards';
 import { MAX_LEVEL, SPECIAL_CARDS, SPECIAL_EVERY, SPECIAL_MAX, baseStats, specialLevel, specialPower } from '../core/progression';
 import { SUPPLY_MAX, heroName, wornBy, type SaveData } from '../core/save';
 import type { World } from '../core/world';
@@ -17,10 +17,8 @@ const ward = (who: Element, n: number) => `<li class="${n >= SHIELD_SECONDS.leng
 /** Sube con el nivel del personaje y, en la partida, con cartas y con cada jefe superado. */
 const special = (s: Special, name: string, n: number, cards: number, boost: number) => `<li class="${cards >= SPECIAL_MAX ? 'evolved' : ''}"><strong>${cards >= SPECIAL_MAX ? name : s.name}</strong><small>Especial, nivel ${n}. ${cards >= SPECIAL_MAX ? 'Evolución máxima' : `Mejoras ${cards} de ${SPECIAL_CARDS}`}</small><p>${s.text} ${boost > 1 ? `Hace un ${fmt(Math.round(100 * (boost - 1)))} % más de daño. ` : ''}Crece con cada jefe superado y con cartas. ${n * SPECIAL_EVERY <= MAX_LEVEL ? `Sube al llegar al nivel ${n * SPECIAL_EVERY} del personaje.` : ''}</p></li>`;
 
-/** La bomba no se consigue con cartas: la dan los jefes o la tienda, y las cartas la mejoran. */
-const bomb = (who: Element, n: number, held: number) => (n >= BOMB_MAX
-  ? `<li class="evolved"><strong>${BOMBS[who][1]}</strong><small>Bomba evolucionada, tienes ${held} de ${SUPPLY_MAX}</small><p>Barre a todos los monstruos que ves</p></li>`
-  : `<li><strong>${BOMBS[who][0]}</strong><small>Bomba, nivel ${n} de ${BOMB_MAX - 1}. Tienes ${held} de ${SUPPLY_MAX}</small><p>Elimina a los ${BOMB_FOES[n - 1]} enemigos más cercanos. La sueltan los jefes y se vende en la tienda</p></li>`);
+/** La bomba no se consigue con cartas: la dan los jefes o la tienda. */
+const bomb = (who: Element, held: number) => `<li class="evolved"><strong>${BOMBS[who]}</strong><small>Bomba elemental. Tienes ${held} de ${SUPPLY_MAX}</small><p>Elimina a todos los monstruos que ves. La sueltan los jefes y se vende en la tienda</p></li>`;
 
 /** Ficha del personaje. Con `world` incluye lo conseguido en la partida. */
 export function showStats(save: SaveData, who: Element, onClose: () => void, world?: World): void {
@@ -43,7 +41,7 @@ export function showStats(save: SaveData, who: Element, onClose: () => void, wor
       <h3>Ataques</h3>
       <ul>${row(who, c.weaponName, c.blurb, world ? world.mastery + 1 : 1)}
         ${SKILLS.filter((s) => s.element === who).map((s) => row(s.id, s.name, s.text, world?.skills.get(s.id) ?? 0)).join('')}
-        ${bomb(who, world?.bomb ?? 1, world?.bombs ?? save.supplies.bomba)}
+        ${bomb(who, world?.bombs ?? save.supplies.bomba)}
         ${dash(world?.dashes ?? 1)}
         ${ward(who, world?.ward ?? 0)}
         ${special(c.special, SPECIAL_EVOLVED[who], specialAt, world?.specialCards ?? 0, world?.specialBoost ?? specialPower(specialAt))}

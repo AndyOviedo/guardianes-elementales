@@ -37,7 +37,17 @@ Los sprites de la web que se usaron antes (Pipoya, PVFX Foundry de nerijs y el m
 `sprites_provisionales/`, fuera del juego y del repositorio: la licencia de Pipoya no permite repartir los archivos sueltos.
 El fondo de los menús (`interfaz/fondo.webp`) sale de uno de los biomas del proyecto.
 
-**Láminas aportadas por el autor del juego:** los otros 9 monstruos, Orco, Vampiro, Demonio, los cofres y los 7 biomas. Los originales no se incluyen en el repositorio.
+**Láminas aportadas por el autor del juego:** los otros 9 monstruos, Orco, Vampiro, Demonio y los 7 biomas. Los originales no se incluyen en el repositorio.
 
 Los cuadros intermedios de Tiempo se calcularon con [RIFE](https://github.com/TNTwise/rife-ncnn-vulkan) (licencia MIT) a partir de las láminas del autor. El programa no va en el juego.
 El equipo, los marcos de las cartas, las barras y las viñetas de Agua, Viento, Tierra y Tiempo salen de sus láminas.
+
+## Monstruos, iconos y música añadidos el 28 de diciembre de 2026
+
+- **Limo, golem, murciélago y esqueleto**, y parte de los iconos de las cartas: ilustraciones generadas con la IA de Canva, recortadas y animadas con `herramientas/monstruos/` y `herramientas/iconos/`.
+- **Resto de iconos:** hechos con el equipo y los efectos del propio juego (`herramientas/iconos/iconos.py`).
+- **12 canciones nuevas** (32 en total): originales, compuestas con `herramientas/musica/`.
+
+## Ilustraciones del menú
+
+Dibujos y logotipo de quien hace el juego. Las reglas de movimiento siguen la guía [rossark-motion-skill](https://github.com/rossark0/rossark-motion-skill) (MIT); el código es propio.

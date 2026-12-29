@@ -1,21 +1,171 @@
 {
-  "ancho": 272,
+  "ancho": {
+    "atacar": 264,
+    "atacar_caminando": 268,
+    "caminar": 156,
+    "quieto": 156,
+    "piernas": 68,
+    "dash": 272,
+    "herido": 160,
+    "herido_grave": 220,
+    "habilidad": 264,
+    "invocar": 272,
+    "morir": 220,
+    "lanzar": 144,
+    "lanzar_caminando": 144,
+    "demonio": 212,
+    "demonio_ataque": 252,
+    "agotada": 100,
+    "transformar": 240,
+    "volver": 240,
+    "demonio_vuelo": 192
+  },
   "alto": 192,
   "pie": 188,
   "escala": 1.17,
   "pixel": false,
-  "golpe": 5,
+  "golpe": 9,
   "capas": true,
   "fps": {
-    "caminar": 13,
-    "quieto": 4,
-    "atacar": 12,
-    "atacar_caminando": 12,
-    "piernas": 14,
+    "caminar": 26,
+    "quieto": 8,
+    "atacar": 22,
+    "atacar_caminando": 22,
+    "piernas": 28,
     "dash": 20,
-    "herido": 10,
-    "herido_grave": 9,
-    "habilidad": 8,
-    "morir": 5
+    "herido": 26,
+    "herido_grave": 26,
+    "habilidad": 28,
+    "morir": 15,
+    "lanzar": 26,
+    "lanzar_caminando": 26,
+    "recargar": 5,
+    "demonio": 15,
+    "demonio_ataque": 28,
+    "agotada": 9,
+    "transformar": 11,
+    "volver": 12,
+    "demonio_vuelo": 20
+  },
+  "mano": [
+    [
+      0.717,
+      0.832
+    ],
+    [
+      0.791,
+      0.805
+    ],
+    [
+      0.896,
+      0.683
+    ],
+    [
+      0.879,
+      0.546
+    ],
+    [
+      0.796,
+      0.46
+    ],
+    [
+      0.728,
+      0.421
+    ],
+    [
+      0.688,
+      0.407
+    ],
+    [
+      0.671,
+      0.402
+    ],
+    [
+      0.653,
+      0.397
+    ],
+    [
+      0.823,
+      0.453
+    ],
+    [
+      0.938,
+      0.586
+    ],
+    [
+      0.922,
+      0.699
+    ],
+    [
+      0.869,
+      0.761
+    ],
+    [
+      0.81,
+      0.8
+    ],
+    [
+      0.739,
+      0.829
+    ],
+    [
+      0.717,
+      0.832
+    ]
+  ],
+  "cuadros": {
+    "caminar": 16,
+    "quieto": 8,
+    "caminar_izquierda": 16,
+    "quieto_izquierda": 8,
+    "caminar_abajo": 16,
+    "quieto_abajo": 8,
+    "caminar_arriba": 16,
+    "quieto_arriba": 8,
+    "caminar_abajo_derecha": 16,
+    "quieto_abajo_derecha": 8,
+    "caminar_arriba_derecha": 16,
+    "quieto_arriba_derecha": 8,
+    "atacar": 9,
+    "atacar_caminando": 9,
+    "atacar_arriba": 9,
+    "atacar_caminando_arriba": 9,
+    "atacar_arriba_derecha": 9,
+    "atacar_caminando_arriba_derecha": 9,
+    "piernas": 16,
+    "piernas_abajo": 16,
+    "piernas_arriba": 16,
+    "dash": 3,
+    "dash_arriba": 4,
+    "herido": 4,
+    "herido_grave": 7,
+    "morir": 16,
+    "habilidad": 17
+  },
+  "orden": {
+    "demonio_ataque": [
+      6,
+      2,
+      2,
+      4,
+      5,
+      6
+    ],
+    "demonio_ataque_abajo": [
+      0,
+      2,
+      2,
+      4,
+      4,
+      0
+    ],
+    "demonio_ataque_arriba": [
+      0,
+      2,
+      2,
+      4,
+      4,
+      6
+    ]
   }
 }

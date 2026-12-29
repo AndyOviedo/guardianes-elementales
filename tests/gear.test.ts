@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_SET, RARITIES, SET_EFFECTS, SET_SALE, SET_SLOTS, SLOTS, applyGear, itemBonus, price, rollHoard, rollItem, sameItem, sellPrice, setBonus, setProgress, type ItemRoll } from '../src/core/gear';
-import { BAG_BASE, BAG_PRICES, BAG_STEP, NAME_MAX, SOLD_MAX, STACK_MAX, STOCK_SIZE, addItems, bagSize, buyBag, buyItem, buySupply, SUPPLY_PRICE, cleanName, equip, equipAll, heroName, ownedBy, payRestock, readySets, rebuy, restock, sanitize, sell, sellBulk, sellSet, setWorth, spendSupply, stackOf, waiting, unequip, wearerOf, wornBy } from '../src/core/save';
+import { BAG_BASE, BAG_PRICES, BAG_STEP, NAME_MAX, SOLD_MAX, STACK_MAX, STOCK_SIZE, addItems, bagSize, buyBag, buyItem, buySupply, SUPPLY_PRICE, cleanName, equip, equipAll, heroName, lend, ownedBy, payRestock, readySets, rebuy, restock, sanitize, sell, sellBulk, sellPicked, sellSet, setWorth, spendSupply, stackOf, waiting, unequip, wearerOf, wornBy } from '../src/core/save';
 import { World } from '../src/core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
 import { BOSSES, ENEMIES } from '../src/data/enemies';
@@ -225,6 +225,19 @@ describe('inventario', () => {
     expect(sellBulk(d, 'luz', 0).items).toHaveLength(1);
     expect(sellBulk(d, 'luz', 5)).toBe(d);
   });
+  it('vende solo lo marcado, sin tocar lo puesto ni lo de otros', () => {
+    let d = equip(addItems(sanitize(null), [helm, helm, helm, ...armor(2)], 'luz'), 'luz', 1);
+    d = addItems(d, [helm], 'fuego');
+    const id = (w: Element, i: ItemRoll) => stackOf(d, w, i)!.id, [a, b] = armor(2);
+    const done = sellPicked(d, 'luz', new Map([[id('luz', helm), 9], [id('luz', a), 1], [id('luz', b), 0], [id('fuego', helm), 1]]));
+    expect(done.coins).toBe(2 * sellPrice(helm) + sellPrice(a));
+    expect(wornBy(done, 'luz')).toHaveLength(1);
+    expect([stackOf(done, 'luz', helm)!.n, stackOf(done, 'luz', a), stackOf(done, 'luz', b)!.n, stackOf(done, 'fuego', helm)!.n]).toEqual([1, undefined, 1, 1]);
+    expect(done.sold).toHaveLength(1);
+    expect(rebuy(done, 0)).toMatchObject({ coins: 0 });
+    expect(pieces(rebuy(done, 0))).toBe(pieces(d));
+    expect(sellPicked(d, 'luz', new Map())).toBe(d);
+  });
   it('una venta se puede deshacer por lo mismo, y comprar para revender siempre pierde', () => {
     const d = addItems(sanitize(null), [...armor(4), helm], 'luz'), gone = sellSet(d, 'luz', readySets(d, 'luz')[0]), back = rebuy(gone, 0);
     expect([back.coins, back.sold, pieces(back), readySets(back, 'luz').length]).toEqual([0, [], 7, 1]);
@@ -320,4 +333,13 @@ describe('nombres', () => {
     expect([d.player, d.names]).toEqual(['Ana', { fuego: 'Ignis', hielo: '' }]);
     expect([heroName(d, 'fuego'), heroName(d, 'hielo')]).toEqual(['Ignis', 'Espadachina de Hielo']);
   });
+});
+
+it('la prueba presta todas las piezas, caben y no toca la partida', () => {
+  const d = addItems(sanitize({}), [{ slot: 'arma', family: 'arcano', rarity: 2 }], 'agua');
+  const mine = equip(d, 'agua', ownedBy(d, 'agua')[0].id), before = JSON.stringify(mine), lent = { ...mine, ...lend(mine, 'agua') };
+  expect(ownedBy(lent, 'agua')).toHaveLength(SLOTS.length * 3 * RARITIES.length);
+  expect(waiting(lent, 'agua')).toHaveLength(0);
+  expect(wornBy(lent, 'agua').map(sameItem)).toEqual(['arma:arcano:2']);
+  expect(JSON.stringify(mine)).toBe(before);
 });

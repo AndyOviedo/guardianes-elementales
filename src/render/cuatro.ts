@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import type { Form, World } from '../core/world';
+import { SLAMS, STASIS, type Form, type World } from '../core/world';
 import { CHARACTERS, type Element } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
 import { OVER, TILT, anywhere, hue, pop, rings, rnd, sparks, type Vfx } from './vfx';
@@ -68,7 +68,7 @@ export function lateStrike(v: Vfx, el: Late, x: number, y: number, r: number): v
     v.add('golpe_agua', x, y, { size: r * 3.7, w: r * 3.1, life: 0.7, layer: 'medio', origin: [0.5, 0.87] });
     sparks(v, x, y - r * 0.8, 6, LIGHT.agua, 190, 18);
   } else if (el === 'viento') {
-    v.add('golpe_viento', x, y, { size: r * 3.6, w: r * 3, life: 0.75, layer: 'medio', origin: [0.5, 0.9], flipX: Math.random() < 0.5 });
+    twister(v, x, y + r * 0.35, r * 3, 0.95, 0);
     for (let i = 0; i < 5; i++) { const a = rnd(0, TAU); v.add('chispa', x, y, { size: rnd(12, 20), life: 0.6, add: true, tint: LIGHT.viento, fade: [0.1, 0.5], step: (s, k) => s.setPosition(x + Math.cos(a + k * 9) * r * (0.3 + k), y - k * r * 2.2 + Math.sin(a + k * 9) * r * 0.3) }); }
   } else if (el === 'tierra') {
     const turn = rnd(0, TAU);
@@ -77,10 +77,20 @@ export function lateStrike(v: Vfx, el: Late, x: number, y: number, r: number): v
     stones(v, x, y, r * 1.4, 4);
     dust(v, x, y, r, 3);
   } else {
-    v.add('portal_tiempo', x, y - r * 0.35, { size: r * 2.5, life: 0.55, frame: 'loop', layer: 'medio', step: (s, k) => { const g = Math.min(1, k * 6) * Math.min(1, (1 - k) * 4); s.setScale(s.scaleX * g, s.scaleY * (0.4 + 0.6 * g)); } });
-    v.add('golpe_tiempo', x, y, { size: r * 2.7, life: 0.6, layer: 'suelo' });
+    v.add('portal_tiempo', x, y - r * 0.35, { size: r * 2, life: 0.5, frame: 'loop', layer: 'medio', step: (s, k) => { const g = Math.min(1, k * 6) * Math.min(1, (1 - k) * 4); s.setScale(s.scaleX * g, s.scaleY * (0.4 + 0.6 * g)); } });
+    v.add('golpe_tiempo', x, y, { size: r * 2.1, life: 0.5, layer: 'suelo' });
     sparks(v, x, y, 5, hue(Math.random()), 220, 20);
   }
+}
+
+/** Tornado con volumen: brota del suelo, gira meciéndose y se deshilacha hacia arriba. */
+function twister(v: Vfx, x: number, y: number, size: number, life: number, delay: number): void {
+  const phase = rnd(0, TAU);
+  v.add('vortice_viento', x, y, { size: size * 0.62 * TILT, w: size * 0.62, life, delay, layer: 'suelo', frame: 'loop', fps: 26, alpha: 0.8, fade: [0.12, 0.35] });
+  v.add('tornado_viento', x, y, { size, w: size * 0.86, life, delay, layer: 'medio', frame: 'loop', fps: 26, alpha: 0.88, origin: [0.5, 0.9], fade: [0.05, 0.3], step: (s, k, age) => {
+    const g = pop(Math.min(1, k * 4.5)), out = Math.max(0, k - 0.72) / 0.28;
+    s.setScale(s.scaleX * g * (1 + 0.35 * out), s.scaleY * g * (1 + 0.25 * out)).setX(x + Math.sin(age * 9 + phase) * size * 0.035).setRotation(Math.sin(age * 7 + phase) * 0.06);
+  } });
 }
 
 /** El suelo se levanta bajo un puñetazo. */
@@ -104,14 +114,25 @@ export function echo(v: Vfx, x: number, y: number, r: number, angle: number): vo
   if (v.count < 700) sparks(v, x, y, 3, hue(Math.random()), 180, 18);
 }
 
-export function lateSlash(v: Vfx, el: Late, f: { x: number; y: number; angle: number; r: number; mirrored: boolean; form?: Form; gap?: number; last?: boolean }): void {
+export function lateSlash(v: Vfx, el: Late, f: { x: number; y: number; angle: number; r: number; mirrored: boolean; evo?: number; form?: Form; gap?: number; last?: boolean }): void {
   const ux = Math.cos(f.angle), uy = Math.sin(f.angle);
   if (el === 'tierra') {
-    v.add('tajo_tierra', f.x + ux * f.r * 0.1, f.y + uy * f.r * 0.1, { size: f.r * 2.05, life: 0.32, angle: f.angle, flipY: f.mirrored, alpha: 0.9 });
-    // El puño: un golpe de aire que sale disparado al frente.
-    const side = f.mirrored ? 12 : -12, x = f.x + ux * f.r * 0.45 - uy * side, y = f.y + uy * f.r * 0.45 + ux * side;
-    v.add('impacto_tierra', x, y, { size: f.r * 0.95, life: 0.26, angle: rnd(0, 6) });
-    v.add('brillo', x, y, { size: f.r * 0.5, w: f.r * 1.1, life: 0.2, angle: f.angle, add: true, tint: 0xffa040, fade: [0, 1], vx: ux * 260, vy: uy * 260 });
+    // Puños de roca que salen disparados. Las dos primeras evoluciones suman uno a la ráfaga: el último siempre es el grande.
+    const n = 1 + Math.min(2, f.evo ?? 0), hand = f.mirrored ? 1 : -1, up = ux < 0;
+    for (let i = 0; i < n; i++) {
+      const last = i === n - 1, side = (last ? 0.07 : 0.38) * (i % 2 ? -hand : hand) * f.r, size = f.r * (last ? 0.86 : 0.52), delay = i * 0.04, reach = last ? 0.6 : 0.66, life = last ? 0.3 : 0.22;
+      const at = (d: number) => [f.x + ux * f.r * d - uy * side, f.y + uy * f.r * d + ux * side] as const;
+      v.add('puno_tierra', f.x, f.y, { size, life, delay, angle: f.angle + (last ? 0 : -side / f.r * 0.5), flipY: up, step: (s, k) => {
+        // Sale de golpe, se clava y retrocede apenas.
+        const go = 1 - (1 - Math.min(1, k / 0.38)) ** 3, [px, py] = at(0.12 + (reach - 0.12) * go - 0.05 * Math.max(0, k - 0.45)), g = (0.62 + 0.38 * go) * (k > 0.3 && k < 0.5 ? 1.07 : 1);
+        s.setPosition(px, py).setScale(s.scaleX * g, s.scaleY * g);
+      } });
+      if (v.count > 700) continue;
+      const [hx, hy] = at(reach + (last ? 0.32 : 0.2)), when = delay + life * 0.3;
+      v.add('onda_tierra', hx, hy, { size: size * 0.95, w: size * 0.4, life: 0.24, delay: when, angle: f.angle, fade: [0, 0.6], grow: 1.35 });
+      v.add('brillo', hx, hy, { size: size * 0.9, life: 0.18, delay: when, add: true, tint: 0xffa040, fade: [0, 1] });
+      for (let q = 0; q < (last ? 6 : 3); q++) { const a = f.angle + rnd(-0.9, 0.9), sp = rnd(140, 330); v.add(q % 3 ? 'trozo_tierra' : 'chispa', hx, hy, { size: rnd(9, 19), life: rnd(0.3, 0.5), delay: when, frame: q % 3 ? 'loop' : undefined, add: q % 3 === 0, tint: q % 3 ? undefined : 0xffb050, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90, gravity: 520, fade: [0, 0.4] }); }
+    }
     return;
   }
 const form = f.form ?? 'a', key = `tajo3d_tiempo_${form}`, size = f.r * (form === 'c' ? 2.5 : 2.35) * (f.last ? 1 : rnd(0.78, 0.92)), angle = f.angle + (form === 'd' ? 0 : (f.mirrored ? 0.18 : -0.18));
@@ -119,7 +140,7 @@ const form = f.form ?? 'a', key = `tajo3d_tiempo_${form}`, size = f.r * (form ==
   const life = Math.max(0.15, Math.min(0.32, (f.gap ?? 0.1) * 3.4)) * (f.last ? 1.15 : 1);
   // Una sombra violeta lo sigue un instante después: da grosor al tajo.
   if (life > 0.26) v.add(key, f.x, f.y + 7, { size: size * 1.02, life: 0.36, delay: 0.035, angle, flipY: f.mirrored, tint: 0x3a1a78, alpha: 0.4, fade: [0, 0.4] });
-  v.add(key, f.x, f.y, { size, life, angle, flipY: f.mirrored, alpha: 0.92, fade: [0, 0.25] });
+  v.add(key, f.x, f.y, { size, life, angle, flipY: f.mirrored, alpha: f.last ? 0.85 : 0.72, fade: [0, 0.25] });
   if (v.count > 800) return;
   for (let i = 0; i < 4; i++) {
     const a = form === 'd' ? (i / 4) * TAU + rnd(0, 1) : f.angle + (i / 3 - 0.5) * 2 * (f.mirrored ? -1 : 1), d = f.r * rnd(0.75, 1);
@@ -154,6 +175,7 @@ export function lateImpact(v: Vfx, el: Late, x: number, y: number, size: number)
 export function lateFlourish(v: Vfx, el: Late, x: number, y: number, r: number, delay: number): void {
   if (el === 'tierra') { crag(v, x, y + 10, r * 2.1, rnd(0, TAU), delay, 0.75); stones(v, x, y, r * 1.5, 3, delay); }
   else if (el === 'tiempo') v.add('golpe_tiempo', x, y, { size: r * 2.6, life: 0.55, delay });
+  else if (el === 'viento') twister(v, x, y + 8, r * 3, 0.8, delay);
   else v.add(`golpe_${el}`, x, y + 6, { size: r * 3.2, w: r * 2.6, life: 0.65, delay, layer: 'medio', origin: [0.5, 0.88] });
 }
 
@@ -236,17 +258,30 @@ function titan(v: Vfx, w: World, life: number): void {
     const p = anywhere(w, 0.95), up = rnd(40, 150);
     v.add('trozo_tierra', p.x, p.y, { size: rnd(15, 40), life: rnd(0.9, 1.9), delay: rnd(0, 0.5), frame: 'loop', fps: rnd(6, 14), layer: 'medio', fade: [0.15, 0.15], step: (s, k) => s.setY(p.y - up * Math.sin(k * Math.PI)) });
   }
+  // Antes del último golpe, la energía de la tierra sube hasta sus puños.
+  const from = SLAMS[1] + 0.2, last = SLAMS[2];
+  for (let i = 0; i < 60; i++) {
+    const a = rnd(0, TAU), far = rnd(120, 420), wait = from + rnd(0, last - from - 0.3);
+    v.add(i % 3 ? 'chispa' : 'trozo_tierra', w.x, w.y, { size: i % 3 ? rnd(14, 28) : rnd(14, 26), life: 0.5, delay: wait, add: i % 3 > 0, frame: 'loop', tint: i % 3 ? 0xffb850 : undefined, fade: [0.25, 0.1], step: (s, k) => { const d = far * (1 - k) ** 1.6, b = a + k * 1.4; s.setPosition(w.x + Math.cos(b) * d, w.y - 70 * k + Math.sin(b) * d * TILT).setDepth(OVER - 1); } });
+  }
+  v.add('brillo', w.x, w.y - 78, { size: 300, life: last - from, delay: from, add: true, tint: 0xff9a28, fade: [0.8, 0.05], step: (s, k) => s.setScale(s.scaleX * (0.25 + k * 0.9 + 0.07 * Math.sin(k * 60)), s.scaleY * (0.25 + k * 0.9)) });
 }
 
 /** Cada puñetazo de Furia del titán: el último abre toda la pantalla. */
 export function slam(v: Vfx, w: World, n: number): void {
-  const { x, y } = w, last = n === 3, reach = Math.hypot(w.view.w, w.view.h);
+  const { x, y } = w, last = n === 2, reach = Math.hypot(w.view.w, w.view.h);
   v.add('brillo', x, y, { size: last ? reach * 2.6 : 620, life: 0.35, add: true, tint: 0xffa040, alpha: 0.85, fade: [0, 1] });
   v.add('impacto_tierra', x, y + 24, { size: last ? 620 : 380, life: 0.4, layer: 'suelo' });
   wave(v, 'tierra', x, y, last ? reach : 300 + n * 160, 0.7);
   wave(v, 'tierra', x, y, last ? reach * 0.6 : 200 + n * 90, 0.6, 0.08);
-  const radii = last ? [120, 230, 350, 480, 620, 770, 920] : [[130, 230], [250, 370, 480], [380, 520, 680, 830]][n];
+  const radii = last ? [120, 230, 350, 480, 620, 770, 920] : [[140, 250, 370], [230, 370, 520, 660]][n];
   for (const p of rings(w, radii, last ? 7 : 8, last ? 3 : 4)) crag(v, p.x, p.y, rnd(130, 185) * (last ? 1.3 : 1), Math.atan2(p.y - y, p.x - x), p.ring * 0.045, last ? 1.05 : 0.7);
+  if (last) {
+    // El golpe final parte el suelo: segunda sacudida, columnas de luz y una lluvia de rocas.
+    wave(v, 'tierra', x, y, reach * 0.9, 0.8, 0.22);
+    for (const p of rings(w, [170, 420, 700], 5, 3)) v.add('brillo', p.x, p.y, { size: rnd(340, 520), w: rnd(60, 100), life: 0.6, delay: 0.05 + p.ring * 0.09, layer: 'medio', origin: [0.5, 0.92], add: true, tint: 0xffa838, fade: [0.08, 0.7] });
+    for (let i = 0; i < 26; i++) { const p = anywhere(w, 0.95), from = rnd(380, 620), at = rnd(0.1, 0.45); v.add('trozo_tierra', p.x, p.y - from, { size: rnd(26, 60), life: 0.42, delay: at, frame: 'loop', fps: 22, step: (s, k) => s.setPosition(p.x, p.y - from * (1 - k * k)) }); v.add('impacto_tierra', p.x, p.y, { size: rnd(70, 120), life: 0.3, delay: at + 0.4, layer: 'suelo' }); }
+  }
   stones(v, x, y, last ? 620 : 330, last ? 30 : 14);
   dust(v, x, y, last ? 420 : 230, last ? 16 : 8);
 }
@@ -336,4 +371,36 @@ export function rift(v: Vfx, w: World, x: number, y: number, angle: number, from
     } });
   }
   sparks(v, x, y, 8, hue(Math.random()), 260, 24);
+}
+
+/** Embestida atemporal: cada carrera deja una estela con todos los colores del arcoíris, y en cada borde salta polvo del tiempo. */
+export function blitz(v: Vfx, w: World): void {
+  const end = STASIS.legs * STASIS.leg;
+  for (let i = 0; i < STASIS.legs; i++) {
+    const a = w.dashSpot(i), b = w.dashSpot(i + 1), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx), delay = i * STASIS.leg, nx = -dy / len, ny = dx / len;
+    for (let q = 0; q < 7; q++) {
+      const off = (q - 3) * 9;
+      v.add('brillo', a.x, a.y - 14, { size: q === 3 ? 26 : 34, w: len * 1.45, life: 0.62, delay, angle, add: true, tint: q === 3 ? 0xffffff : hue(q / 7), alpha: q === 3 ? 0.95 : 0.8, step: (s, _k, age) => {
+        const run = Math.min(1, age / (STASIS.leg * STASIS.rush)), rest = Math.max(0, age - 0.1) / 0.52, wide = 1 + rest * 1.5;
+        s.setPosition(a.x + (dx * run) / 2 + nx * off * wide, a.y - 14 + (dy * run) / 2 + ny * off * wide); s.scaleX *= run; s.scaleY *= (1 - rest) ** 1.4 + 0.04; s.setAlpha((q === 3 ? 0.95 : 0.8) * (1 - rest ** 2));
+      } });
+    }
+    v.add('golpe_tiempo', b.x, b.y, { size: 260, life: 0.45, delay: delay + STASIS.leg * STASIS.rush });
+    if (i % 2) v.add(`tajo3d_tiempo_${anyForm()}`, a.x + dx / 2, a.y + dy / 2, { size: rnd(260, 360), life: 0.4, delay: delay + 0.03, angle: angle + rnd(-0.4, 0.4) });
+    // Partículas atemporales: brotan de la carrera, frenan y se quedan flotando hasta que el tiempo vuelve.
+    for (let q = 0; q < 9; q++) {
+      const u = rnd(0.05, 0.95), px = a.x + dx * u, py = a.y + dy * u - 14, vx = rnd(-150, 150), vy = rnd(-130, 70);
+      v.add('chispa', px, py, { size: rnd(12, 28), life: end - delay + rnd(0.5, 1.2), delay: delay + u * STASIS.leg, add: true, tint: hue(u + i * 0.13), fade: [0.05, 0.4], step: (s, _k, age) => { const d = (1 - Math.exp(-6 * age)) / 6, late = Math.max(0, age - (end - delay)); s.setPosition(px + vx * d, py + vy * d - 90 * late * late); } });
+    }
+  }
+  const { x, y } = w, H = w.view.h;
+  v.add('tajo3d_tiempo_d', x, y, { size: H * 2.3, life: 0.5, delay: end + 0.02 });
+}
+
+/** El tiempo vuelve a correr: ondas de colores y polvo que sale despedido. */
+export function resume(v: Vfx, w: World): void {
+  const { x, y } = w, reach = Math.hypot(w.view.w, w.view.h);
+  [1, 0.7, 0.42].forEach((r, i) => wave(v, 'tiempo', x, y, reach * r, 0.8, i * 0.07));
+  v.add('golpe_tiempo', x, y, { size: w.view.h * 1.9, life: 0.7, layer: 'suelo' });
+  for (let i = 0; i < 46; i++) { const a = (i / 46) * TAU, f = rnd(260, 820); v.add('chispa', x, y - 10, { size: rnd(14, 32), life: rnd(0.6, 1.1), add: true, tint: hue(i / 46), vx: Math.cos(a) * f, vy: Math.sin(a) * f * 0.75, fade: [0, 0.6] }); }
 }

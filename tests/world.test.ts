@@ -1,10 +1,10 @@
 import { DASH_MAX, SHIELD_SECONDS, SLOW_SECONDS, availableCards } from '../src/core/cards';
 import { SPECIAL_CARDS, runXpToNext, specialLevel, specialPower } from '../src/core/progression';
 import { describe, expect, it } from 'vitest';
-import { DASH_COOLDOWN, World } from '../src/core/world';
+import { DASH_COOLDOWN, LINGER, World } from '../src/core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
 import { ENEMIES } from '../src/data/enemies';
-import { SKILLS } from '../src/data/skills';
+import { SKILLS, skillAt, weaponAt } from '../src/data/skills';
 import { seeded } from './bot';
 
 const still = { x: 0, y: 0 };
@@ -151,7 +151,7 @@ describe('especial', () => {
     run(w, 0.5);
     expect(w.time).toBe(t);
     w.releaseSpecial();
-    run(w, 3.3);
+    run(w, Math.max(3.3, CHARACTERS[el].special.time + 0.1));
     for (const e of inside) expect(e.maxHp - e.hp).toBeGreaterThan(w.stats.attack * 10);
     expect(outside.hp).toBe(outside.maxHp);
     expect(w.charge).toBe(0);
@@ -159,21 +159,6 @@ describe('especial', () => {
     expect(w.chargeNeed).toBeGreaterThan(need);
   });
   const release = (el: Element) => { const w = world(el); w.charge = w.chargeNeed; w.useSpecial(); w.releaseSpecial(); return w; };
-  it('oscuridad: la guadaña recorre la pantalla y vuelve a la mano', () => {
-    const w = release('oscuridad');
-    let left = 0, right = 0, up = 0, down = 0, last = Infinity;
-    for (let i = 0; i < 60 * 4 && w.act; i++) {
-      run(w, 1 / 60);
-      if (!w.scythe) continue;
-      const dx = w.scythe.x - w.x, dy = w.scythe.y - w.y;
-      left = Math.min(left, dx); right = Math.max(right, dx); up = Math.min(up, dy); down = Math.max(down, dy);
-      last = Math.hypot(dx, dy);
-    }
-    expect(Math.min(-left, right)).toBeGreaterThan(w.view.w * 0.55);
-    expect(Math.min(-up, down)).toBeGreaterThan(w.view.h * 0.5);
-    expect(last).toBeLessThan(80);
-    expect(w.scythe).toBeUndefined();
-  });
   it('hielo: detiene el mundo, traza la estrella por toda la pantalla y lo rompe', () => {
     const w = release('hielo'), e = foe(w, 300, 200), at = { x: w.x, y: w.y };
     w.skills.set('estallido_glacial', 13);
@@ -217,11 +202,11 @@ describe('especial', () => {
     }
     expect([w.x, w.y]).toEqual([at.x, at.y]);
     expect(first).toBeGreaterThan(0.8);
-    expect(legs.size).toBe(13);
+    expect(legs.size).toBe(20);
     expect(Math.min(-left, right)).toBeGreaterThan(w.view.w * 0.9);
     expect(Math.min(-up, down)).toBeGreaterThan(w.view.h * 0.85);
     // Una sacudida en cada borde y otra al volver al centro.
-    expect(seen.filter((t) => t === 'edge').length).toBe(13);
+    expect(seen.filter((t) => t === 'edge').length).toBe(20);
     expect(seen.filter((t) => t === 'finale').length).toBe(1);
     expect(w.phantom).toBeUndefined();
   });
@@ -483,4 +468,28 @@ it('Tiempo supera a los demás en todas las estadísticas y en ritmo de ataque',
     for (const k of Object.keys(tiempo.stats) as (keyof typeof tiempo.stats)[]) expect(tiempo.stats[k], `${k} de ${c.id}`).toBeGreaterThan(c.stats[k]);
     expect(tiempo.stats.attackSpeed / tiempo.weapon.interval, c.id).toBeGreaterThan(c.stats.attackSpeed / c.weapon.interval);
   }
+});
+
+describe('Tiempo no tapa la pantalla', () => {
+  it('sus ataques no crecen con los niveles ni al evolucionar, pero sí hacen más daño', () => {
+    for (const s of SKILLS.filter((k) => k.element === 'tiempo')) {
+      const [a, b] = [skillAt(s, 1), skillAt(s, 13)];
+      expect([b.radius, b.reach], s.id).toEqual([a.radius, a.reach]);
+      expect(b.power, s.id).toBeGreaterThan(a.power * 3);
+      expect(b.cooldown, s.id).toBeLessThan(a.cooldown);
+    }
+    const w = CHARACTERS.tiempo.weapon;
+    expect(weaponAt(w, 13).range).toBe(weaponAt(w, 1).range);
+  });
+  it('las dagas de su conjunto dejan a los enemigos en tiempo lento un rato', () => {
+    const w = world('tiempo');
+    w.wear(['arma', 'cabeza', 'torso', 'brazos', 'piernas', 'zapatos'].map((slot) => ({ slot, family: 'arcano', rarity: 0 }) as never));
+    const e = foe(w, 90);
+    e.hp = e.maxHp = 1e9;
+    run(w, 4);
+    expect(e.slowed).toBeGreaterThan(0);
+    // Sin más golpes, avanza más despacio hasta que se suelta.
+    const pace = (slowed: number) => { const q = world('hielo'), f = foe(q, 400); Object.assign(f, { slowed, speed: 100 }); run(q, 0.5); return 400 - Math.hypot(f.x - q.x, f.y - q.y); };
+    expect(pace(3) / pace(0)).toBeCloseTo(LINGER.pace, 1);
+  });
 });

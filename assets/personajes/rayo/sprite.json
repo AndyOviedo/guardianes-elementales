@@ -1,18 +1,109 @@
 {
-  "ancho": {
-    "atacar": 240,
-    "atacar_caminando": 240
-  },
-  "alto": 192,
-  "escala": 1.12,
-  "fps": {
-    "caminar": 18,
-    "morir": 6,
-    "atacar": 6,
-    "atacar_caminando": 14,
-    "recargar": 1.1
-  },
-  "pixel": false,
-  "golpe": 2,
-  "pasos": 8
+ "ancho": {
+  "atacar": 240,
+  "atacar_caminando": 240,
+  "lanzar": 164,
+  "lanzar_caminando": 164,
+  "piernas": 100,
+  "herido": 192,
+  "herido_grave": 192,
+  "morir": 192
+ },
+ "alto": 192,
+ "escala": 1.12,
+ "fps": {
+  "caminar": 18,
+  "morir": 18,
+  "atacar": 6,
+  "atacar_caminando": 14,
+  "recargar": 1.1,
+  "lanzar": 26,
+  "lanzar_caminando": 26,
+  "piernas": 18,
+  "herido": 30,
+  "herido_grave": 30
+ },
+ "pixel": false,
+ "golpe": 2,
+ "pasos": 8,
+ "mano": [
+  [
+   0.741,
+   0.721
+  ],
+  [
+   0.852,
+   0.68
+  ],
+  [
+   0.944,
+   0.558
+  ],
+  [
+   0.926,
+   0.421
+  ],
+  [
+   0.851,
+   0.334
+  ],
+  [
+   0.791,
+   0.295
+  ],
+  [
+   0.754,
+   0.281
+  ],
+  [
+   0.739,
+   0.276
+  ],
+  [
+   0.724,
+   0.271
+  ],
+  [
+   0.882,
+   0.328
+  ],
+  [
+   0.991,
+   0.461
+  ],
+  [
+   0.979,
+   0.574
+  ],
+  [
+   0.93,
+   0.637
+  ],
+  [
+   0.876,
+   0.676
+  ],
+  [
+   0.81,
+   0.705
+  ],
+  [
+   0.741,
+   0.721
+  ]
+ ],
+ "cuadros": {
+  "herido": 10,
+  "herido_grave": 13,
+  "morir": 13,
+  "herido_abajo": 10,
+  "herido_grave_abajo": 13,
+  "morir_abajo": 13,
+  "herido_arriba": 10,
+  "herido_grave_arriba": 13,
+  "morir_arriba": 13,
+  "herido_izquierda": 10,
+  "herido_grave_izquierda": 13,
+  "morir_izquierda": 13
+ }
 }

@@ -5,7 +5,7 @@ import { BOSS_EVERY } from './waves';
 
 export const SUPPLIES = ['pocion', 'iman', 'bomba'] as const;
 export type Supply = (typeof SUPPLIES)[number];
-export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 1500 };
+export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 4000 };
 export const SUPPLY_MAX = 9;
 /** Casillas de la mochila de cada personaje. Las piezas iguales comparten casilla. */
 export const BAG_BASE = 60;
@@ -258,6 +258,17 @@ export const equipAll = (d: SaveData, who: Element, ids: number[]): SaveData => 
 /** Las que se pueden vender de una casilla: todas menos la puesta. */
 export const spareOf = (d: SaveData, i: Item): number => i.n - Number(d.equipped[i.who][i.slot] === i.id);
 
+/** Equipo prestado de la prueba: `who` tiene todas las piezas que existen y lleva unas iguales a las suyas. No se guarda nunca. */
+export type Lent = Pick<SaveData, 'items' | 'equipped' | 'nextId' | 'bag'>;
+export function lend(d: SaveData, who: Element): Lent {
+  let id = 0;
+  const items = FAMILIES.flatMap((family) => RARITIES.flatMap((_, rarity) => SLOTS.map((slot): Item => ({ id: ++id, slot, family, rarity, who, n: 1 }))));
+  const mine: Equipped = {};
+  for (const w of wornBy(d, who)) mine[w.slot] = items.find((i) => sameItem(i) === sameItem(w))!.id;
+  const equipped = Object.fromEntries(ELEMENTS.map((e) => [e, e === who ? mine : {}])) as SaveData['equipped'];
+  return { items, equipped, nextId: id + 1, bag: BAG_PRICES.length };
+}
+
 export interface Lot { item: Item; n: number }
 const worth = (lots: Lot[], bonus: number): number => Math.floor(lots.reduce((t, { item, n }) => t + sellPrice(item) * n, 0) * bonus);
 
@@ -290,6 +301,11 @@ export const bulkLots = (d: SaveData, who: Element, rarity?: number): Lot[] => o
   .map((item) => ({ item, n: rarity === undefined ? item.n - 1 : spareOf(d, item) })).filter((l) => l.n > 0);
 export const lotsWorth = (lots: Lot[]): number => worth(lots, 1);
 export const sellBulk = (d: SaveData, who: Element, rarity?: number): SaveData => sellLots(d, who, bulkLots(d, who, rarity));
+
+/** Lo marcado una a una: cuántas de cada pieza. Nunca más de las sueltas ni piezas de otro personaje. */
+export const pickedLots = (d: SaveData, who: Element, picks: ReadonlyMap<number, number>): Lot[] => ownedBy(d, who)
+  .map((item) => ({ item, n: Math.min(picks.get(item.id) ?? 0, spareOf(d, item)) })).filter((l) => l.n > 0);
+export const sellPicked = (d: SaveData, who: Element, picks: ReadonlyMap<number, number>): SaveData => sellLots(d, who, pickedLots(d, who, picks));
 
 /** Deshace una venta por lo mismo que se cobró. */
 export function rebuy(d: SaveData, index: number): SaveData {

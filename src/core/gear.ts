@@ -139,7 +139,7 @@ export const SET_EFFECTS: Record<Element, { name: string; value: (rank: number) 
   agua: { name: 'Corriente abisal', value: (r) => 1.4 + 0.7 * r, text: (r) => `Cada 4 estocadas lanzas una ola gigante que atraviesa a todos con el ${pct(1.4 + 0.7 * r)} % de tu ataque.` },
   viento: { name: 'Aliento del cielo', value: (r) => 0.5 + 0.28 * r, text: (r) => `Cada 6 ataques lanzas un tornado que avanza y golpea varias veces con el ${pct(0.5 + 0.28 * r)} % de tu ataque.` },
   tierra: { name: 'Corazón de la montaña', value: (r) => 1 + 0.6 * r, text: (r) => `Cada 4 golpes la tierra tiembla a tu alrededor con el ${pct(1 + 0.6 * r)} % de tu ataque.` },
-  tiempo: { name: 'Paradoja', value: (r) => 0.7 + 0.42 * r, text: (r) => `Cada 5 ataques lanzas cinco dagas arcoíris que atraviesan a todos, cada una con el ${pct(0.7 + 0.42 * r)} % de tu ataque.` },
+  tiempo: { name: 'Paradoja', value: (r) => 0.7 + 0.42 * r, text: (r) => `Cada 5 ataques lanzas cinco dagas arcoíris que atraviesan a todos, cada una con el ${pct(0.7 + 0.42 * r)} % de tu ataque. A quien golpean lo dejan 3 s atrapado en el tiempo lento.` },
 };
 
 // --- Botín --------------------------------------------------------------------

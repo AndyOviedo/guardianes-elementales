@@ -79,7 +79,7 @@ de una carpeta.
 | `efectos/proyectil_luz.png`, `_rayo`, `_hielo`, `_enemigo` | Proyectiles, apuntando a la derecha |
 | `efectos/guadana.png` | Guadañas giratorias de Oscuridad y la que lanza en su especial |
 | `objetos/exp.png`, `objetos/moneda.png` | Lo que sueltan los monstruos |
-| `objetos/cofre_normal.webp`, `_raro`, `_epico`, `_legendario`, `_unico`, `_divino` | Cofre de equipo de cada rango |
+| `efectos/cofre3d_normal.webp`, `_raro`, `_epico`, `_legendario`, `_unico`, `_divino` | Cofre 3D de equipo de cada rango. Con `haz_cofre` (columna de luz) y `aro_cofre` (sello del suelo), que se tiñen del color del rango, salen de `herramientas/efectos/cofres3d.py` |
 | `objetos/vida.webp`, `vida_mediana`, `vida_grande` | Pociones que sueltan los monstruos: curan el 8, 20 y 40 % |
 | `interfaz/especial_<elemento>_vacia.webp` y `_llena.webp` | Barra del especial, 830 × 204. La llena se descubre dentro de la ventana medida en `BAR`, en `src/ui/charge.ts` |
 | `interfaz/estadisticas.webp`, `interfaz/morral.webp` | Botones de la partida |
@@ -111,7 +111,7 @@ Si falta uno, el juego dibuja el efecto con formas.
 | `zona_*.png` | Suelo ardiendo (en bucle) |
 | `impacto_*.png` | Cada enemigo alcanzado por el especial |
 | `circulo_*.png` | Círculo mágico bajo el personaje al lanzar el especial |
-| `haz_luz`, `arco_rayo`, `trueno_rayo` | Rayo sagrado, relámpago en cadena y relámpagos que caen. No son cuadrados: su `ancho` está en `efectos/sprite.json` |
+| `haz3d_luz`, `aro_luz`, `arco_rayo`, `trueno_rayo` | Rayo sagrado, relámpago en cadena y relámpagos que caen. No son cuadrados: su `ancho` está en `efectos/sprite.json` |
 | `muerte.png`, `nivel.png` | Al caer un monstruo y al subir de nivel |
 
 ## Interfaz
@@ -147,6 +147,21 @@ Formatos: `.mp3`, `.ogg` o `.wav`.
 
 - `sonido/voces/<elemento>.wav`: lo que dice cada personaje al lanzar su especial.
 - `sonido/voces/evolucion_<elemento>.wav`: lo que dice al evolucionar un ataque.
+- `sonido/voces/agotada_oscuridad.wav`: lo que dice al perder la forma demonio.
+- `sonido/voces/danza_oscuridad.wav`: lo que dice al lanzar la Danza de garras.
+
+## Forma demonio de Oscuridad
+
+Sale de las láminas `laminas_originales/Oscuridad_demonio_*` con `herramientas/marioneta/scripts/demonio.py`. En `personajes/oscuridad/`:
+`demonio` (avanza), `demonio_ataque` (garras), `transformar` y `volver`, cada una de lado, `_abajo` y `_arriba`. Hacia la izquierda se voltea la de la derecha.
+`especial_demonio.webp` es la viñeta de su golpe final, la Danza de garras.
+Sus efectos son `efectos/garra_oscuridad` (400 px por cuadro), `esfera_oscuridad` (224), `coloso_oscuridad` (el estallido, 352) y `cupula_oscuridad_a/_b` y `cupula_nace_oscuridad_a/_b` (320 × 226; `a` es la mitad de atrás y `b` la de delante). La garra sale de tu lámina de seis poses con `herramientas/efectos/zarpazo.py`; las demás, con `danza3d.py`.
 
 `uso` puede ser `menu`, `calma` (menú y derrota), `combate`, `jefe`, `victoria` (récord nuevo) o el elemento de un
 personaje, cuya canción abre sus partidas.
+
+## Portada (`interfaz/menu/`)
+
+- `fondo`, `marco`, `boton` y `boton_lleno`: salen de las láminas con `herramientas/menu/recortar.py`.
+- `<personaje>.webp`: ilustración, con `<personaje>_mapa.webp` (qué se mueve y cuánto). Las dos, `vivos.json` y `logo.webp` salen de `herramientas/menu/vivos.py`; la animación está en `src/ui/living.ts`.
+- En forma demonio, el dash usa `personajes/oscuridad/demonio_vuelo` (también `_abajo` y `_arriba`).

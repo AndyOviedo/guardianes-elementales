@@ -1,4 +1,4 @@
-# Guardianes Elementales
+# Elemental Warriors: Survivors
 
 Roguelite de supervivencia de hordas con 5 guerreros elementales.
 

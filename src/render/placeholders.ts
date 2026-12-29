@@ -147,11 +147,6 @@ const glow = (color: string): Draw => (c) => {
 export const SMALL: Record<string, Draw> = {
   'objetos/exp': (c) => { shape(c, '#58e0b0', [32, 6, 52, 32, 32, 58, 12, 32]); shape(c, '#c5ffe9', [32, 14, 40, 30, 32, 34, 24, 30], '#c5ffe9'); },
   'objetos/moneda': (c) => { oval(c, '#ffc93d', 32, 32, 22, 24); oval(c, '#ffe89a', 32, 32, 12, 14, false); },
-  'objetos/cofre': (c) => {
-    shape(c, '#8a5a34', [6, 28, 58, 28, 56, 56, 8, 56]);
-    shape(c, '#a86f42', [6, 28, 12, 12, 52, 12, 58, 28]);
-    shape(c, '#ffc93d', [26, 22, 38, 22, 38, 38, 26, 38]);
-  },
   'efectos/proyectil_fuego': glow('#ff6a2b'),
   'efectos/proyectil_hielo': (c) => shape(c, '#c9f3ff', [4, 32, 40, 22, 62, 32, 40, 42], '#4fb4e6'),
   'efectos/proyectil_luz': (c) => {

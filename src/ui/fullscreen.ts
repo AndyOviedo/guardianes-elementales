@@ -29,7 +29,7 @@ export function askToTurn(onChange: (blocked: boolean) => void): () => boolean {
   el.className = 'turn';
   el.setAttribute('role', 'alert');
   const art = assetUrl('personajes/rayo/retrato');
-  el.innerHTML = `<div class="phone">${art ? `<img src="${art}" alt="">` : ''}</div><h2>Gira el celular</h2><p>Guardianes Elementales se juega en horizontal.</p>
+  el.innerHTML = `<div class="phone">${art ? `<img src="${art}" alt="">` : ''}</div><h2>Gira el celular</h2><p>Elemental Warriors: Survivors se juega en horizontal.</p>
     ${able ? '<button class="go full">Girar y jugar a pantalla completa</button>' : ''}<p class="hint">Si no gira, quita el bloqueo de rotación del celular.</p>`;
   const blocked = () => isTouch() && upright.matches;
   let was = false;

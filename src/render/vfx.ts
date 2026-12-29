@@ -2,9 +2,10 @@ import { want } from './assets';
 import * as Phaser from 'phaser';
 import { RARITIES } from '../core/gear';
 import { SLOW_SECONDS } from '../core/cards';
-import { BOUNCES, LIGHT, STAR, ZERO, type World } from '../core/world';
+import { BOUNCES, LIGHT, STAR, STASIS, ZERO, type World } from '../core/world';
 import { CHARACTERS } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
+import { rip } from './demonio';
 import { isLate, lateFlourish, lateSpecial } from './cuatro';
 
 type Sprite = Phaser.GameObjects.Sprite;
@@ -33,6 +34,9 @@ interface Live extends Part { s?: Sprite; key: string; x: number; y: number; age
 
 export const UNDER = -1e6 + 4, OVER = 1e6 - 2;
 const MAX = 1500;
+
+/** Tamaño del dibujo de las dagas de Tiempo respecto a su radio: las de sus habilidades y las de su conjunto. */
+export const DAGGER = { skill: 6.2, set: 6.4 };
 
 /** Sprites de efectos de vida corta. Avanza con el tiempo de la partida, así que se detiene en las pausas. */
 export class Vfx {
@@ -147,25 +151,33 @@ export function arc(v: Vfx, a: { x: number; y: number }, b: { x: number; y: numb
   v.add('brillo', (a.x + b.x) / 2, (a.y + b.y) / 2, { size: thick * 1.3, w: len * 1.15, life: 0.35, delay, angle: Math.atan2(dy, dx), tint: 0x3f7dff, add: true, alpha: 0.75, fade: [0, 0.8] });
 }
 
-/** Haz de luz que se abre, fluye y se cierra. */
-export function beam(v: Vfx, x: number, y: number, angle: number, length: number, width: number): void {
-  const cx = Math.cos(angle), cy = Math.sin(angle), life = 0.62;
-  const open: Step = (s, k) => { s.scaleY *= k < 0.16 ? pop(k / 0.16) : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1 + 0.06 * Math.sin(k * 60); };
-  const piece = 480;
-  v.add('brillo', x + cx * length / 2, y + cy * length / 2, { size: width * 4.5, w: length * 1.25, life, angle, tint: 0xffb93a, add: true, alpha: 0.6, step: open });
-  for (let d = 0; d < length; d += piece) {
-    v.add('haz_luz', x + cx * d, y + cy * d, { size: width * 2.3, w: piece + 2, life, angle, origin: [0, 0.5], frame: 'loop', fps: 26, step: open });
+/** Rayo sagrado: una columna de luz con cintas de oro enroscadas que atraviesa aros. Al evolucionar suma aros. */
+export function beam(v: Vfx, x: number, y: number, angle: number, length: number, width: number, evo: number): void {
+  const cx = Math.cos(angle), cy = Math.sin(angle), life = 0.68, size = width * 2, piece = size * 2.62, rush = 5200;
+  const open: Step = (s, k, age) => { s.setFrame(Math.floor(age * 30) % 12); s.scaleY *= k < 0.14 ? pop(k / 0.14) : k > 0.62 ? 1 - ((k - 0.62) / 0.38) ** 2 : 1 + 0.05 * Math.sin(age * 42); };
+  v.add('brillo', x + cx * length / 2, y + cy * length / 2 + 26, { size: width * 2.6, w: length * 1.2, life, angle, layer: 'suelo', tint: 0xffa820, add: true, alpha: 0.5, fade: [0.12, 0.5] });
+  // Todos los tramos comparten cuadro: así las cintas siguen de uno a otro sin cortes.
+  for (let d = 0; d < length; d += piece) v.add('haz3d_luz', x + cx * d, y + cy * d, { size, w: piece + 1.5, life, angle, origin: [0, 0.5], step: open });
+  // Aros que la luz atraviesa: media vuelta por detrás del rayo y media por delante.
+  for (let i = 0; i < 2 + evo; i++) {
+    const d = 74 + i * (150 - evo * 14), tall = width * (2.5 - i * 0.16), delay = 0.03 + d / rush;
+    for (const half of [0, 1]) v.add('aro_luz', x + cx * d, y + cy * d, { size: tall, w: tall / 2, life: life - 0.12, delay, angle, frame: half, vx: cx * 90, vy: cy * 90, fade: [0.05, 0.35], step: (s, k) => {
+      const g = pop(Math.min(1, k / 0.25)) * (1 + 0.25 * k); s.setScale(s.scaleX * g, s.scaleY * g).setDepth(OVER + (half ? 0.4 : -0.4));
+    } });
   }
-  v.add('circulo_luz', x + cx * 34, y + cy * 34, { size: width * 3.4, w: width * 1.5, life, angle, add: true, step: (s, k) => { const g = k < 0.2 ? pop(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; s.scaleX *= g; s.scaleY *= g; } });
-  v.add('impacto_luz', x + cx * 30, y + cy * 30, { size: width * 3.6, life: 0.4 });
-  for (let d = 130; d < length; d += 150) {
-    v.add('impacto_luz', x + cx * d, y + cy * d, { size: width * 2.8, w: width * 1.2, life: 0.36, delay: 0.04 + d / 4200, angle, alpha: 0.9 });
+  v.add('circulo_luz', x + cx * 30, y + cy * 30, { size: width * (3 - 0.3 * evo), w: width * (1.2 - 0.12 * evo), life, angle, add: true, alpha: 0.9, step: (s, k) => { const g = k < 0.2 ? pop(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; s.scaleX *= g; s.scaleY *= g; } });
+  v.add('brillo', x + cx * 34, y + cy * 34, { size: width * 3.2, life: 0.32, add: true, tint: 0xffe9a8, fade: [0, 0.8] });
+  // Un destello recorre el rayo, y a su paso saltan motas y plumas.
+  v.add('estela_luz', x, y, { size: width * 1.7, w: 420, life: 0.24, delay: 0.05, angle, origin: [0.95, 0.5], step: (s, k) => { s.scaleX *= Math.min(1, (length * k) / 420 + 0.01); s.setPosition(x + cx * length * k, y + cy * length * k); } });
+  if (v.count > 700) return;
+  for (let i = 0; i < 20 + evo * 5; i++) {
+    const d = rnd(30, length * 0.85), side = i % 2 ? 1 : -1, push = rnd(30, 130);
+    v.add('chispa', x + cx * d - cy * side * width * 0.35, y + cy * d + cx * side * width * 0.35, { size: rnd(10, 22), life: rnd(0.4, 0.85), delay: d / rush + rnd(0, 0.3), add: true, tint: i % 3 ? 0xffd45a : 0xfff6cc, vx: -cy * side * push + cx * 60, vy: cx * side * push + cy * 60, spin: 3, fade: [0.05, 0.6], grow: 0.4 });
   }
-  for (let i = 0; i < 12; i++) {
-    const d = rnd(40, length * 0.8), side = rnd(-1, 1);
-    v.add('pluma_luz', x + cx * d - cy * side * width * 0.5, y + cy * d + cx * side * width * 0.5, { size: rnd(20, 34), life: rnd(0.7, 1.2), delay: rnd(0, 0.25), frame: i % 2, vx: -cy * side * 70, vy: cx * side * 70 - 30, gravity: 60, spin: rnd(-3, 3), angle: rnd(0, 6), fade: [0.1, 0.5] });
+  for (let i = 0; i < 5 + evo * 2; i++) {
+    const d = rnd(60, length * 0.7), side = rnd(-1, 1);
+    v.add('pluma3d_luz', x + cx * d - cy * side * width * 0.5, y + cy * d + cx * side * width * 0.5, { size: rnd(22, 34), life: rnd(0.7, 1.2), delay: rnd(0.05, 0.3), frame: 'loop', fps: 12, vx: -cy * side * 70, vy: cx * side * 70 - 24, gravity: 50, angle: rnd(0, 6), fade: [0.1, 0.5] });
   }
-  sparks(v, x + cx * 60, y + cy * 60, 8, 0xffe28a, 260, 24);
 }
 
 /** Cuánto se aplasta el suelo al verlo en diagonal. */
@@ -365,7 +377,7 @@ function lightRush(v: Vfx, w: World): void {
   v.add('lanza_luz', x + 21, y - 34, { size: 190, life: from - 0.3, delay: 0.3, angle: -Math.PI / 2, origin: [0.12, 0.5], fade: [0.08, 0.08], step: (s, _k, age) => { const g = pop(age / 0.25); s.setPosition(x + 21, y - 34 - RISE * ease((age + 0.04) / 0.3)).setScale(s.scaleX * g, s.scaleY * g * (1 + 0.06 * Math.sin(age * 50))).setDepth(OVER + 3); } });
   wings(0.42, from - 0.42, 250, false);
   v.add('nova_luz', x, y + 14, { size: 520 * TILT, w: 520, life: 0.5, delay: 0.5, layer: 'suelo', alpha: 0.85 });
-  v.add('haz_luz', x + 21, y - 205, { size: 58, w: H * 1.5, life: 0.46, delay: 0.56, angle: -Math.PI / 2, origin: [0, 0.5], frame: 'loop', fps: 26, fade: [0.12, 0.5] });
+  v.add('haz3d_luz', x + 21, y - 205, { size: 78, w: H * 1.5, life: 0.46, delay: 0.56, angle: -Math.PI / 2, origin: [0, 0.5], frame: 'loop', fps: 26, fade: [0.12, 0.5] });
   v.add('brillo', x + 21, y - 205, { size: 130, life: 0.46, delay: 0.54, add: true, tint: 0xffe080, alpha: 0.8, fade: [0.1, 0.7] });
   for (let i = 0; i < 34; i++) { const a = rnd(0, TAU), r = rnd(20, 150); v.add('chispa', x + Math.cos(a) * r, y + 26 + Math.sin(a) * r * 0.45, { size: rnd(8, 20), life: rnd(0.4, 0.75), delay: rnd(0, 0.5), add: true, tint: i % 3 ? 0xffd45a : 0xfff4c8, vy: rnd(-300, -120), vx: -Math.cos(a) * 50, fade: [0.15, 0.5] }); }
   v.add('brillo', x, y - 20, { size: 560, life: 0.2, delay: from - 0.05, add: true, tint: 0xfff0b0, fade: [0.2, 0.8] });
@@ -452,10 +464,12 @@ function absoluteZero(v: Vfx, w: World, life: number): void {
   for (const side of [-1, 1]) {
     const lean = side * 0.56, tipX = x - side * 118, tipY = y + 62, delay = ZERO.daggers - 0.2, tall = Math.min(H * 1.35, W * 1.5);
     v.add('daga_gigante_hielo', tipX, tipY, {
-      size: tall, w: tall / 3, life: end - delay + 0.06, delay, angle: lean, origin: [0.5, 0.965], fade: [0.05, 0.08], layer: 'medio',
+      size: tall, w: tall / 3, flipX: side > 0, life: end - delay + 0.06, delay, angle: lean, origin: [0.5, 0.965], fade: [0.05, 0.08], layer: 'medio',
       step: (s, _k, age) => {
         const away = age < 0.2 ? H * 2.4 * (1 - (age / 0.2) ** 2) : 0, shake = age >= 0.2 ? Math.sin(age * 95) * 7 * Math.max(0, 1 - (age - 0.2) / 0.22) : 0;
         s.setPosition(tipX + Math.sin(lean) * away + shake, tipY - Math.cos(lean) * away).setDepth(OVER - 1);
+        // El destello recorre la hoja al clavarse.
+        s.setFrame(age < 0.2 ? 0 : Math.min(7, Math.floor((age - 0.2) * 22)));
       },
     });
     v.add('impacto_hielo', tipX, tipY, { size: 300, life: 0.34, delay: ZERO.daggers });
@@ -522,46 +536,61 @@ export function special(v: Vfx, w: World, life: number): void {
   } else if (el === 'luz') {
     lightRush(v, w);
   } else if (el === 'oscuridad') {
-    v.add('eclipse_oscuridad', x, y - 30, { size: H * 1.5, life, layer: 'suelo', spin: 0.25, fade: [0.08, 0.2], step: (s, _k, age) => { const g = 0.2 + 0.8 * pop(age / 0.45); s.setScale(s.scaleX * g, s.scaleY * g); } });
-    seal(H * 1.95, -0.5, 0.75);
-    for (let i = 0; i < 13; i++) {
-      const p = anywhere(w, 0.9), size = rnd(260, 460);
-      v.add('grieta_oscuridad', p.x, p.y, { size, w: size * 1.9, life: rnd(0.7, 1), delay: rnd(0.05, 0.95), angle: rnd(-0.9, 0.9), flipX: i % 2 > 0 });
+    // La luna roja se alza detrás de ella, el suelo se abre y la sombra la envuelve; al romperse sale el demonio.
+    v.add('eclipse_oscuridad', x, y - 46, { size: H * 1.15, life: life + 0.35, layer: 'suelo', spin: 0.3, fade: [0.12, 0.2], step: (s, _k, age) => { const g = 0.15 + 0.85 * pop(age / 0.5) + 0.02 * Math.sin(age * 26); s.setScale(s.scaleX * g, s.scaleY * g); } });
+    seal(H * 1.3, -1.4, 0.8);
+    // Luz a su espalda, para que se la vea transformarse delante de la luna negra.
+    v.add('brillo', x, y - 14, { size: 300, life, add: true, tint: 0xff4f9a, alpha: 0.95, layer: 'medio', fade: [0.15, 0.1], step: (s, _k, age) => { const g = 1 + 0.08 * Math.sin(age * 22); s.setScale(s.scaleX * g, s.scaleY * g); } });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + rnd(-0.15, 0.15), d = rnd(130, 210) + (i % 3) * 90, size = rnd(110, 190);
+      v.add('grieta_oscuridad', x + Math.cos(a) * d, y + Math.sin(a) * d * TILT, { size: size * 0.7, w: size * 1.6, life: rnd(0.6, 0.9), delay: 0.25 + (i % 3) * 0.16, angle: a, flipX: i % 2 > 0, layer: 'suelo' });
+      v.add('llama_oscuridad', x + Math.cos(a) * d * 0.8, y + Math.sin(a) * d * 0.8 * TILT + 16, { size: rnd(90, 160), life: rnd(0.7, 1), delay: 0.15 + (i % 4) * 0.12, frame: 'loop', layer: 'medio', origin: [0.5, 0.93], fade: [0.2, 0.4] });
     }
-    for (let i = 0; i < 46; i++) {
-      const p = anywhere(w), size = rnd(90, 190);
-      v.add('llama_oscuridad', p.x, p.y, { size, life: rnd(0.7, 1.5), delay: rnd(0.1, life - 1), frame: 'loop', fps: 16, layer: 'medio', origin: [0.5, 0.93], fade: [0.2, 0.4], step: (s, k) => { s.scaleY *= Math.min(1, k * 6); } });
+    // Las motas suben y vuelven hacia ella, cada vez más deprisa.
+    for (let i = 0; i < 60; i++) {
+      const a = rnd(0, TAU), far = rnd(180, 520), span = rnd(0.45, 0.8);
+      v.add(i % 4 ? 'chispa' : 'niebla', x, y, { size: i % 4 ? rnd(12, 26) : rnd(50, 90), life: span, delay: rnd(0, 1.36 - span), frame: i % 4 ? undefined : i, add: i % 4 > 0, tint: i % 4 ? (i % 2 ? 0xff2f66 : 0xb060ff) : 0x240a34, fade: [0.25, 0.1], step: (s, k) => { const d = far * (1 - k * k), b = a + k * 1.9; s.setPosition(x + Math.cos(b) * d, y - 14 + Math.sin(b) * d * 0.72); } });
     }
-    for (let i = 0; i < 36; i++) { const p = anywhere(w); v.add('chispa', p.x, p.y, { size: rnd(10, 26), life: rnd(0.7, 1.3), delay: rnd(0.1, life - 0.6), add: true, tint: i % 2 ? 0xff2f66 : 0xb060ff, vy: rnd(-170, -60), fade: [0.2, 0.5] }); }
-    v.add('nova_oscuridad', x, y, { size: full, w: full * 1.15, life: 0.8, delay: 0.05, layer: 'suelo' });
+    const out = CHARACTERS.oscuridad.special.time;
+    v.add('nova_oscuridad', x, y, { size: full * TILT, w: full * 1.1, life: 0.75, delay: out - 0.04, layer: 'suelo' });
+    v.add('brillo', x, y, { size: full, life: 0.4, delay: out - 0.03, add: true, tint: 0xe0205a, alpha: 0.8, fade: [0, 1] });
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + rnd(-0.2, 0.2), d = rnd(150, 420); rip(v, x + Math.cos(a) * d, y + Math.sin(a) * d * TILT, a, { size: rnd(190, 280), life: 0.5, delay: out + d / 2600 }); }
   } else {
     seal(420, 2.4);
     finalStorm(v, w, life);
   }
 }
 
-/** Aura permanente de Ventisca y de Llamas negras alrededor del personaje. */
+/** Aura permanente alrededor del personaje: el halo de cristales de Ventisca, tendido en el suelo, o las Llamas negras. */
 export class Aura {
-  private base: Sprite; private inner: Sprite; private bits: Sprite[] = [];
+  private base: Sprite; private inner?: Sprite; private bits: Sprite[] = [];
   private age = 0; private beat = 0; private size = 0;
-  private ice: boolean; private wind: boolean;
+  private ice: boolean;
   constructor(private v: Vfx, el: World['element']) {
-    this.wind = el === 'viento';
-    const ice = this.ice = el === 'hielo' || this.wind;
-    this.base = v.own(`vortice_${el}`, 'suelo'); this.inner = v.own(`vortice_${el}`, 'suelo');
-    for (let i = 0; i < (ice ? 16 : 20); i++) this.bits.push(this.wind ? v.own(i % 4 ? 'chispa' : 'niebla').setTint(i % 4 ? 0xc8ffd8 : 0x9effc4) : v.own(ice ? (i % 4 ? 'copo_hielo' : 'trozo_hielo') : 'llama_oscuridad'));
+    const ice = this.ice = el === 'hielo';
+    this.base = v.own(ice ? 'halo_hielo' : 'vortice_oscuridad', 'suelo');
+    if (!ice) this.inner = v.own('vortice_oscuridad', 'suelo');
+    for (let i = 0; i < (ice ? 30 : 20); i++) this.bits.push(ice ? v.own(i % 5 ? 'copo_hielo' : 'chispa') : v.own('llama_oscuridad'));
+    if (ice) for (const s of this.bits.filter((_, i) => i % 5 === 0)) s.setBlendMode(Phaser.BlendModes.ADD).setTint(0xbfeaff);
   }
 
   pulse(x: number, y: number, r: number): void {
     this.beat = 1;
-    this.v.add(this.wind ? 'onda_viento' : this.ice ? 'onda_hielo' : 'nova_oscuridad', x, y, { size: r * 2.3, life: 0.5, layer: 'suelo', alpha: 0.5 });
-    if (this.ice) this.v.add('niebla', x + rnd(-0.6, 0.6) * r, y + rnd(-0.6, 0.6) * r, { size: r * 1.1, life: 0.9, frame: Math.floor(rnd(0, 3)), tint: this.wind ? 0xc8ffdc : 0xdaf4ff, alpha: 0.32, vx: rnd(-40, 40), fade: [0.3, 0.6] });
-    else for (let i = 0; i < 4; i++) { const a = rnd(0, TAU); this.v.add('chispa', x + Math.cos(a) * r, y + Math.sin(a) * r, { size: 18, life: 0.7, add: true, tint: i % 2 ? 0xff3f7a : 0xb060ff, vy: -110, vx: -Math.cos(a) * 60, fade: [0.1, 0.6] }); }
+    if (!this.ice) {
+      this.v.add('nova_oscuridad', x, y, { size: r * 2.3, life: 0.5, layer: 'suelo', alpha: 0.5 });
+      for (let i = 0; i < 4; i++) { const a = rnd(0, TAU); this.v.add('chispa', x + Math.cos(a) * r, y + Math.sin(a) * r, { size: 18, life: 0.7, add: true, tint: i % 2 ? 0xff3f7a : 0xb060ff, vy: -110, vx: -Math.cos(a) * 60, fade: [0.1, 0.6] }); }
+      return;
+    }
+    // Una ola de escarcha recorre el suelo, y del aro se desprenden bruma y polvo de cristal.
+    this.v.add('onda_hielo', x, y, { size: r * 2.2 * TILT, w: r * 2.2, life: 0.55, layer: 'suelo', alpha: 0.45 });
+    if (this.v.count > 700) return;
+    for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), d = rnd(0.3, 0.9) * r; this.v.add('niebla', x + Math.cos(a) * d, y + Math.sin(a) * d * TILT, { size: r * 0.8, w: r * 1.2, life: 1, frame: Math.floor(rnd(0, 3)), layer: 'suelo', tint: 0xdaf4ff, alpha: 0.3, vx: -Math.sin(a) * 60, vy: Math.cos(a) * 40, fade: [0.3, 0.6] }); }
+    for (let i = 0; i < 5; i++) { const a = rnd(0, TAU); this.v.add(i % 2 ? 'chispa' : 'trozo_hielo', x + Math.cos(a) * r, y + Math.sin(a) * r * TILT - 10, { size: i % 2 ? rnd(12, 20) : rnd(9, 15), life: rnd(0.6, 0.95), frame: i % 2 ? undefined : 'loop', add: i % 2 > 0, tint: i % 2 ? 0xa8e4ff : undefined, vx: -Math.sin(a) * 70, vy: rnd(-90, -40), gravity: 70, fade: [0.1, 0.6] }); }
   }
 
   /** Se puede quitar en plena partida. */
   hide(): void { this.size = 0; this.show(false); }
-  private show(on: boolean): void { if (this.base.visible !== on) for (const s of [this.base, this.inner, ...this.bits]) s.setVisible(on); }
+  private show(on: boolean): void { if (this.base.visible !== on) for (const s of [this.base, this.inner, ...this.bits]) s?.setVisible(on); }
 
   update(x: number, y: number, r: number, dt: number): void {
     this.age += dt;
@@ -569,24 +598,28 @@ export class Aura {
     this.beat = Math.max(0, this.beat - dt * 3);
     // Crece poco a poco al conseguirla o mejorarla.
     this.size += (r - this.size) * Math.min(1, dt * 5);
-    const t = this.age, R = this.size, d = R * 2.28 * (1 + 0.05 * this.beat);
-    this.base.setPosition(x, y).setDisplaySize(d, d).setAlpha((this.ice ? 0.62 : 0.85) + 0.15 * this.beat);
-    this.inner.setPosition(x, y).setDisplaySize(d * 0.62, d * 0.62).setAlpha(0.6);
-    this.base.setFrame(Math.floor(t * 20) % 12);
-    this.inner.setFrame(Math.floor(t * 28 + 5) % 12);
+    const t = this.age, R = this.size;
+    if (this.ice) { this.frost(x, y, R, t); return; }
+    const d = R * 2.28 * (1 + 0.05 * this.beat);
+    this.base.setPosition(x, y).setDisplaySize(d, d).setAlpha(0.85 + 0.15 * this.beat).setFrame(Math.floor(t * 20) % 12);
+    this.inner!.setPosition(x, y).setDisplaySize(d * 0.62, d * 0.62).setAlpha(0.6).setFrame(Math.floor(t * 28 + 5) % 12);
     this.bits.forEach((s, i) => {
-      const n = this.bits.length;
-      if (this.ice) {
-        const lane = 0.42 + 0.58 * ((i * 0.618) % 1), a = t * (3.4 - 1.7 * lane) + i * 2.4;
-        if (s.texture.frameTotal > 3) s.setFrame(i % 3);
-        s.setPosition(x + Math.cos(a) * R * lane, y + Math.sin(a) * R * lane - 8).setRotation(t * 3 + i);
-        const size = (i % 4 ? 15 : this.wind ? 46 : 24) * (0.8 + 0.4 * Math.sin(i * 7));
-        s.setDisplaySize(size, size).setDepth(s.y).setAlpha(0.95);
-      } else {
-        const a = t * 0.9 + (i / n) * TAU, lick = 1 + 0.22 * Math.sin(t * 7 + i * 1.9) + 0.35 * this.beat, size = Math.min(118, 40 + R * 0.38) * lick;
-        s.setFrame(Math.floor(t * 15 + i * 5) % 12).setOrigin(0.5, 0.93).setPosition(x + Math.cos(a) * R * 0.93, y + Math.sin(a) * R * 0.93 + 10);
-        s.setDisplaySize(size, size).setFlipX(i % 2 > 0).setDepth(s.y);
-      }
+      const a = t * 0.9 + (i / this.bits.length) * TAU, lick = 1 + 0.22 * Math.sin(t * 7 + i * 1.9) + 0.35 * this.beat, size = Math.min(118, 40 + R * 0.38) * lick;
+      s.setFrame(Math.floor(t * 15 + i * 5) % 12).setOrigin(0.5, 0.93).setPosition(x + Math.cos(a) * R * 0.93, y + Math.sin(a) * R * 0.93 + 10);
+      s.setDisplaySize(size, size).setFlipX(i % 2 > 0).setDepth(s.y);
+    });
+  }
+
+  /** El aro ya viene dibujado en perspectiva. Los copos caen girando dentro de él y se funden al tocar el suelo. */
+  private frost(x: number, y: number, R: number, t: number): void {
+    const d = R * 2.36 * (1 + 0.025 * this.beat);
+    this.base.setPosition(x, y + 14).setDisplaySize(d, d).setAlpha(0.88 + 0.12 * this.beat).setFrame(Math.floor(t * 18) % 16);
+    this.bits.forEach((s, i) => {
+      const seed = (i * 0.618) % 1, k = (t * (0.32 + 0.2 * seed) + seed * 7) % 1, turn = Math.floor(t * (0.32 + 0.2 * seed) + seed * 7);
+      const lane = 0.25 + 0.72 * (((i + turn * 3) * 0.381) % 1), a = i * 2.4 + turn * 1.7 + t * (1.5 - 0.8 * lane), size = (i % 5 ? 11 + 9 * seed : 20) * (1 - 0.25 * k);
+      const floor = y + 14 + Math.sin(a) * R * lane * TILT;
+      if (s.texture.frameTotal > 3) s.setFrame(i % (s.texture.frameTotal - 1));
+      s.setPosition(x + Math.cos(a) * R * lane, floor - (1 - k) * (70 + 40 * seed)).setRotation(t * (seed - 0.5) * 5 + i).setDisplaySize(size, size).setDepth(floor).setAlpha(Math.min(1, k * 6, (1 - k) * 5));
     });
   }
 }
@@ -655,15 +688,14 @@ function groundWave(v: Vfx, el: string, x: number, y: number, r: number, life: n
   v.add(flat ? `onda_${el}` : `nova_${el}`, x, y, { size: r * 2.3 * (flat ? 1 : TILT), w: r * 2.3, life, delay, alpha, origin: flat ? [0.5, 0.56] : [0.5, 0.5], layer: 'suelo' });
 }
 
-/** La bomba estalla donde se recoge. Evolucionada, anillos de estallidos se abren hasta cubrir la pantalla. */
-export function bombBlast(v: Vfx, w: World, x: number, y: number, evolved: boolean, color: number): void {
-  const el = w.element, key = `bombazo_${el}`, reach = evolved ? Math.hypot(w.view.w, w.view.h) : 190;
-  v.add('brillo', x, y, { size: reach * (evolved ? 2.4 : 2.2), life: 0.32, add: true, tint: color, alpha: 0.9, fade: [0, 1] });
-  groundWave(v, el, x, y, reach, evolved ? 0.75 : 0.45, 0, evolved ? 0.55 : 0.85);
+/** La bomba estalla donde cae: anillos de estallidos se abren hasta cubrir la pantalla. */
+export function bombBlast(v: Vfx, w: World, x: number, y: number, color: number): void {
+  const el = w.element, key = `bombazo_${el}`, reach = Math.hypot(w.view.w, w.view.h);
+  v.add('brillo', x, y, { size: reach * 2.4, life: 0.32, add: true, tint: color, alpha: 0.9, fade: [0, 1] });
+  groundWave(v, el, x, y, reach, 0.75, 0, 0.55);
   // Bajo los personajes, para no perder de vista a quien juega.
-  v.add(key, x, y - 6, { size: evolved ? 430 : 230, life: evolved ? 0.85 : 0.6, layer: 'suelo', angle: rnd(-0.4, 0.4) });
-  sparks(v, x, y, evolved ? 26 : 12, color, evolved ? 760 : 320, evolved ? 30 : 20);
-  if (!evolved) return;
+  v.add(key, x, y - 6, { size: 430, life: 0.85, layer: 'suelo', angle: rnd(-0.4, 0.4) });
+  sparks(v, x, y, 26, color, 760, 30);
   groundWave(v, el, x, y, reach * 0.7, 0.7, 0.16, 0.4);
   if (el === 'fuego') scorch(v, x, y, reach * 0.6, 1.5);
   if (el === 'hielo') v.add('escarcha_hielo', x, y, { size: reach * 1.9 * TILT, w: reach * 1.9, life: 1.4, layer: 'suelo', alpha: 0.8, fade: [0.12, 0.5] });
@@ -685,15 +717,9 @@ function flourish(v: Vfx, el: World['element'], x: number, y: number, r: number,
   else { v.add('golpe_rayo', x, y, { size: r * 2.6, life: 0.4, delay, origin: [0.5, 0.775] }); sparks(v, x, y, 3, 0x9cc8ff, 260, 20, delay); }
 }
 
-/** Alcanza a un enemigo. Con pocos objetivos, un hilo de energía muestra a quién le ha tocado. */
-export function bombHit(v: Vfx, w: World, x: number, y: number, r: number, evolved: boolean, color: number): void {
-  const el = w.element, size = 90 + r * 3.4;
-  v.add(`bombazo_${el}`, x, y - r * 0.3, { size: evolved ? size * 0.8 : size, life: 0.55, angle: rnd(-0.5, 0.5) });
-  if (evolved) return;
-  groundWave(v, el, x, y, size * 0.6, 0.4);
-  flourish(v, el, x, y, size * 0.42, 0.04);
-  if (el === 'rayo') { arc(v, { x: w.x, y: w.y - 8 }, { x, y }, 110); return; }
-  for (let i = 1; i < 7; i++) v.add('chispa', w.x + ((x - w.x) * i) / 7, w.y + ((y - w.y) * i) / 7, { size: 30 - i * 2, life: 0.3, add: true, tint: color, fade: [0, 0.8], delay: i * 0.012 });
+/** Alcanza a un enemigo. */
+export function bombHit(v: Vfx, w: World, x: number, y: number, r: number): void {
+  v.add(`bombazo_${w.element}`, x, y - r * 0.3, { size: (90 + r * 3.4) * 0.8, life: 0.55, angle: rnd(-0.5, 0.5) });
 }
 
 /** Lo que se aplasta un círculo pintado en el suelo. */
@@ -750,13 +776,13 @@ export class Clock {
   }
 
   update(w: World, dt: number): void {
-    const on = w.slowTime > 0 && w.state !== 'dead';
+    const left = w.stasis || w.slowTime, on = left > 0 && w.state !== 'dead';
     this.size += ((on ? 1 : 0) - this.size) * Math.min(1, dt * (on ? 7 : 12));
     const show = this.size > 0.02;
     this.dial?.setVisible(show); this.hands?.setVisible(show);
     if (!show) return;
     this.dial ??= this.v.own('reloj', 'suelo'); this.hands ??= this.v.graphics(UNDER + 0.5);
-    const R = 235 * this.size, y = w.y + 18, k = 1 - w.slowTime / SLOW_SECONDS, g = this.hands.clear();
+    const R = 235 * this.size, y = w.y + 18, k = 1 - left / (w.stasis ? STASIS.time : SLOW_SECONDS), g = this.hands.clear();
     this.dial.setPosition(w.x, y).setDisplaySize(R * 2, R * 2 * FLAT).setAlpha(0.9 * this.size);
     const at = (r: number, a: number) => new Phaser.Math.Vector2(w.x + Math.cos(a) * r * R, y + Math.sin(a) * r * R * FLAT);
     const top = -Math.PI / 2, now = top + k * TAU;
@@ -770,7 +796,9 @@ export class Clock {
     if (dt && on) this.v.add('brillo', end.x, end.y, { size: 34, life: 0.35, add: true, tint: 0xffe39a, layer: 'suelo', fade: [0, 1] });
     if (!on) return;
     for (this.debt += dt * 34; this.debt >= 1; this.debt--) {
-      this.v.add(Math.random() < 0.4 ? 'chispa' : 'brillo', w.x + rnd(-1, 1) * w.view.w, w.y + rnd(-1, 1) * w.view.h, { size: rnd(10, 24), life: rnd(1.4, 2.4), add: true, tint: Math.random() < 0.7 ? 0x8fdcff : 0xffe39a, alpha: 0.8, vy: rnd(-9, -3), fade: [0.25, 0.4] });
+      // Con el tiempo detenido, a él lo envuelve polvo de todos los colores.
+      if (w.stasis && !w.blitzing) { const q = rnd(0, TAU); this.v.add('chispa', w.x + Math.cos(q) * rnd(16, 34), w.y + 14 + Math.sin(q) * 14, { size: rnd(11, 20), life: rnd(0.5, 0.9), add: true, tint: hue(w.time * 0.6 + q / TAU), vx: Math.cos(q + 1.6) * 34, vy: rnd(-95, -45), fade: [0.12, 0.5] }); }
+      this.v.add(Math.random() < 0.4 ? 'chispa' : 'brillo', w.x + rnd(-1, 1) * w.view.w, w.y + rnd(-1, 1) * w.view.h, { size: rnd(10, 24), life: rnd(1.4, 2.4), add: true, tint: w.stasis ? hue(Math.random()) : Math.random() < 0.7 ? 0x8fdcff : 0xffe39a, alpha: 0.8, vy: rnd(-9, -3), fade: [0.25, 0.4] });
     }
   }
 }

@@ -91,14 +91,14 @@ export const CHARACTERS: Record<Element, Character> = {
     blurb: 'La más veloz. Sus lanzas de luz atraviesan filas enteras.',
     stats: { maxHp: 116, attack: 12, defense: 4, moveSpeed: 230, attackSpeed: 1, critChance: 0.1, critDamage: 1.5, pickupRadius: 85 },
     weapon: { kind: 'shot', interval: 0.28, range: 620, power: 1, speed: 950, pierce: 4 },
-    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.', power: 70, waves: 13, time: 3.15, start: 1.135, span: 1.534, finale: { at: 2.72, share: 0.3 }, busy: true, heal: 0.25 },
+    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.', power: 84, waves: 20, time: 3.98, start: 1.135, span: 2.36, finale: { at: 3.55, share: 0.3 }, busy: true, heal: 0.25 },
   },
   oscuridad: {
     id: 'oscuridad', title: 'Semivampira Oscura', weaponName: 'Guadaña de sombras', color: 0xa35bff,
     blurb: 'Desgarra el espacio y convierte a sus enemigos en cenizas.',
     stats: { maxHp: 108, attack: 21, defense: 5, moveSpeed: 178, attackSpeed: 1, critChance: 0.08, critDamage: 1.8, pickupRadius: 85 },
     weapon: { kind: 'slash', interval: 1.0, range: 155, power: 1, arc: 4.2, reach: { level: 0.02, evo: 1.07 }, sharpen: 1.5 },
-    special: { name: 'Eclipse carmesí', japanese: '深紅の月蝕', text: 'Desgarra la pantalla y lanza su guadaña, que la recorre girando y vuelve a su mano. Le devuelve vida.', power: 19, waves: 2, time: 2.7, start: 0.12, span: 0.9, busy: true, heal: 0.35 },
+    special: { name: 'Eclipse carmesí', japanese: '深紅の月蝕', text: 'La sombra la envuelve y se transforma en demonio durante 7 segundos: vuela a toda velocidad, nada la hiere y sus garras abren grietas en los enemigos. Antes de volver a ser ella, su Danza de garras golpea toda la pantalla.', power: 19, waves: 1, time: 1.4, start: 1.36, span: 0, busy: true, heal: 0.25 },
   },
   rayo: {
     id: 'rayo', title: 'Aventurero del Rayo', weaponName: 'Pistolas duales', color: 0x4d8dff,
@@ -126,15 +126,15 @@ export const CHARACTERS: Record<Element, Character> = {
     blurb: 'Pelea a puñetazos. El más resistente: cada golpe hace temblar el suelo.',
     stats: { maxHp: 168, attack: 24, defense: 9, moveSpeed: 180, attackSpeed: 1, critChance: 0.07, critDamage: 1.7, pickupRadius: 85 },
     weapon: { kind: 'slash', interval: 0.72, range: 128, power: 0.72, arc: 2, reach: { level: 0.025, evo: 1.08 }, sharpen: 1.45 },
-    special: { name: 'Furia del titán', japanese: '巨神の怒り', text: 'Salta y golpea el suelo una y otra vez hasta que la tierra se abre y pilares de roca atraviesan a todos.', power: 38, waves: 3, time: 2.7, start: 0.5, span: 1.5, finale: { at: 2.1, share: 0.45 }, busy: true },
+    special: { name: 'Furia del titán', japanese: '巨神の怒り', text: 'Alza los brazos y golpea el suelo tres veces: el último golpe parte la tierra entera.', power: 38, waves: 2, time: 2.9, start: 0.55, span: 1.2, finale: { at: 2.2, share: 0.6 }, busy: true },
   },
   // El personaje especial: supera a todos en todo. Se comprará por 999.999 monedas; de momento está abierto.
   tiempo: {
     id: 'tiempo', title: 'Guardián del Tiempo', weaponName: 'Dagas atemporales', color: 0xc79bff,
     blurb: 'Domina el tiempo: encadena tajos de varias formas, y su eco vuelve a golpear.',
     stats: { maxHp: 185, attack: 32, defense: 10, moveSpeed: 240, attackSpeed: 1.6, critChance: 0.18, critDamage: 2, pickupRadius: 100 },
-    weapon: { kind: 'slash', interval: 0.44, range: 138, power: 0.6, arc: 2.3, reach: { level: 0.025, evo: 1.08 } },
-    special: { name: 'Fin del tiempo', japanese: '時の終焉', text: 'Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez.', power: 80, waves: 1, time: 3, start: 0.12, span: 0.1, finale: { at: 2.5, share: 0.92 }, busy: true, freeze: 2.8 },
+    weapon: { kind: 'slash', interval: 0.44, range: 138, power: 0.6, arc: 2.3, reach: { level: 0, evo: 1 } },
+    special: { name: 'Fin del tiempo', japanese: '時の終焉', text: 'Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 10 segundos más y, en el último, los embiste a la velocidad del tiempo.', power: 80, waves: 1, time: 3, start: 0.12, span: 0.1, finale: { at: 2.5, share: 0.92 }, busy: true, freeze: 2.8 },
   },
 };
 

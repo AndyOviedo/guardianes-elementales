@@ -1,22 +1,134 @@
 {
-  "ancho": 272,
-  "alto": 192,
-  "pie": 188,
-  "escala": 1.17,
-  "pixel": false,
-  "golpe": 3,
-  "capas": true,
-  "fps": {
-    "caminar": 13,
-    "quieto": 4,
-    "atacar": 14,
-    "atacar_caminando": 14,
-    "piernas": 14,
-    "dash": 20,
-    "herido": 10,
-    "herido_grave": 9,
-    "habilidad": 8,
-    "invocar": 11,
-    "morir": 5
-  }
+ "ancho": {
+  "atacar": 260,
+  "atacar_caminando": 272,
+  "caminar": 176,
+  "quieto": 176,
+  "piernas": 64,
+  "dash": 236,
+  "herido": 168,
+  "herido_grave": 168,
+  "habilidad": 188,
+  "invocar": 272,
+  "morir": 156,
+  "lanzar": 140,
+  "lanzar_caminando": 140
+ },
+ "alto": 192,
+ "pie": 188,
+ "escala": 1.17,
+ "pixel": false,
+ "golpe": 7,
+ "capas": true,
+ "fps": {
+  "caminar": 26,
+  "quieto": 8,
+  "atacar": 33,
+  "atacar_caminando": 33,
+  "piernas": 28,
+  "dash": 20,
+  "herido": 26,
+  "herido_grave": 26,
+  "habilidad": 28,
+  "invocar": 11,
+  "morir": 15,
+  "lanzar": 26,
+  "lanzar_caminando": 26,
+  "recargar": 5
+ },
+ "mano": [
+  [
+   0.702,
+   0.83
+  ],
+  [
+   0.785,
+   0.801
+  ],
+  [
+   0.88,
+   0.693
+  ],
+  [
+   0.863,
+   0.572
+  ],
+  [
+   0.787,
+   0.495
+  ],
+  [
+   0.726,
+   0.461
+  ],
+  [
+   0.688,
+   0.449
+  ],
+  [
+   0.673,
+   0.445
+  ],
+  [
+   0.656,
+   0.44
+  ],
+  [
+   0.813,
+   0.49
+  ],
+  [
+   0.92,
+   0.608
+  ],
+  [
+   0.907,
+   0.707
+  ],
+  [
+   0.857,
+   0.763
+  ],
+  [
+   0.803,
+   0.797
+  ],
+  [
+   0.738,
+   0.823
+  ],
+  [
+   0.702,
+   0.83
+  ]
+ ],
+ "cuadros": {
+  "caminar": 16,
+  "quieto": 8,
+  "caminar_izquierda": 16,
+  "quieto_izquierda": 8,
+  "caminar_abajo": 16,
+  "quieto_abajo": 8,
+  "caminar_arriba": 16,
+  "quieto_arriba": 8,
+  "caminar_abajo_derecha": 16,
+  "quieto_abajo_derecha": 8,
+  "caminar_arriba_derecha": 16,
+  "quieto_arriba_derecha": 8,
+  "atacar": 14,
+  "atacar_caminando": 14,
+  "atacar_arriba": 14,
+  "atacar_caminando_arriba": 14,
+  "atacar_arriba_derecha": 14,
+  "atacar_caminando_arriba_derecha": 14,
+  "piernas": 16,
+  "piernas_abajo": 16,
+  "piernas_arriba": 16,
+  "dash": 2,
+  "dash_arriba": 4,
+  "herido": 4,
+  "herido_grave": 10,
+  "morir": 13,
+  "habilidad": 17
+ }
 }

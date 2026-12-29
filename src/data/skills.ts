@@ -1,6 +1,6 @@
 import type { Element, Weapon } from './characters';
 
-export type SkillKind = 'nova' | 'strikes' | 'trail' | 'radial' | 'aura' | 'beam' | 'orbit' | 'chain';
+export type SkillKind = 'nova' | 'strikes' | 'trail' | 'radial' | 'aura' | 'beam' | 'orbit' | 'chain' | 'boomerang';
 
 /** Ataques que se obtienen con cartas. `power` multiplica el ataque del personaje. */
 export interface Skill {
@@ -22,6 +22,8 @@ export interface Skill {
   speed?: number;
   /** Niveles que hacen falta para sumar un golpe más; por defecto, 2. */
   step?: number;
+  /** Nunca crece: ni con los niveles ni al evolucionar. */
+  fixed?: boolean;
   /** Lo que cambia con cada evolución; sin esto, `GROW`. */
   grow?: Grow;
 }
@@ -39,15 +41,15 @@ export const SKILLS: Skill[] = [
   { id: 'estela_ardiente', element: 'fuego', name: 'Estela ardiente', text: 'Dejas llamas por donde caminas.', kind: 'trail', cooldown: 0.45, power: 0.25, radius: 42, count: 1, grow: { size: 1.1, power: 1.6, rate: 0.85 } },
 
   { id: 'lluvia_carambanos', element: 'hielo', name: 'Carámbanos', text: 'Lanzas carámbanos en todas direcciones.', kind: 'radial', cooldown: 2.6, power: 1.2, radius: 10, count: 8 },
-  { id: 'ventisca', element: 'hielo', name: 'Ventisca', text: 'Un aura helada daña y enfría a quien se acerca.', kind: 'aura', cooldown: 0.5, power: 0.45, radius: 135, count: 1 },
+  { id: 'ventisca', element: 'hielo', name: 'Ventisca', text: 'Un halo de cristales helados frena y cristaliza a quien entra.', kind: 'aura', cooldown: 0.5, power: 0.45, radius: 135, count: 1 },
   { id: 'estallido_glacial', element: 'hielo', name: 'Estallido glacial', text: 'Una onda que congela al instante.', kind: 'nova', cooldown: 6, power: 2, radius: 230, count: 1 },
 
   { id: 'abanico_sagrado', element: 'luz', name: 'Abanico sagrado', text: 'Un círculo de lanzas a la velocidad de la luz.', kind: 'radial', cooldown: 1.9, power: 1.2, radius: 10, count: 9, speed: 1150, grow: { size: 1.1, power: 1.35, rate: 0.6, count: 1 } },
   { id: 'juicio', element: 'luz', name: 'Juicio', text: 'Columnas de luz caen sobre los enemigos.', kind: 'strikes', cooldown: 1.7, power: 2.1, radius: 66, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
   { id: 'rayo_sagrado', element: 'luz', name: 'Rayo sagrado', text: 'Un haz atraviesa toda la pantalla.', kind: 'beam', cooldown: 2.8, power: 4, radius: 34, count: 1, grow: { size: 1.2, power: 1.6, rate: 0.72 } },
 
-  { id: 'desgarro', element: 'oscuridad', name: 'Desgarro', text: 'Abres grietas en el espacio sobre los enemigos.', kind: 'strikes', cooldown: 2.7, power: 1.5, radius: 82, count: 1, leavesZone: true, step: 4, grow: { size: 1.06, power: 1.25, rate: 0.85 } },
-  { id: 'danza_guadanas', element: 'oscuridad', name: 'Danza de guadañas', text: 'Guadañas espectrales giran a tu alrededor.', kind: 'orbit', cooldown: 0.35, power: 0.45, radius: 125, count: 2, grow: { size: 1.09, power: 1.4, rate: 0.8 } },
+  { id: 'desgarro', element: 'oscuridad', name: 'Desgarro', text: 'Abres grietas en el espacio sobre los enemigos.', kind: 'strikes', cooldown: 2.3, power: 3, radius: 58, count: 2, leavesZone: true, step: 4, grow: { size: 1.06, power: 1.25, rate: 0.85 } },
+  { id: 'danza_guadanas', element: 'oscuridad', name: 'Danza de guadañas', text: 'Guadañas espectrales giran a tu alrededor.', kind: 'orbit', cooldown: 0.35, power: 0.78, radius: 125, count: 2, grow: { size: 1.09, power: 1.4, rate: 0.8 } },
   { id: 'llamas_negras', element: 'oscuridad', name: 'Llamas negras', text: 'Un aura que quema y te devuelve vida.', kind: 'aura', cooldown: 0.5, power: 0.25, radius: 125, count: 1, leech: 0.012, grow: { size: 1.09, power: 1.7, rate: 0.8 } },
 
   { id: 'cadena', element: 'rayo', name: 'Relámpago en cadena', text: 'Un rayo salta de enemigo en enemigo.', kind: 'chain', cooldown: 1.7, power: 2.2, radius: 230, count: 5, grow: { size: 1.15, power: 1.65, rate: 0.8 } },
@@ -56,19 +58,19 @@ export const SKILLS: Skill[] = [
 
   { id: 'geiser', element: 'agua', name: 'Géiser', text: 'Columnas de agua brotan bajo los enemigos.', kind: 'strikes', cooldown: 1.8, power: 2, radius: 66, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
   { id: 'marea', element: 'agua', name: 'Marea viva', text: 'Una muralla de agua se abre a tu alrededor.', kind: 'nova', cooldown: 2.8, power: 1.6, radius: 185, count: 1, grow: { size: 1.1, power: 1.4, rate: 0.78 } },
-  { id: 'burbujas', element: 'agua', name: 'Burbujas', text: 'Esferas de agua giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 115, count: 3, step: 3, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
+  { id: 'burbujas', element: 'agua', name: 'Burbujas', text: 'Esferas de agua que estallan al tocar a un enemigo y se vuelven a formar.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 115, count: 3, step: 3, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
 
   { id: 'tornado', element: 'viento', name: 'Tornado', text: 'Remolinos levantan a los enemigos cercanos.', kind: 'strikes', cooldown: 1.7, power: 1.9, radius: 64, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
   { id: 'cuchillas', element: 'viento', name: 'Cuchillas de viento', text: 'Medias lunas de aire salen en todas direcciones.', kind: 'radial', cooldown: 2, power: 1.2, radius: 14, count: 7, speed: 820, grow: { size: 1.1, power: 1.35, rate: 0.7, count: 1 } },
-  { id: 'ojo_huracan', element: 'viento', name: 'Ojo del huracán', text: 'Un remolino corta y aleja a quien se acerca.', kind: 'aura', cooldown: 0.5, power: 0.38, radius: 128, count: 1, grow: { size: 1.09, power: 1.6, rate: 0.82 } },
+  { id: 'chakram', element: 'viento', name: 'Chakram del céfiro', text: 'Un disco de aire atraviesa a los enemigos y vuelve a tu mano.', kind: 'boomerang', cooldown: 2.1, power: 2.1, radius: 24, count: 1, step: 4, speed: 780, grow: { size: 1.12, power: 1.4, rate: 0.82 } },
 
   { id: 'terremoto', element: 'tierra', name: 'Terremoto', text: 'El suelo se parte y levanta rocas a tu alrededor.', kind: 'nova', cooldown: 3, power: 1.7, radius: 180, count: 1, grow: { size: 1.1, power: 1.4, rate: 0.78 } },
   { id: 'pilares', element: 'tierra', name: 'Pilares de roca', text: 'Picos de piedra atraviesan a los enemigos.', kind: 'strikes', cooldown: 1.9, power: 2, radius: 64, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
   { id: 'rocas', element: 'tierra', name: 'Rocas orbitales', text: 'Rocas ardientes giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 118, count: 2, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
 
-  { id: 'dagas_eternas', element: 'tiempo', name: 'Dagas eternas', text: 'Dagas arcoíris salen disparadas en círculo.', kind: 'radial', cooldown: 2, power: 1.2, radius: 11, count: 8, speed: 900, grow: { size: 1.1, power: 1.35, rate: 0.7, count: 1 } },
-  { id: 'grieta', element: 'tiempo', name: 'Grieta temporal', text: 'El tiempo se rompe bajo los enemigos.', kind: 'strikes', cooldown: 1.7, power: 2, radius: 66, count: 2, step: 3, grow: { size: 1.07, power: 1.25, rate: 0.84 } },
-  { id: 'engranajes', element: 'tiempo', name: 'Engranajes', text: 'Engranajes de un reloj eterno giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 120, count: 3, step: 3, grow: { size: 1.09, power: 1.4, rate: 0.82 } },
+  { id: 'dagas_eternas', element: 'tiempo', name: 'Dagas eternas', text: 'Dagas arcoíris salen disparadas en círculo.', kind: 'radial', cooldown: 2, power: 1.2, radius: 11, count: 8, speed: 900, step: 2, fixed: true, grow: { size: 1, power: 1.75, rate: 0.8, count: 0 } },
+  { id: 'grieta', element: 'tiempo', name: 'Grieta temporal', text: 'El tiempo se rompe bajo los enemigos.', kind: 'strikes', cooldown: 1.7, power: 2, radius: 62, count: 2, step: 3, fixed: true, grow: { size: 1, power: 1.5, rate: 0.84, count: 0 } },
+  { id: 'engranajes', element: 'tiempo', name: 'Engranajes', text: 'Engranajes de un reloj eterno giran a tu alrededor.', kind: 'orbit', cooldown: 0.4, power: 0.55, radius: 120, count: 3, step: 3, fixed: true, grow: { size: 1, power: 1.6, rate: 0.82, count: 0 } },
 ];
 
 /** Nombres de las 3 evoluciones de cada ataque y de cada arma. */
@@ -93,7 +95,7 @@ export const EVOLUTION_NAMES: Record<string, [string, string, string]> = {
   burbujas: ['Perlas del mar', 'Corona de mareas', 'Lunas de agua'],
   tornado: ['Torbellino', 'Ciclón', 'Dedos del cielo'],
   cuchillas: ['Hojas del vendaval', 'Danza de hojas', 'Mil brisas cortantes'],
-  ojo_huracan: ['Remolino esmeralda', 'Vórtice salvaje', 'Corazón del huracán'],
+  chakram: ['Discos gemelos', 'Órbita del vendaval', 'Corona de tempestades'],
   terremoto: ['Falla sísmica', 'Cataclismo', 'Fin del continente'],
   pilares: ['Colmillos de piedra', 'Bosque de obsidiana', 'Espinas del mundo'],
   rocas: ['Cinturón de rocas', 'Lunas de magma', 'Planetas menores'],
@@ -119,15 +121,16 @@ const GROW: Grow = { size: 1.25, power: 1.5, rate: 0.8 };
 export function skillAt(s: Skill, level: number) {
   const { n, evo } = split(level);
   const g = s.grow ?? GROW;
-  const extra = s.kind === 'radial' ? n + (g.count ?? 3) * evo
-    : s.kind === 'strikes' || s.kind === 'orbit' || s.kind === 'chain' ? Math.floor(n / (s.step ?? 2)) + (g.count ?? 1) * evo : 0;
+  const extra = s.kind === 'radial' ? Math.floor(n / (s.step ?? 1)) + (g.count ?? 3) * evo
+    : s.kind === 'strikes' || s.kind === 'orbit' || s.kind === 'chain' || s.kind === 'boomerang' ? Math.floor(n / (s.step ?? 2)) + (g.count ?? 1) * evo : 0;
   return {
     power: s.power * (1 + 0.16 * n) * g.power ** evo,
-    radius: s.radius * (1 + 0.04 * n) * g.size ** evo,
+    radius: s.fixed ? s.radius : s.radius * (1 + 0.04 * n) * g.size ** evo,
     cooldown: s.cooldown * (1 - 0.035 * n) * g.rate ** evo,
     count: s.count + extra,
     /** Tamaño de lo que gira alrededor. */
-    reach: 34 * 1.2 ** evo,
+    reach: s.fixed ? 34 : 34 * 1.2 ** evo,
+    fixed: !!s.fixed,
     evo,
   };
 }

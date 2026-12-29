@@ -29,3 +29,12 @@ Las hojas originales no están en el repositorio.
 3. `python -I scripts/tiempo.py PROYECTO tiempo montar` guarda las tiras y `sprite.json`.
 
 La grieta, la capucha y las piernas se componen por capas, porque ahí los intermedios salen borrosos.
+
+### Movimiento fluido de los demás
+
+- `fluido.py PROYECTO personaje pedir|montar`: 16 pasos al caminar e intermedios de RIFE en el resto. Los que salen manchados se cambian por un fundido (`clean`). Rehace las tiras de `gen.py` y `gen4.py`; Rayo solo cambia daño y caída, a partir de sus tiras originales.
+- `lanzar.py PROYECTO personaje --guardar`: el gesto de lanzar la bomba, y en `sprite.json` dónde está la mano en cada cuadro.
+- `formas.py PROYECTO tierra|oscuridad pedir|montar --guardar`: golpe al suelo de Tierra y pose agotada de Oscuridad.
+- `demonio.py PROYECTO pedir|montar`: forma demonio de Oscuridad, a partir de sus láminas.
+
+Orden: `fluido.py` y después los otros dos, porque todos escriben en `sprite.json`.

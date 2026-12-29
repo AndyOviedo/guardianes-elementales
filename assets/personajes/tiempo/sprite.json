@@ -12,14 +12,16 @@
   "herido": 156,
   "herido_grave": 156,
   "morir": 176,
-  "recargar": 140,
+  "recargar": 148,
   "gesto_galleta": 216,
   "gesto_capucha": 140,
-  "chasquido": 212,
-  "reloj": 152,
+  "chasquido": 220,
+  "reloj": 160,
   "gesto_grieta": 280,
-  "reloj_caminando": 152,
-  "chasquido_caminando": 212
+  "reloj_caminando": 160,
+  "chasquido_caminando": 220,
+  "lanzar": 156,
+  "lanzar_caminando": 156
  },
  "alto": 192,
  "pie": 188,
@@ -47,7 +49,9 @@
   "reloj": 24,
   "reloj_caminando": 24,
   "chasquido": 26,
-  "chasquido_caminando": 26
+  "chasquido_caminando": 26,
+  "lanzar": 26,
+  "lanzar_caminando": 26
  },
  "orden": {
   "herido_grave": [
@@ -749,5 +753,71 @@
   "atacar_caminando_arriba_derecha": 7,
   "reloj_caminando": 15,
   "chasquido_caminando": 10
- }
+ },
+ "mano": [
+  [
+   0.683,
+   0.78
+  ],
+  [
+   0.829,
+   0.731
+  ],
+  [
+   0.95,
+   0.58
+  ],
+  [
+   0.93,
+   0.409
+  ],
+  [
+   0.835,
+   0.301
+  ],
+  [
+   0.757,
+   0.253
+  ],
+  [
+   0.709,
+   0.236
+  ],
+  [
+   0.69,
+   0.23
+  ],
+  [
+   0.669,
+   0.223
+  ],
+  [
+   0.867,
+   0.294
+  ],
+  [
+   1.001,
+   0.46
+  ],
+  [
+   0.983,
+   0.599
+  ],
+  [
+   0.921,
+   0.677
+  ],
+  [
+   0.852,
+   0.725
+  ],
+  [
+   0.77,
+   0.761
+  ],
+  [
+   0.683,
+   0.78
+  ]
+ ]
 }

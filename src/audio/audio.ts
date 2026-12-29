@@ -1,3 +1,4 @@
+import { readChoices, type Place } from './lugares';
 import type { Fx, World } from '../core/world';
 import type { Element } from '../data/characters';
 import catalog from '../../assets/sonido/musica/canciones.json';
@@ -5,7 +6,7 @@ import catalog from '../../assets/sonido/musica/canciones.json';
 /** Una canción del catálogo. `uso` dice cuándo suena. */
 export interface Song { id: string; titulo: string; uso: string; animo: string; bpm: number; tono: string; segundos: number; instrumentos: string[] }
 export const SONGS: Song[] = catalog;
-export type Mood = 'menu' | 'partida' | 'jefe' | 'victoria' | 'derrota';
+export type Mood = 'menu' | 'tienda' | 'partida' | 'jefe' | 'victoria' | 'derrota';
 
 const urls = (files: Record<string, string>) => new Map(Object.entries(files).map(([p, u]) => [p.split('/').pop()!.replace(/\.\w+$/, ''), u]));
 const EFFECTS = urls(import.meta.glob<string>('/assets/sonido/efectos/*.{wav,mp3,ogg}', { eager: true, query: '?url', import: 'default' }));
@@ -88,7 +89,7 @@ export function sfx(name: string, { vol = 1, rate = 1, pan = 0, gap = 0.05, key 
 
 let speaking: AudioBufferSourceNode | undefined;
 /** El personaje habla en japonés: el nombre de su especial, o su frase al evolucionar un ataque. */
-export function say(who: Element = hero, line: '' | 'evolucion_' = ''): void {
+export function say(who: Element = hero, line: '' | 'evolucion_' | 'agotada_' | 'danza_' = ''): void {
   const b = buffers.get(`voz_${line}${who}`);
   if (!ctx || !voiceBus || !b || ctx.state !== 'running' || !volumes.voices) return;
   speaking?.stop();
@@ -112,7 +113,7 @@ export function soundOf(f: Fx, w: World): void {
     case 'strike': return sfx(`golpe_${el}`, { vol: w.act ? 0.2 : 0.42, rate: vary(), pan, gap: 0.09 });
     case 'blast': return sfx('estallido', { vol: 0.3, rate: vary(0.12), pan, gap: 0.09 });
     case 'aura': return sfx(el === 'hielo' || el === 'viento' ? 'ventisca' : 'llamas', { vol: 0.26, rate: vary(0.05), pan, gap: 0.62 });
-    case 'bomb': sfx('estallido', { vol: f.evolved ? 0.9 : 0.6, rate: f.evolved ? 0.55 : 0.75, gap: 0.1, key: true }); return sfx(`nova_${el}`, { vol: f.evolved ? 0.85 : 0.6, rate: 0.85, gap: 0.1, key: true });
+    case 'bomb': sfx('estallido', { vol: 0.9, rate: 0.55, gap: 0.1, key: true }); return sfx(`nova_${el}`, { vol: 0.85, rate: 0.85, gap: 0.1, key: true });
     case 'bombed': return sfx(`golpe_${el}`, { vol: 0.4, rate: vary(), pan, gap: 0.05 });
     case 'beam': return sfx('haz', { vol: 0.45, rate: vary(0.04), pan, gap: 0.14 });
     case 'charged': return sfx('cadena', { vol: 0.6, rate: 0.62, gap: 0.2, key: true });
@@ -124,11 +125,25 @@ export function soundOf(f: Fx, w: World): void {
     case 'echo': return sfx('ataque_tiempo', { vol: 0.2, rate: 1.35 * vary(), pan, gap: 0.09 });
     case 'rift': return w.act ? undefined : sfx('golpe_tiempo', { vol: 0.42, rate: vary(), pan, gap: 0.12 });
     case 'slam': return;
+    case 'toss': return sfx('dash', { vol: 0.45, rate: 1.35, key: true });
+    case 'pop': return sfx('exp', { vol: 0.3, rate: 0.62 * vary(0.12), pan, gap: 0.06 });
+    case 'claw': return sfx('golpe_oscuridad', { vol: 0.3, rate: 1.3 * vary(), pan, gap: 0.08 });
+    case 'cocoon': return sfx('tiempo', { vol: 0.6, rate: 0.7, key: true });
+    case 'demon': return sfx('nova_oscuridad', { vol: 0.95, rate: 0.62, key: true });
+    case 'rage': return sfx('especial_oscuridad', { vol: 0.55, rate: 1.1, key: true });
+    case 'rip':
+      if (!f.last) return sfx('ataque_oscuridad', { vol: 0.42, rate: 1.6 * vary(0.16), key: true });
+      sfx('golpe_tierra', { vol: 0.7, rate: 0.7, key: true });
+      return sfx('nova_oscuridad', { vol: 1, rate: 0.72, key: true });
+    case 'undemon': return sfx('nova_oscuridad', { vol: 0.5, rate: 1.5, key: true });
     case 'special': return sfx(`especial_${el}`, { vol: 0.9, gap: 0.5, key: true });
     case 'dash': return sfx('dash', { vol: 0.5, rate: vary(0.05), key: true });
     case 'ward': return sfx('escudo', { vol: 0.6, key: true });
     case 'warded': return sfx('escudo_golpe', { vol: 0.45, rate: vary(), gap: 0.1, key: true });
     case 'wardEnd': return sfx('escudo_golpe', { vol: 0.4, rate: 0.6, key: true });
+    case 'stasis': return sfx('tiempo', { vol: 0.9, rate: 0.8, key: true });
+    case 'blitz': return sfx('especial_luz', { vol: 0.5, rate: 1.7, key: true });
+    case 'stasisEnd': return sfx('tiempo_fin', { vol: 0.8, key: true });
     case 'slow': return sfx('tiempo', { vol: 0.8, key: true });
     case 'slowEnd': return sfx('tiempo_fin', { vol: 0.6, key: true });
     case 'hurt': return sfx(f.grave ? 'herido_grave' : 'herido', { vol: 0.6, rate: vary(0.05), gap: 0.12, key: true });
@@ -153,7 +168,20 @@ type Element2 = globalThis.Element | null;
 
 // --- Música -------------------------------------------------------------------
 
+/** Lugares a los que se les puede elegir canción. */
+const CHOICES = 'guardianes-elementales:musica';
+/** Canción elegida en cada lugar. Sin elegir, suenan las suyas en automático. */
+export const choices: Partial<Record<Place, string>> = readChoices((() => { try { return localStorage.getItem(CHOICES); } catch { return null; } })());
+export function choose(place: Place, id: string | undefined): void {
+  if (id) choices[place] = id; else delete choices[place];
+  try { localStorage.setItem(CHOICES, JSON.stringify(choices)); } catch { /* dura hasta cerrar */ }
+}
+const placeOf = (m: Mood | undefined): Place => (m === 'victoria' || m === 'derrota' ? 'resultado' : m ?? 'menu');
+
 let mood: Mood | undefined;
+/** La caja de música suena por encima del ambiente hasta que se cierra. */
+let box = false;
+let held = false;
 let hero: Element = 'fuego';
 let queue: string[] = [];
 let current: { song: Song; el: HTMLAudioElement; gain: number; out: boolean } | undefined;
@@ -172,13 +200,17 @@ export function shuffled(ids: string[], last?: string, rng: () => number = Math.
 const used = (...u: string[]) => SONGS.filter((s) => u.includes(s.uso) && MUSIC.has(s.id)).map((s) => s.id);
 
 function refill(first: boolean): string[] {
-  const last = current?.song.id;
+  const last = current?.song.id, own = choices[placeOf(mood)];
+  // La caja sigue con la siguiente de la lista.
+  if (box) return [SONGS[(SONGS.findIndex((s) => s.id === last) + 1) % SONGS.length].id];
+  if (own) return [own];
   switch (mood) {
     case 'jefe': return shuffled(used('jefe'), last);
     case 'victoria': return [...used('victoria'), ...used('calma'), ...used('menu')];
     case 'derrota': return [...used('calma'), ...used('menu')];
     // La partida abre con el tema del personaje y sigue con las de combate.
     case 'partida': return first ? [...used(hero), ...shuffled(used('combate'))] : shuffled([...used('combate'), ...used(hero)], last);
+    case 'tienda': return shuffled(used('tienda'), last);
     default: return [...used('menu'), ...used('calma')];
   }
 }
@@ -188,6 +220,8 @@ function next(first = false): void {
   const id = queue.shift();
   const song = SONGS.find((s) => s.id === id);
   if (!song) return;
+  // Si toca la misma en los dos sitios, sigue sonando sin volver a empezar.
+  if (current && current.song === song && !current.el.ended) return;
   if (current) { current.out = true; leaving.add(current); }
   const el = new Audio(MUSIC.get(song.id));
   el.volume = 0;
@@ -204,7 +238,28 @@ export function setMood(m: Mood, who: Element = hero): void {
   mood = m;
   hero = who;
   queue = [];
-  next(!back);
+  if (!box) next(!back);
+}
+
+// --- Caja de música
+
+/** Pone una canción de la lista, o pausa y sigue si es la que ya suena. */
+export function playSong(id: string): void {
+  if (box && current?.song.id === id) { held = !held; return; }
+  box = true; held = false;
+  queue = [id];
+  next();
+}
+export const boxState = () => ({ id: box ? current?.song.id : undefined, held, at: current?.el.currentTime || 0, of: current?.song.segundos ?? 0 });
+export function seekSong(part: number): void {
+  if (box && current && Number.isFinite(current.el.duration)) current.el.currentTime = part * current.el.duration;
+}
+/** Al salir vuelve la música del lugar. */
+export function closeBox(): void {
+  const was = box, own = choices[placeOf(mood)];
+  box = held = false;
+  queue = [];
+  if (was || (own && current?.song.id !== own)) next(true);
 }
 export const setDuck = (on: boolean): void => { duckTo = on ? 0.4 : 1; };
 export const nowPlaying = (): Song | undefined => (blocked ? undefined : current?.song);
@@ -212,7 +267,7 @@ export const nowPlaying = (): Song | undefined => (blocked ? undefined : current
 setInterval(() => {
   const step = 0.05;
   duck += (duckTo - duck) * 0.15;
-  const quiet = blocked || document.hidden || !volumes.music;
+  const quiet = blocked || document.hidden || !volumes.music || held;
   for (const t of current ? [current, ...leaving] : [...leaving]) {
     t.gain = Math.max(0, Math.min(1, t.gain + (t.out ? -step : step * 1.4)));
     t.el.volume = Math.min(1, t.gain * duck * volumes.music ** 2 * 0.9);

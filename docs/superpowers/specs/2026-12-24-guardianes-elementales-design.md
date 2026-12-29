@@ -181,3 +181,35 @@ Donde contradigan lo anterior, vale esto.
 - **Gran tsunami:** dura 3,2 s; un dragón de agua da vueltas y se deshace en burbujas.
 - **Equipo, cartas, barras y viñetas** de los cuatro: láminas definitivas (`herramientas/interfaz/laminas4.py`). `cuatro.py` queda solo como referencia.
 - **Tiempo, personaje especial:** supera a todos en cada estadística. Costará 999.999 monedas; sigue abierto hasta que se decida activarlo.
+
+## Tiempo sin tapar la pantalla y modo de prueba (28-12-2026)
+
+- **Tiempo no crece:** sus habilidades (`fixed`) y su arma mantienen el tamaño del nivel 1; mejorar da daño y velocidad. Solo se aplica a este personaje.
+- **Paradoja:** las dagas del conjunto atrapan 3 s a quien golpean: monstruos al 35 % de velocidad y jefes al 65 % (`LINGER`).
+- **Gestos:** uno al azar tras 60 s sin moverse (`IDLE_AFTER`); antes, nada.
+- **Modo de prueba:** se activa en el menú (apagado de inicio). Al empezar cada combate, o con H, se eligen niveles, evoluciones y conjuntos. El equipo es prestado (`lend`) y nunca se guarda; el tiempo no cuenta como récord. Experiencia, monedas y botín sí cuentan.
+
+## Bomba, forma demonio y animaciones fluidas (28-12-2026)
+
+- **Bomba elemental:** sin carta ni niveles; siempre alcanza a todo lo que se ve. Cuesta 4000 en la tienda. Los nueve la lanzan con la mano (`TOSS`): sale a los 0,38 s y estalla a los 0,82 s.
+- **Furia del titán:** tres golpes al suelo con los dos puños (`SLAMS`); el último tarda más y hace la mayor parte del daño.
+- **Viento:** cuchillas de aire y tornados en 3D. `Ojo del huracán` se sustituye por `Chakram del céfiro`, un disco que va y vuelve.
+- **Burbujas:** revientan al tocar a un enemigo y nacen de nuevo (`BUBBLE`); evolucionadas ya no revientan.
+- **Oscuridad:** tajo de guadaña en 3D, grietas de Desgarro más pequeñas y guadañas en un solo círculo que se abre y se cierra.
+- **Forma demonio (`DEMON`):** es el especial Eclipse carmesí. Se transforma en 1,4 s y pasa 7 s volando a 1,9 veces su velocidad, invulnerable y con garras a distancia. No carga el especial. Cuando quedan 1,9 s lanza la Danza de garras (`RAGE`), con su viñeta: 6 zarpazos y un remate sobre todo lo que se ve. Al acabar vuelve a ser ella entre humo y plumas y descansa 1,6 s, invulnerable.
+- **Ventisca (`HALO`):** halo de cristales en el suelo; quien entra va al 55 % de su velocidad (jefes, 80 %) y se cristaliza.
+- **Juicio celestial:** 20 embestidas en 2,4 s.
+- **Fluidez:** 16 pasos al caminar, cuadros intermedios en golpes, daño y caída, giros que pasan por las vistas vecinas y fundido de 0,1 s entre posturas (`turn`, `melt`).
+
+## Tiempo detenido y portada (28 de diciembre)
+
+- **Fin del tiempo:** tras su animación, los enemigos quedan al 3 % de velocidad durante 10 s (`STASIS`) y el personaje se mueve normal. En el último segundo sale la segunda viñeta, "Instante infinito", y embiste 14 veces de borde a borde sin que nada lo hiera. Mientras dura, el especial no se carga.
+- **Forma demonio:** el dash bate las alas.
+- **Portada:** marco con el último personaje usado (se recuerda en el dispositivo), carrusel con flechas, puntos, teclado o deslizando, y cinco botones. "Modos de juego" queda anunciado; sonido, nombres, cuenta y modo de prueba están en Opciones.
+
+## Menús, tienda y música (28 de diciembre)
+
+- **Nombre:** Elemental Warriors: Survivors. El logotipo es provisional.
+- **Nuevo juego** abre la selección de personaje; la partida empieza al pulsar Empezar.
+- **Tienda** (`src/ui/shop.ts`): Equipo, Objetos, Vender y Recuperar. Toda compra o venta se confirma en su ventana, con cantidad y saldo final.
+- **Música por lugar** (`src/audio/lugares.ts`): menú, tienda, partida, jefes y fin de partida. Sin elegir, es automática. Se elige en Opciones, Caja de música, y se guarda en el dispositivo.

@@ -128,8 +128,8 @@ def group(im, spots, n=192):
     for x, y, s, a in spots: q = im.resize((s, s), Image.LANCZOS).rotate(a, Image.BICUBIC); p = Image.new('RGBA', (n, n)); p.paste(q, (x - s // 2, y - s // 2)); o.alpha_composite(p)
     return fit(o, n)
 def cards():
-    icons = {'geiser': fit(frame('golpe_agua', 5)), 'marea': fit(frame('ola_agua', 3)), 'burbujas': group(frame('giro_agua', 0), [(66, 118, 110, 0), (134, 78, 92, 0), (138, 146, 62, 0)]),
-             'tornado': fit(frame('tornado_viento', 2)), 'cuchillas': group(frame('proyectil_viento', 0), [(60, 96, 150, 0), (100, 96, 150, 0), (140, 96, 150, 0)]), 'ojo_huracan': fit(frame('vortice_viento', 3)),
+    icons = {'geiser': fit(frame('golpe_agua', 5)), 'marea': fit(frame('ola_agua', 3)), 'burbujas': group(frame('burbuja3d_agua', 0), [(66, 118, 110, 0), (134, 78, 92, 0), (138, 146, 62, 0)]),
+             'tornado': fit(frame('tornado_viento', 2)), 'cuchillas': group(frame('proyectil3d_viento', 2), [(60, 96, 150, 0), (100, 96, 150, 0), (140, 96, 150, 0)]), 'chakram': fit(frame('chakram_viento', 2)),
              'terremoto': fit(frame('onda_tierra', 7)), 'pilares': fit(frame('picos_tierra_a', 7)), 'rocas': group(fit(frame('giro_tierra', 0), 128), [(70, 116, 112, 0), (138, 70, 84, 60), (146, 146, 56, 120)]),
              'dagas_eternas': group(frame('daga_arcoiris', 0), [(96, 96, 150, a) for a in (20, 55, 90, 125, 160)]), 'grieta': fit(frame('golpe_tiempo', 5)), 'engranajes': group(frame('engranaje_oro', 0), [(74, 112, 128, 0), (142, 64, 84, 18)])}
     q = Image.new('RGBA', (192, 192)); base = frame('onda_tierra', 7).resize((192, 192), Image.LANCZOS); q.alpha_composite(base, (0, 22)); q.alpha_composite(frame('picos_tierra_a', 7).resize((140, 140), Image.LANCZOS), (26, 6)); icons['terremoto'] = fit(q)

@@ -1,5 +1,5 @@
 """Voces japonesas de los especiales, con VOICEVOX CORE (https://github.com/VOICEVOX/voicevox_core).
-Uso: python -I generar.py carpeta_voicevox salida [personaje]
+Uso: python -I generar.py carpeta_voicevox salida [personaje [text|evo|agotada|danza]]
 La carpeta lleva lib/ (paquete voicevox_core), d/ (onnxruntime y diccionario) y m/ (modelos .vvm).
 Al publicar hay que nombrar a cada voz: están en assets/CREDITOS.md."""
 import sys, wave, io
@@ -19,7 +19,7 @@ VOICES = {
     # Joven, voz normal: 春日部つむぎ
     'luz': dict(vvm=0, style=8, text='天界の、審判！', evo='進化完了です！', speed=1.64, pitch=0.0, inton=1.25, vol=1.15),
     # Joven y seductora: 九州そら (セクシー)
-    'oscuridad': dict(vvm=2, style=17, text='深紅の、月蝕。', evo='進化完了。うふふ。', speed=1.5, pitch=-0.02, inton=1.2, vol=1.15),
+    'oscuridad': dict(vvm=2, style=17, text='深紅の、月蝕。', evo='進化完了。うふふ。', agotada='もう、限界。疲れたわ。', danza='まそう、らんぶ！', speed=1.5, pitch=-0.02, inton=1.2, vol=1.15),
     # Chico joven y animado: 玄野武宏 (喜び)
     'rayo': dict(vvm=10, style=39, text='終焉の、嵐！', evo='よっしゃ、進化完了！', speed=1.73, pitch=0.03, inton=1.5, vol=1.3),
     # Joven, sereno y seguro: 玄野武宏 (喜び), más grave y contenido
@@ -29,7 +29,7 @@ VOICES = {
     # Rudo y potente: 玄野武宏 (ツンギレ), muy grave
     'tierra': dict(vvm=10, style=40, text='巨神の、怒り！', evo='進化完了！かかってこい！', speed=1.62, pitch=-0.09, inton=1.5, vol=1.4),
     # Tranquilo y misterioso: 玄野武宏 (悲しみ)
-    'tiempo': dict(vvm=10, style=41, text='トキの、終焉。', evo='進化、完了。時間だ。', speed=1.5, pitch=0.0, inton=1.1, vol=1.2),
+    'tiempo': dict(vvm=10, style=41, text='トキの、終焉。', evo='進化、完了。時間だ。', danza='無限の、刹那！', speed=1.5, pitch=0.0, inton=1.1, vol=1.2),
 }
 
 # Ajuste fino en dB, a oído.
@@ -51,13 +51,14 @@ ort = next((VV / 'd').rglob('voicevox_onnxruntime.dll'))
 syn = Synthesizer(Onnxruntime.load_once(filename=str(ort)), OpenJtalk(str(next((VV / 'd').glob('open_jtalk_dic*')))))
 OUT.mkdir(parents=True, exist_ok=True)
 loaded = set()
-for who, v, kind in [(w, v, k) for w, v in VOICES.items() for k in ('text', 'evo')]:
+for who, v, kind in [(w, v, k) for w, v in VOICES.items() for k in ('text', 'evo', 'agotada', 'danza') if k in v]:
     if len(sys.argv) > 3 and who != sys.argv[3]: continue
+    if len(sys.argv) > 4 and kind != sys.argv[4]: continue
     if v['vvm'] not in loaded:
         with VoiceModelFile.open(str(VV / 'm' / f"{v['vvm']}.vvm")) as m: syn.load_voice_model(m)
         loaded.add(v['vvm'])
     q = syn.create_audio_query(v[kind], v['style'])
-    q.speed_scale, q.pitch_scale, q.intonation_scale, q.volume_scale = v['speed'], v['pitch'], v['inton'], v['vol']
+    q.speed_scale, q.pitch_scale, q.intonation_scale, q.volume_scale = v['speed'] * (0.82 if kind == 'agotada' else 1), v['pitch'], v['inton'], v['vol']
     q.pre_phoneme_length, q.post_phoneme_length = 0.02, 0.1
     kana = [m.text for p in q.accent_phrases for m in p.moras]
     f0 = [m.pitch for p in q.accent_phrases for m in p.moras if m.pitch > 0]
@@ -74,6 +75,6 @@ for who, v, kind in [(w, v, k) for w, v in VOICES.items() for k in ('text', 'evo
         d = int(sr * delay); out[d:d + len(x)] += x * g
     out *= 10 ** ((-14 + TRIM.get(who, 0) - loudness(out, sr)) / 20)
     out = np.tanh(out / 0.95) * 0.95
-    with wave.open(str(OUT / f"{'evolucion_' if kind == 'evo' else ''}{who}.wav"), 'wb') as o:
+    with wave.open(str(OUT / f"{ {'evo': 'evolucion_', 'agotada': 'agotada_', 'danza': 'danza_'}.get(kind, '') }{who}.wav"), 'wb') as o:
         o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr); o.writeframes((out * 32767).astype('<i2').tobytes())
     print(who, ''.join(kana), f'{len(x) / sr:.2f}s', f'tono {np.exp(np.mean(f0)):.0f} Hz ({np.exp(min(f0)):.0f}-{np.exp(max(f0)):.0f})', f'pico {np.abs(out).max():.2f}', f'volumen {loudness(out, sr):.1f} LUFS')

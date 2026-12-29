@@ -18,5 +18,17 @@
   {"id":"ultima_llama","titulo":"Última Llama","uso":"combate","animo":"Emotiva y valiente","bpm":156,"tono":"G# menor","segundos":104,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
   {"id":"sin_retirada","titulo":"Sin Retirada","uso":"combate","animo":"Marcial y firme","bpm":166,"tono":"C menor","segundos":98,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
   {"id":"el_mas_fuerte","titulo":"El Más Fuerte","uso":"jefe","animo":"Batalla final","bpm":184,"tono":"F# menor","segundos":89,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
-  {"id":"victoria_al_amanecer","titulo":"Victoria al Amanecer","uso":"victoria","animo":"Triunfal y alegre","bpm":148,"tono":"A mayor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]}
+  {"id":"victoria_al_amanecer","titulo":"Victoria al Amanecer","uso":"victoria","animo":"Triunfal y alegre","bpm":148,"tono":"A mayor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"marea_de_plata","titulo":"Marea de Plata","uso":"agua","animo":"Fluida y majestuosa","bpm":152,"tono":"E menor","segundos":107,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"alas_del_cefiro","titulo":"Alas del Céfiro","uso":"viento","animo":"Ligera y aventurera","bpm":178,"tono":"D mayor","segundos":90,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"corazon_de_roca","titulo":"Corazón de Roca","uso":"tierra","animo":"Robusta y tribal","bpm":138,"tono":"A menor","segundos":118,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"reloj_sin_horas","titulo":"Reloj sin Horas","uso":"tiempo","animo":"Misteriosa y deslumbrante","bpm":170,"tono":"C# menor","segundos":96,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"guerreros_elementales","titulo":"Guerreros Elementales","uso":"menu","animo":"Himno heroico","bpm":144,"tono":"B menor","segundos":113,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"puerta_de_estrellas","titulo":"Puerta de Estrellas","uso":"menu","animo":"Soñadora y nocturna","bpm":118,"tono":"F mayor","segundos":137,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"bazar_de_medianoche","titulo":"Bazar de Medianoche","uso":"tienda","animo":"Exótica y juguetona","bpm":124,"tono":"D menor","segundos":131,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"monedas_al_viento","titulo":"Monedas al Viento","uso":"tienda","animo":"Alegre y desenfadada","bpm":132,"tono":"G mayor","segundos":123,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"el_mercader_errante","titulo":"El Mercader Errante","uso":"tienda","animo":"Vals de feria","bpm":150,"tono":"A menor","segundos":106,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"noche_de_cenizas","titulo":"Noche de Cenizas","uso":"combate","animo":"Oscura y veloz","bpm":174,"tono":"F menor","segundos":94,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"pulso_de_batalla","titulo":"Pulso de Batalla","uso":"combate","animo":"Electrizante y optimista","bpm":170,"tono":"E mayor","segundos":96,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"trono_de_sombras","titulo":"Trono de Sombras","uso":"jefe","animo":"Solemne y amenazante","bpm":148,"tono":"G# menor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]}
 ]

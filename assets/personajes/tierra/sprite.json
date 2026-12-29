@@ -1,41 +1,158 @@
 {
-  "ancho": {
-    "atacar": 360,
-    "atacar_caminando": 360,
-    "habilidad": 360,
-    "invocar": 360,
-    "aparecer": 360,
-    "entrar": 360,
-    "caminar": 272,
-    "quieto": 272,
-    "piernas": 272,
-    "dash": 272,
-    "herido": 272,
-    "herido_grave": 272,
-    "morir": 272,
-    "recargar": 272,
-    "gesto_galleta": 272,
-    "gesto_reloj": 272,
-    "gesto_capucha": 272
-  },
-  "alto": 192,
-  "pie": 188,
-  "escala": 1.17,
-  "pixel": false,
-  "golpe": 3,
-  "capas": true,
-  "fps": {
-    "caminar": 13,
-    "quieto": 4,
-    "atacar": 14,
-    "atacar_caminando": 14,
-    "piernas": 14,
-    "dash": 16,
-    "herido": 9,
-    "herido_grave": 9,
-    "habilidad": 6,
-    "invocar": 8,
-    "recargar": 1.3,
-    "morir": 5
-  }
+ "ancho": {
+  "atacar": 152,
+  "atacar_caminando": 152,
+  "habilidad": 128,
+  "invocar": 360,
+  "aparecer": 360,
+  "entrar": 360,
+  "caminar": 92,
+  "quieto": 96,
+  "piernas": 76,
+  "dash": 188,
+  "herido": 128,
+  "herido_grave": 128,
+  "morir": 188,
+  "recargar": 128,
+  "gesto_galleta": 272,
+  "gesto_reloj": 272,
+  "gesto_capucha": 272,
+  "lanzar": 176,
+  "lanzar_caminando": 176,
+  "golpear": 168
+ },
+ "alto": 192,
+ "pie": 188,
+ "escala": 1.17,
+ "pixel": false,
+ "golpe": 7,
+ "capas": true,
+ "fps": {
+  "caminar": 26,
+  "quieto": 8,
+  "atacar": 33,
+  "atacar_caminando": 33,
+  "piernas": 28,
+  "dash": 16,
+  "herido": 26,
+  "herido_grave": 26,
+  "habilidad": 22,
+  "invocar": 8,
+  "recargar": 5,
+  "morir": 15,
+  "lanzar": 26,
+  "lanzar_caminando": 26,
+  "golpear": 20
+ },
+ "mano": [
+  [
+   0.707,
+   0.848
+  ],
+  [
+   0.843,
+   0.796
+  ],
+  [
+   0.955,
+   0.64
+  ],
+  [
+   0.938,
+   0.462
+  ],
+  [
+   0.851,
+   0.349
+  ],
+  [
+   0.78,
+   0.299
+  ],
+  [
+   0.737,
+   0.281
+  ],
+  [
+   0.719,
+   0.275
+  ],
+  [
+   0.699,
+   0.268
+  ],
+  [
+   0.877,
+   0.341
+  ],
+  [
+   0.997,
+   0.514
+  ],
+  [
+   0.979,
+   0.66
+  ],
+  [
+   0.922,
+   0.741
+  ],
+  [
+   0.861,
+   0.79
+  ],
+  [
+   0.786,
+   0.828
+  ],
+  [
+   0.707,
+   0.848
+  ]
+ ],
+ "cuadros": {
+  "caminar": 16,
+  "caminar_izquierda": 16,
+  "caminar_abajo": 16,
+  "caminar_arriba": 16,
+  "caminar_abajo_derecha": 16,
+  "caminar_arriba_derecha": 16,
+  "quieto": 8,
+  "quieto_izquierda": 8,
+  "quieto_abajo": 8,
+  "quieto_arriba": 8,
+  "quieto_arriba_derecha": 8,
+  "quieto_abajo_derecha": 8,
+  "atacar": 7,
+  "atacar_caminando": 7,
+  "atacar_abajo": 7,
+  "atacar_caminando_abajo": 7,
+  "atacar_arriba": 7,
+  "atacar_caminando_arriba": 7,
+  "atacar_abajo_derecha": 7,
+  "atacar_arriba_derecha": 7,
+  "atacar_caminando_abajo_derecha": 7,
+  "atacar_caminando_arriba_derecha": 7,
+  "piernas": 16,
+  "piernas_abajo": 16,
+  "piernas_arriba": 16,
+  "dash": 3,
+  "dash_abajo": 3,
+  "dash_arriba": 3,
+  "dash_izquierda": 3,
+  "herido": 4,
+  "herido_grave": 10,
+  "herido_izquierda": 4,
+  "herido_grave_izquierda": 10,
+  "herido_abajo": 4,
+  "herido_grave_abajo": 10,
+  "herido_arriba": 4,
+  "herido_grave_arriba": 10,
+  "morir": 16,
+  "habilidad": 9,
+  "recargar": 13,
+  "recargar_izquierda": 13,
+  "recargar_abajo": 13,
+  "recargar_arriba": 9
+ }
 }

@@ -1,19 +1,23 @@
 import { SPECIAL_CARDS, SPECIAL_MAX } from './core/progression';
 import * as Phaser from 'phaser';
-import { say, setDuck, setMood, sfx, soundOf } from './audio/audio';
+import { closeBox, say, setDuck, setMood, sfx, soundOf } from './audio/audio';
 import { configured, type Cloud } from './cloud/firebase';
 import { BACKUP_URL, withBackup } from './core/backup';
 import { CloudSync, type Link } from './core/cloud';
 import { RARITIES, type SetProgress } from './core/gear';
-import { RESTOCK_AFTER, bank, heroName, loadSave, ownedBy, STACK_MAX, SUPPLY_MAX, readySets, restock, spendSupply, stackOf, waiting, writeSave, wornBy, type SaveData, type Store, type Supply } from './core/save';
+import { RESTOCK_AFTER, bank, equipAll, heroName, lend, loadSave, ownedBy, STACK_MAX, SUPPLY_MAX, readySets, restock, spendSupply, stackOf, waiting, writeSave, wornBy, unequip, type Lent, type SaveData, type Store, type Supply } from './core/save';
 import { World } from './core/world';
-import { CHARACTERS, type Element } from './data/characters';
+import { CHARACTERS, ELEMENTS, type Element } from './data/characters';
+import { assetUrl } from './render/assets';
 import { density } from './render/density';
 import { GameScene } from './render/scene';
 import { STATUS_TEXT, askWhich, showAccount, showErase, showSetup, showSignIn } from './ui/account';
 import { showCutIn } from './ui/cutin';
 import { askToTurn } from './ui/fullscreen';
-import { itemName, rarityColor, setName, showGear, showShop } from './ui/gear';
+import { itemName, rarityColor, setName, showGear } from './ui/gear';
+import { showJukebox } from './ui/jukebox';
+import { showLab } from './ui/lab';
+import { showShop } from './ui/shop';
 import { showStats } from './ui/stats';
 import { isTouch, joystick } from './ui/touch';
 import * as ui from './ui/ui';
@@ -31,7 +35,11 @@ const store = import.meta.env.DEV
 const stocked = (d: SaveData) => (d.stock.length ? d : restock(d, Math.random));
 let save = stocked(loadSave(store));
 let world: World | undefined;
+/** Último personaje usado en este dispositivo: es el que sale en la portada. */
+const LAST = 'guardianes-ultimo';
 let last: Element = 'fuego';
+try { const kept = localStorage.getItem(LAST) as Element; if (ELEMENTS.includes(kept)) last = kept; } catch { /* sin almacenamiento: empieza por Fuego */ }
+function remember(e: Element): void { last = e; try { localStorage.setItem(LAST, e); } catch { /* dura hasta cerrar */ } }
 let banked = { xp: 0, coins: 0, loot: 0 };
 let sinceBank = 0;
 
@@ -55,6 +63,7 @@ addEventListener('keydown', (e) => {
   if (!e.ctrlKey && !e.metaKey) {
     if (e.code === 'KeyC') toggleStats();
     if (e.code === 'KeyB') toggleGear();
+    if (e.code === 'KeyH') toggleLab();
     if (e.code === 'KeyF') useSpecial();
     if (e.code === 'Space') dash();
   }
@@ -83,7 +92,8 @@ const upright = askToTurn((blocked) => {
 /** Guarda solo lo ganado desde la última vez. */
 function bankRun(): void {
   if (!world) return;
-  save = bank(save, world.element, world.totalXp - banked.xp, world.coins - banked.coins, world.time, world.loot.slice(banked.loot));
+  // En una prueba el tiempo no cuenta como récord.
+  save = bank(save, world.element, world.totalXp - banked.xp, world.coins - banked.coins, trial ? 0 : world.time, world.loot.slice(banked.loot));
   banked = { xp: world.totalXp, coins: world.coins, loot: world.loot.length };
   sinceBank = 0;
   writeSave(store, save);
@@ -93,23 +103,28 @@ function bankRun(): void {
 let starting: World | undefined;
 async function play(element: Element): Promise<void> {
   if (starting) return;
-  last = element;
+  remember(element);
   banked = { xp: 0, coins: 0, loot: 0 };
   shown = undefined;
   before = save.characters[element];
-  recordBefore = Math.max(60, save.bestTime);
-  const next = starting = new World(element, before.level, Math.random, wornBy(save, element), ownedBy(save, element));
+  trial = testing;
+  recordBefore = trial ? Infinity : Math.max(60, save.bestTime);
+  if (trial) lent[element] ??= lend(save, element);
+  const next = starting = new World(element, before.level, Math.random, wornBy(wardrobe(element), element), ownedBy(save, element));
+  // La prueba sigue con los niveles de la vez anterior.
+  if (trial) { for (const [id, n] of tuned[element]?.levels ?? []) next.tune(id, n); next.specialCards = tuned[element]?.special ?? 0; }
   next.bombs = save.supplies.bomba;
   await scene.prepare(next);
   starting = undefined;
   world = next;
   scene.start(world);
-  ui.showHud(world, { supply: useSupply, special: useSpecial, dash, stats: toggleStats, gear: toggleGear, pause: togglePause });
+  ui.showHud(world, { supply: useSupply, special: useSpecial, dash, stats: toggleStats, gear: toggleGear, lab: toggleLab, pause: togglePause }, trial);
   ui.updateSupplies(save);
   charged = false;
   setMood('partida', element);
   // Si se cambió de ventana mientras cargaba, el combate espera.
   if (away || upright()) togglePause();
+  else if (trial) toggleLab();
 }
 
 function dash(): void {
@@ -129,6 +144,24 @@ function useSpecial(): void {
   });
 }
 
+/** Golpe final de un especial que dura, con su propia viñeta. */
+const ENCORE: Partial<Record<Element, { art?: string; name: string; japanese: string }>> = {
+  oscuridad: { art: 'personajes/oscuridad/especial_demonio', name: 'Danza de garras', japanese: '魔爪乱舞' },
+  tiempo: { name: 'Instante infinito', japanese: '無限の刹那' },
+};
+let rage: World | undefined;
+function rampage(mine: World): void {
+  const who = mine.element;
+  rage = undefined;
+  sfx('vineta', { vol: 0.6, key: true });
+  say(who, 'danza_');
+  showCutIn(who, heroName(save, who), mine.specialLevel, mine.specialCards >= SPECIAL_MAX, () => {
+    if (world !== mine) return;
+    mine.resume();
+    if (away || upright()) togglePause();
+  }, ENCORE[who]);
+}
+
 function toggleStats(): void {
   if (!world || world.state !== 'playing') return;
   if (scene.paused) return togglePause();
@@ -145,18 +178,58 @@ function toggleGear(): void {
   scene.paused = true;
   const had = mine.set;
   const back = () => {
+    if (trial) return openLab(mine);
     togglePause();
     const now = mine.set;
     if (now?.active && (!had?.active || had.family !== now.family || had.rarity !== now.rarity)) cheer(now, '¡activado!');
   };
   showGear({
-    get: () => save,
+    get: () => wardrobe(mine.element),
     set: (d) => {
+      if (trial) { dress(mine, d); return; }
       commit(d);
       mine.wear(wornBy(d, mine.element), ownedBy(save, mine.element));
     },
     back,
-  }, mine.element, undefined, 'La partida está en pausa. Lo que te pongas cuenta desde ya.');
+  }, mine.element, undefined, trial ? 'Piezas prestadas para la prueba. Tu inventario no cambia.' : 'La partida está en pausa. Lo que te pongas cuenta desde ya.', trial);
+}
+
+// --- Modo de prueba: habilidades y conjuntos a elegir -----------------------------------------
+
+const TRIAL = 'guardianes-elementales:modo-prueba';
+/** La web publicada no lo lleva: daría monedas y experiencia gratis. El paso que publica define VITE_WEB. */
+const CAN_TEST = !import.meta.env.VITE_WEB;
+let testing = CAN_TEST && (() => { try { return localStorage.getItem(TRIAL) === 'si'; } catch { return false; } })();
+/** La partida en curso es de prueba. */
+let trial = false;
+const tuned: Partial<Record<Element, { levels: [string, number][]; special: number }>> = {};
+/** Equipo prestado a cada personaje. Vive solo hasta cerrar la página. */
+const lent: Partial<Record<Element, Lent>> = {};
+const wardrobe = (e: Element): SaveData => (trial && lent[e] ? { ...save, ...lent[e] } : save);
+function dress(w: World, { items, equipped, nextId, bag }: SaveData): void {
+  lent[w.element] = { items, equipped, nextId, bag };
+  w.wear(wornBy(wardrobe(w.element), w.element), ownedBy(save, w.element));
+}
+function toggleLab(): void {
+  if (!trial || !world || world.state !== 'playing') return;
+  if (scene.paused) return togglePause();
+  openLab(world);
+}
+function openLab(w: World): void {
+  const who = w.element;
+  scene.paused = true;
+  showLab(w, {
+    set: (s) => {
+      const d = wardrobe(who), bare = wornBy(d, who).reduce((q, i) => unequip(q, i.id), d);
+      if (s === 'mine') lent[who] = lend(save, who);
+      dress(w, s === 'mine' ? wardrobe(who) : s ? equipAll(bare, who, ownedBy(bare, who).filter((i) => i.family === s.family && i.rarity === s.rarity).map((i) => i.id)) : bare);
+    },
+    pieces: () => { scene.paused = false; toggleGear(); },
+    close: () => {
+      tuned[who] = { levels: [[who, w.mastery + 1], ...w.skills], special: w.specialCards };
+      togglePause();
+    },
+  });
 }
 
 function cheer(s: Pick<SetProgress, 'family' | 'rarity'>, what: string): void {
@@ -206,7 +279,7 @@ function pick(e: Element): void {
 
 function nameHero(who: Element, submit: string, next: () => void, skipped?: () => void): void {
   const { title } = CHARACTERS[who];
-  last = who;
+  remember(who);
   const put = (name: string) => commit({ ...save, names: { ...save.names, [who]: name } });
   ui.showNameForm({
     who, title: skipped ? 'Ponle nombre' : 'Cambiar nombre', text: `${title}. Déjalo vacío para usar su nombre original.`,
@@ -219,7 +292,7 @@ function nameHero(who: Element, submit: string, next: () => void, skipped?: () =
 function namePlayer(): void {
   const first = !save.player;
   ui.showNameForm({
-    title: first ? 'Guardianes Elementales' : 'Tu nombre', text: first ? sync?.user ? '¿Cómo te llamas?' : '¿Cómo te llamas? Juegas como invitado y tu progreso se guarda en este equipo.' : 'Así te verás en el juego.',
+    title: first ? 'Elemental Warriors: Survivors' : 'Tu nombre', text: first ? sync?.user ? '¿Cómo te llamas?' : '¿Cómo te llamas? Juegas como invitado y tu progreso se guarda en este equipo.' : 'Así te verás en el juego.',
     label: 'Nombre de jugador', value: save.player, placeholder: 'Invitado', submit: first ? 'Entrar' : 'Guardar',
     onDone: (name) => { commit({ ...save, player: name || 'Invitado' }); menu(); },
     skip: !first ? ['Cancelar', menu] : cloud && !sync?.user ? ['Ya tengo cuenta', account] : undefined,
@@ -233,15 +306,37 @@ function menu(): void {
   if (sync && (sync.status === 'pendiente' || sync.dirty)) sync.touch(0);
   if (!save.player) return namePlayer();
   ui.showMenu(save, last, {
-    pick: (e) => { last = e; },
-    play: pick,
+    pick: remember,
+    play: () => select(),
     player: namePlayer,
-    sound: () => ui.showSound(menu),
+    options,
     account: canSignIn ? { label: accountLabel(), open: account } : undefined,
-    rename: (e) => nameHero(e, 'Guardar', menu),
-    stats: (e) => { last = e; showStats(save, e, menu); },
-    gear: (e) => { last = e; showGear(shell, e, (hero) => { last = hero; }); },
-    shop: (e) => { last = e; showShop(shell, e, (hero) => { last = hero; }); },
+    stats: (e) => showStats(save, e, menu),
+    gear: (e) => showGear(shell, e, remember),
+    shop: (e) => { setMood('tienda'); showShop(shell, e, remember); },
+  });
+}
+
+/** «Nuevo juego»: se elige con quién y se confirma. */
+function select(): void {
+  ui.showSelect(save, last, {
+    pick: remember, play: pick, back: menu,
+    stats: (e) => showStats(save, e, select),
+    gear: (e) => showGear({ ...shell, back: select }, e, remember),
+  });
+}
+
+function options(): void {
+  ui.showOptions(heroName(save, last), {
+    sound: () => ui.showSound(options),
+    music: () => showJukebox(() => { closeBox(); options(); }),
+    rename: () => nameHero(last, 'Guardar', menu),
+    player: namePlayer,
+    stats: () => showStats(save, last, options),
+    gear: () => showGear(shell, last, remember),
+    trial: !CAN_TEST ? undefined : { on: testing, toggle: () => { testing = !testing; try { localStorage.setItem(TRIAL, testing ? 'si' : 'no'); } catch { /* dura hasta cerrar */ } options(); } },
+    account: canSignIn ? { label: accountLabel(), open: account } : undefined,
+    back: menu,
   });
 }
 
@@ -350,7 +445,7 @@ scene.onFx = (f) => {
     ui.feedItem(f.item, world.element, had === STACK_MAX ? `Ya tenías ${STACK_MAX}: vendida` : out ? 'Mochila llena: en espera' : now.n > 1 ? `Tienes ${now.n}` : '');
   }
   if (f.t === 'loot' && world && f.item.rarity >= 3) ui.banner(`${itemName(f.item, world.element)} (${RARITIES[f.item.rarity].name})`, rarityColor(f.item));
-  if (f.t === 'loot' && world) {
+  if (f.t === 'loot' && world && !trial) {
     // Si con esta pieza se completa un conjunto mejor que el puesto, avisa.
     const now = world.set, done = readySets(save, world.element).find((s) => !s.worn && !s.outside && s.family === f.item.family && s.rarity === f.item.rarity);
     if (done && (!now?.active || done.rarity > now.rarity)) cheer(done, isTouch() ? '¡completo! Póntelo en Equipo' : '¡completo! Pulsa B para ponértelo');
@@ -362,12 +457,19 @@ scene.onFx = (f) => {
     ui.gotBomb();
   }
   if (f.t === 'biome') ui.banner(f.biome.name);
+  // La viñeta del golpe final se va trayendo mientras dura la forma.
+  if (f.t === 'demon') { ui.banner('¡Forma demonio!', '#ff5a9a'); new Image().src = assetUrl('personajes/oscuridad/especial_demonio') ?? ''; }
+  if (f.t === 'rage' || f.t === 'blitz') rage = world;
+  if (f.t === 'stasis') ui.banner('¡Tiempo detenido!', '#d9b8ff');
+  if (f.t === 'undemon') setTimeout(() => say('oscuridad', 'agotada_'), 250);
   if (f.t === 'bossDown') ui.banner(f.lord ? '¡Dominio conquistado! Recoge el tesoro' : `${f.name} derrotado`, f.lord ? '#ffd76a' : '');
 };
 scene.onFrame = (dt) => {
   setDuck(!!world && (scene.paused || world.state === 'cards' || world.state === 'special'));
   if (!world) return;
   if (world.state !== 'dead') setMood(world.boss ? 'jefe' : 'partida', world.element);
+  // Si justo se abrieron las cartas de nivel, la viñeta espera a que se elija.
+  if (rage === world && world.hold()) rampage(world);
   const ready = world.charge >= world.chargeNeed;
   if (ready && !charged) sfx('listo', { vol: 0.6, key: true });
   charged = ready;

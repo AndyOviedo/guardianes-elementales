@@ -8,7 +8,7 @@ import { bank, loadSave, writeSave, type Store } from '../src/core/save';
 import { BOSSES } from '../src/data/enemies';
 import { bossFor, pickEnemy, spawnRate } from '../src/core/waves';
 
-const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, bomb: 1, bombs: 0, dashes: 1, specialCards: 0, ward: 0, slowTime: 0, skills: new Map() });
+const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, dashes: 1, specialCards: 0, ward: 0, slowTime: 0, skills: new Map() });
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
@@ -67,14 +67,14 @@ describe('cartas', () => {
     expect(new Set(names).size).toBe(3);
     expect(card()).toBeUndefined();
   });
-  it('cada evolución es más fuerte, más grande y más veloz', () => {
+  it('cada evolución es más fuerte, más grande y más veloz; las de Tiempo no crecen', () => {
     for (const s of SKILLS) for (const n of [10, 11, 12]) {
       const [a, b] = [skillAt(s, n), skillAt(s, n + 1)];
-      expect(b.power > a.power && b.radius > a.radius && b.cooldown < a.cooldown).toBe(true);
+      expect(b.power > a.power && (s.fixed ? b.radius === a.radius : b.radius > a.radius) && b.cooldown < a.cooldown, s.id).toBe(true);
     }
     for (const e of ELEMENTS) for (const n of [10, 11, 12]) {
       const w = CHARACTERS[e].weapon, [a, b] = [weaponAt(w, n), weaponAt(w, n + 1)];
-      expect(b.power > a.power && b.interval < a.interval && (b.range > a.range || b.size > a.size)).toBe(true);
+      expect(b.power > a.power && b.interval < a.interval && (e === 'tiempo' ? b.range === a.range : b.range > a.range || b.size > a.size), e).toBe(true);
     }
   });
   it('todos los ataques y armas tienen nombres de evolución', () => {
