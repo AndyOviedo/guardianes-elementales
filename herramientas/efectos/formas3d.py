@@ -1,6 +1,6 @@
-"""Piezas en 3D de Oscuridad y Viento: guadaña, tajo de guadaña, cuchilla de aire, chakram y tornado.
+"""Piezas en 3D de Oscuridad y Viento: tajo de guadaña, cuchilla de aire, chakram y tornado.
    PYLIB=<carpeta con PIL, numpy y scipy> python -I formas3d.py <assets> <pieza>
-   piezas: guadana, tajo, cuchilla, chakram, tornado"""
+   piezas: tajo, cuchilla, chakram, tornado"""
 import os, sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'objetos3d.py'), encoding='utf8').read().split('# Primitivas')[0])
 V = lambda *a: np.array(a, float); TAU = 2 * np.pi
@@ -15,27 +15,6 @@ def spinz(p, a, tilt):
     """Gira en el plano de la pantalla, que se ve inclinado."""
     c, s = np.cos(tilt), np.sin(tilt); x, y, z = p[..., 0], p[..., 1] * c + p[..., 2] * s, p[..., 2] * c - p[..., 1] * s
     c, s = np.cos(a), np.sin(a); return np.stack([x * c + y * s, y * c - x * s, z], -1)
-
-def scythe():
-    """Hoja curva con filo de sangre, mango retorcido y una gema."""
-    out = []; n = 128
-    def parts(q):
-        x, y, z = q[..., 0], q[..., 1], q[..., 2]
-        # Hoja: media luna entre dos círculos, más fina hacia el filo.
-        outer, inner = np.hypot(x + .02, y - .02) - .8, .6 - np.hypot(x + .214, y + .032); e = np.maximum(outer, inner); thick = np.clip(-outer * .5, .006, .06)
-        blade = np.maximum(np.maximum(e, np.abs(z) - thick), np.maximum(-.3 - y, x - .6)) * .7
-        hx = x - .52 - .05 * np.sin(y * 5); grip = np.maximum(ln(hx, z) - .045 - .008 * np.sin(y * 34), np.abs(y + .28) - .72)
-        collar = np.maximum(ln(hx, z) - .1, np.abs(y - .38) - .07) - .01; gem = ln(x - .56, y - .4, (z) * .8) - .105; pom = ln(x - .47, y + .98, z) - .07
-        return np.stack([blade, grip, collar, gem, pom])
-    for f in range(F):
-        a = -f / F * TAU; T = lambda p: spinz(p * 1.3, a, .72); sdf = lambda p: parts(T(p)).min(0) / 1.3
-        def shade(p, m_):
-            q = T(p); m = parts(q).argmin(0); edge = np.clip((np.hypot(q[:, 0] + .02, q[:, 1] - .02) - .56) / .24, 0, 1)
-            b = mix(np.broadcast_to(V(74, 46, 118), (len(p), 3)), V(150, 92, 214), edge ** 1.5); b = mix(b, V(255, 86, 150), np.clip((edge - .72) / .28, 0, 1)); c = light(m_, b, .95, 14, .5)
-            c = mix(c, V(255, 232, 246), np.clip((edge - .93) / .07, 0, 1) * .8); w = light(m_, np.where((m == 1)[:, None], V(58, 36, 62), V(170, 132, 190)), .6, 18, .42)
-            c = np.where((m == 0)[:, None], c, w); return np.where((m == 3)[:, None], light(m_, V(255, 48, 116), 1, 8, .72), c), np.ones(len(p))
-        im, hit = render(sdf, shade, n, 1.0, 56); out.append(finish(im, hit, (20, 6, 30), (196, 60, 200), .55, 1.8, n))
-    save('guadana3d_oscuridad', out)
 
 def slash():
     """El arco que deja una hoja de guadaña: ancho y con filo donde está la hoja, y una punta que se deshace detrás."""
@@ -112,4 +91,4 @@ def tornado():
         img = halo(img, (70, 220, 140), .4, 7); out.append(down(fade_edge(img, u, v, .03), n))
     save('tornado_viento', out)
 
-{'guadana': scythe, 'tajo': slash, 'cuchilla': airblade, 'chakram': chakram, 'tornado': tornado}[WHAT]()
+{'tajo': slash, 'cuchilla': airblade, 'chakram': chakram, 'tornado': tornado}[WHAT]()

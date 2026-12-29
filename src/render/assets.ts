@@ -89,7 +89,7 @@ export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) =>
 
 /** En un móvil casi todo se dibuja a menos de la mitad. Personajes y jefes se ven más grandes y necesitan más detalle. */
 const PHONE = Math.min(screen.width, screen.height) < 600;
-const shrinkOf = (key: string) => (!PHONE || /^efectos\/(orbe_|bala_|(moneda|pocion|iman|bomba|cofre)3d)/.test(key) ? 1 : /^((personajes|jefes)\/|efectos\/(garra|esfera|coloso)_oscuridad$)/.test(key) ? 0.75 : 0.5);
+const shrinkOf = (key: string) => (!PHONE || /^efectos\/(orbe_|bala_|(moneda|pocion|iman|bomba|cofre)3d)/.test(key) ? 1 : /^((personajes|jefes)\/|efectos\/(garra|esfera|coloso|guadana3d_[a-d])_oscuridad$)/.test(key) ? 0.75 : 0.5);
 
 /** Lo que hay en memoria, con las animaciones de cada imagen. */
 const installed = new Map<string, { texture: string; anims: string[] }>();

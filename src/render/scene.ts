@@ -32,9 +32,11 @@ const LOW_SCREEN = 500, LOW_VIEW_HEIGHT = 510;
 const RELOAD_AFTER = 1.5, RELOAD_EVERY = 5;
 /** Distancia habitual del centro del héroe a sus pies. */
 const FEET = 37;
+/** Guadaña de la Danza de guadañas: la normal y la de cada evolución. */
+const SCYTHES = ['a', 'b', 'c', 'd'].map((k) => `guadana3d_${k}_oscuridad`);
 /** Modelos en 3D que ruedan sobre su eje: dos distintos que se alternan, y su tamaño. */
 const ORBIT_3D: Partial<Record<Element, { keys: string[]; size: number }>> = {
-  oscuridad: { keys: ['guadana3d_oscuridad'], size: 104 }, agua: { keys: ['burbuja3d_agua'], size: 80 },
+  oscuridad: { keys: SCYTHES, size: 128 }, agua: { keys: ['burbuja3d_agua'], size: 80 },
   tierra: { keys: ['roca3d_a_tierra', 'roca3d_b_tierra'], size: 88 }, tiempo: { keys: ['engranaje_a_tiempo', 'engranaje_b_tiempo'], size: 64 },
 };
 /** Gesto de Tiempo con cada habilidad, y segundos mínimos entre dos gestos. */
@@ -525,14 +527,17 @@ export class GameScene extends Phaser.Scene {
       const i = this.blades.indexOf(o), p = points[i];
       if (solid) {
         // Más grande y por delante cuando pasa cerca de quien mira; al fondo, menor y en penumbra.
+        if (w.element === 'oscuridad') { const key = `efectos/${SCYTHES[Math.min(3, p.evo)]}`; if (s.texture.key !== key && this.textures.exists(key)) s.setTexture(key, 0); }
         const n = s.texture.frameTotal - 1, near = (p.y - w.y) / (Math.hypot(p.x - w.x, p.y - w.y) || 1), dim = w.element === 'agua' ? 255 : Math.round(228 + 27 * near);
         const hover = Math.sin(w.time * 5 + i * 2) * 4, wob = w.element === 'agua' ? 1 + 0.05 * Math.sin(w.time * 9 + i * 2.3) : 1;
         // Una burbuja recién nacida crece hasta su tamaño.
-        const size = ((solid.size * p.reach) / 34) * (1 + 0.15 * near) * Math.max(0.01, 1 - (1 - p.size) ** 3) * (p.size < 0.35 ? 0.01 : 1);
+        const scythe = w.element === 'oscuridad';
+        // La doble guadaña llena más su cuadro: algo menor, para que se distingan unas de otras.
+        const size = ((solid.size * p.reach) / 34) * (scythe && p.evo > 2 ? 0.84 : 1) * (1 + 0.15 * near) * Math.max(0.01, 1 - (1 - p.size) ** 3) * (p.size < 0.35 ? 0.01 : 1);
         // Las guadañas giran a la vez, cada una según su sitio en el círculo.
         s.setFrame(Math.floor(w.element === 'oscuridad' ? w.time * 24 + (p.angle / (Math.PI * 2)) * n : w.time * (w.element === 'agua' ? 13 : 20) + i * 5) % n).setPosition(p.x, p.y - 6 + hover).setScale((size / s.width) * wob, (size / s.width) * (2 - wob)).setDepth(OVER_DEPTH - 1.5 + near * 0.4).setTint((dim << 16) | (dim << 8) | dim);
-        this.shadows.fillEllipse(p.x, p.y + size * 0.46, size * (0.66 - hover * 0.01), size * 0.24, 14);
-        if (p.size >= 1) this.fxLayer.orbiting(p.x, p.y - 6 + hover, size, w.element, dt, s.frame.name as unknown as number);
+        this.shadows.fillEllipse(p.x, p.y + size * 0.46, size * ((scythe ? 0.46 : 0.66) - hover * 0.01), size * (scythe ? 0.17 : 0.24), 14);
+        if (p.size >= 1) this.fxLayer.orbiting(p.x, p.y - 6 + hover, size, w.element, dt, s.frame.name as unknown as number, p.evo);
       }
     });
     // Suelo quemado bajo las llamas.

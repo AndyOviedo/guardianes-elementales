@@ -162,10 +162,16 @@ export class FxLayer {
   }
 
   /** Lo que sueltan los engranajes y las rocas que giran alrededor. */
-  orbiting(x: number, y: number, size: number, el: World['element'], dt: number, frame = 0): void {
+  orbiting(x: number, y: number, size: number, el: World['element'], dt: number, frame = 0, evo = 0): void {
     if (el === 'oscuridad') {
-      // Sombras de la guadaña que se quedan atrás.
-      if (this.v.count < 700 && Math.random() < dt * 34) this.v.add('guadana3d_oscuridad', x, y, { size, life: 0.26, frame: Number(frame), tint: 0x9a3aa8, alpha: 0.4, fade: [0, 1], grow: 0.9 });
+      // Copias de la guadaña que se quedan atrás, y ascuas de su fuego. Con cada evolución suelta más.
+      const e = Math.min(3, evo), glow = [0xa050ff, 0xb45cff, 0xff2c46, 0xff3c96][e];
+      if (this.v.count > 700) return;
+      if (Math.random() < dt * 34) this.v.add(`guadana3d_${'abcd'[e]}_oscuridad`, x, y, { size, life: 0.26, frame: Number(frame), tint: glow, alpha: e > 2 ? 0.24 : 0.38, fade: [0, 1], grow: 0.9 });
+      if (Math.random() < dt * (5 + 5 * e)) {
+        const a = rnd(0, 6.283), d = size * rnd(0.2, 0.42), gold = e === 3 && Math.random() < 0.4;
+        this.v.add('chispa', x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, { size: rnd(9, 20), life: rnd(0.35, 0.65), add: true, tint: gold ? 0xffc850 : glow, vx: Math.cos(a) * 36, vy: Math.sin(a) * 30 - 40, fade: [0, 0.6] });
+      }
       return;
     }
     if (el === 'agua') {

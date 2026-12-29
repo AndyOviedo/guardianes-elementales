@@ -1335,13 +1335,13 @@ export class World implements CardTarget {
 
   /** Evolucionadas, giran en dos órbitas: con una sola tan ancha, el centro quedaría vacío. Las guadañas forman siempre un solo círculo, que se abre y se cierra.
    *  `size` va de 0 a 1 mientras se forma una burbuja. */
-  orbitPoints(v = this.orbitValues()): { x: number; y: number; angle: number; reach: number; size: number }[] {
+  orbitPoints(v = this.orbitValues()): { x: number; y: number; angle: number; reach: number; size: number; evo: number }[] {
     if (!v) return [];
     return Array.from({ length: v.count }, (_, i) => {
       const angle = this.orbitAngle + (i / v.count) * TAU;
       const r = v.radius * (this.element === 'oscuridad' ? 0.76 + 0.24 * Math.sin(this.orbitAngle * 0.55) : v.evo && !v.fixed && i % 2 ? 0.45 : 1);
       const size = this.element === 'agua' && !v.evo ? 1 - (this.popped[i] ?? 0) / BUBBLE.back : 1;
-      return { x: this.x + Math.cos(angle) * r, y: this.y + Math.sin(angle) * r, angle, reach: v.reach, size };
+      return { x: this.x + Math.cos(angle) * r, y: this.y + Math.sin(angle) * r, angle, reach: v.reach, size, evo: v.evo };
     });
   }
 

@@ -77,7 +77,7 @@ de una carpeta.
 | Archivo | Uso |
 |---|---|
 | `efectos/proyectil_luz.png`, `_rayo`, `_hielo`, `_enemigo` | Proyectiles, apuntando a la derecha |
-| `efectos/guadana.png` | Guadañas giratorias de Oscuridad y la que lanza en su especial |
+| `efectos/guadana3d_a_oscuridad` a `guadana3d_d_oscuridad` (`.webp`) | Danza de guadañas: la normal y la de cada evolución. 16 cuadros de 192 px, hechos con `herramientas/efectos/guadanas3d.py` |
 | `objetos/exp.png`, `objetos/moneda.png` | Lo que sueltan los monstruos |
 | `efectos/cofre3d_normal.webp`, `_raro`, `_epico`, `_legendario`, `_unico`, `_divino` | Cofre 3D de equipo de cada rango. Con `haz_cofre` (columna de luz) y `aro_cofre` (sello del suelo), que se tiñen del color del rango, salen de `herramientas/efectos/cofres3d.py` |
 | `objetos/vida.webp`, `vida_mediana`, `vida_grande` | Pociones que sueltan los monstruos: curan el 8, 20 y 40 % |
