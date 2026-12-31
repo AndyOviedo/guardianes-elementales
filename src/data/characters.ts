@@ -1,4 +1,4 @@
-export type Element = 'fuego' | 'hielo' | 'luz' | 'oscuridad' | 'rayo' | 'agua' | 'viento' | 'tierra' | 'tiempo';
+export type Element = 'fuego' | 'hielo' | 'luz' | 'oscuridad' | 'rayo' | 'agua' | 'viento' | 'tierra' | 'tiempo' | 'metal' | 'flora' | 'astral';
 
 export interface Stats {
   maxHp: number;
@@ -33,6 +33,8 @@ export interface Weapon {
   /** shot: tamaño del proyectil y niveles que hacen falta para sumar otro; por defecto, 9 y 2. */
   size?: number;
   many?: number;
+  /** Al mejorar gana daño y ritmo, pero no ocupa más pantalla. */
+  steady?: boolean;
 }
 
 export interface Character {
@@ -91,7 +93,7 @@ export const CHARACTERS: Record<Element, Character> = {
     blurb: 'La más veloz. Sus lanzas de luz atraviesan filas enteras.',
     stats: { maxHp: 116, attack: 12, defense: 4, moveSpeed: 230, attackSpeed: 1, critChance: 0.1, critDamage: 1.5, pickupRadius: 85 },
     weapon: { kind: 'shot', interval: 0.28, range: 620, power: 1, speed: 950, pierce: 4 },
-    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.', power: 84, waves: 20, time: 3.98, start: 1.135, span: 2.36, finale: { at: 3.55, share: 0.3 }, busy: true, heal: 0.25 },
+    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y durante 10 segundos embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.', power: 150, waves: 60, time: 10, start: 1.136, span: 8.4, finale: { at: 9.55, share: 0.2 }, busy: true, heal: 0.25 },
   },
   oscuridad: {
     id: 'oscuridad', title: 'Semivampira Oscura', weaponName: 'Guadaña de sombras', color: 0xa35bff,
@@ -103,8 +105,8 @@ export const CHARACTERS: Record<Element, Character> = {
   rayo: {
     id: 'rayo', title: 'Aventurero del Rayo', weaponName: 'Pistolas duales', color: 0x4d8dff,
     blurb: 'Dispara dos pistolas a la vez, con balas que estallan en fuego.',
-    stats: { maxHp: 118, attack: 16, defense: 4, moveSpeed: 215, attackSpeed: 1, critChance: 0.08, critDamage: 1.6, pickupRadius: 85 },
-    weapon: { kind: 'shot', interval: 0.34, range: 520, power: 0.72, speed: 1100, pierce: 0, blast: 46, sharpen: 1.5 },
+    stats: { maxHp: 140, attack: 18.5, defense: 7, moveSpeed: 215, attackSpeed: 1, critChance: 0.08, critDamage: 1.6, pickupRadius: 85 },
+    weapon: { kind: 'shot', interval: 0.34, range: 520, power: 0.95, speed: 1100, pierce: 0, blast: 50, sharpen: 1.5 },
     special: { name: 'Tempestad final', japanese: '終焉の嵐', text: 'Gira disparando en espiral mientras cae la tormenta, hasta que toda la energía estalla en un relámpago colosal.', power: 34, waves: 6, time: 2.6, start: 0.3, span: 1.7, finale: { at: 2.15, share: 0.4 }, busy: true },
   },
   agua: {
@@ -124,8 +126,8 @@ export const CHARACTERS: Record<Element, Character> = {
   tierra: {
     id: 'tierra', title: 'Luchador de Tierra', weaponName: 'Guanteletes', color: 0xd98a3a,
     blurb: 'Pelea a puñetazos. El más resistente: cada golpe hace temblar el suelo.',
-    stats: { maxHp: 168, attack: 24, defense: 9, moveSpeed: 180, attackSpeed: 1, critChance: 0.07, critDamage: 1.7, pickupRadius: 85 },
-    weapon: { kind: 'slash', interval: 0.72, range: 128, power: 0.72, arc: 2, reach: { level: 0.025, evo: 1.08 }, sharpen: 1.45 },
+    stats: { maxHp: 175, attack: 27, defense: 9, moveSpeed: 196, attackSpeed: 1, critChance: 0.07, critDamage: 1.7, pickupRadius: 85 },
+    weapon: { kind: 'slash', interval: 0.68, range: 142, power: 0.95, arc: 2.2, reach: { level: 0.025, evo: 1.08 }, sharpen: 1.45 },
     special: { name: 'Furia del titán', japanese: '巨神の怒り', text: 'Alza los brazos y golpea el suelo tres veces: el último golpe parte la tierra entera.', power: 38, waves: 2, time: 2.9, start: 0.55, span: 1.2, finale: { at: 2.2, share: 0.6 }, busy: true },
   },
   // El personaje especial: supera a todos en todo. Se comprará por 999.999 monedas; de momento está abierto.
@@ -133,8 +135,30 @@ export const CHARACTERS: Record<Element, Character> = {
     id: 'tiempo', title: 'Guardián del Tiempo', weaponName: 'Dagas atemporales', color: 0xc79bff,
     blurb: 'Domina el tiempo: encadena tajos de varias formas, y su eco vuelve a golpear.',
     stats: { maxHp: 185, attack: 32, defense: 10, moveSpeed: 240, attackSpeed: 1.6, critChance: 0.18, critDamage: 2, pickupRadius: 100 },
-    weapon: { kind: 'slash', interval: 0.44, range: 138, power: 0.6, arc: 2.3, reach: { level: 0, evo: 1 } },
+    weapon: { kind: 'slash', interval: 0.44, range: 138, power: 0.6, arc: 2.3, reach: { level: 0, evo: 1 }, steady: true },
     special: { name: 'Fin del tiempo', japanese: '時の終焉', text: 'Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 10 segundos más y, en el último, los embiste a la velocidad del tiempo.', power: 80, waves: 1, time: 3, start: 0.12, span: 0.1, finale: { at: 2.5, share: 0.92 }, busy: true, freeze: 2.8 },
+  },
+  metal: {
+    id: 'metal', title: 'Artillero del Magnetismo', weaponName: 'Cañón de pulsos', color: 0x9db8ff,
+    blurb: 'Sus pulsos electromagnéticos juntan a los enemigos para aplastarlos a la vez.',
+    stats: { maxHp: 134, attack: 18, defense: 7, moveSpeed: 196, attackSpeed: 1, critChance: 0.08, critDamage: 1.7, pickupRadius: 95 },
+    weapon: { kind: 'shot', interval: 0.5, range: 480, power: 1.05, speed: 880, pierce: 3, size: 15, many: 4, sharpen: 1.45 },
+    special: { name: 'Colapso magnético', japanese: '磁極崩壊', text: 'Levanta un polo magnético que arrastra a todos los enemigos y a cuanto metal hay cerca, los comprime en una esfera de hierro y la hace estallar.', power: 42, waves: 6, time: 2.9, start: 0.6, span: 1.6, finale: { at: 2.35, share: 0.45 }, busy: true },
+  },
+  flora: {
+    id: 'flora', title: 'Elementarista del Bosque', weaponName: 'Guja arcoíris', color: 0x9be04a,
+    blurb: 'Cada tajo suelta hojas afiladas, y las plantas atrapan a quien se acerca.',
+    stats: { maxHp: 122, attack: 19, defense: 5, moveSpeed: 202, attackSpeed: 1, critChance: 0.09, critDamage: 1.6, pickupRadius: 95 },
+    weapon: { kind: 'slash', interval: 0.66, range: 146, power: 0.95, arc: 2.5, reach: { level: 0.02, evo: 1.07 }, sharpen: 1.45 },
+    special: { name: 'Bosque ancestral', japanese: '古代樹の目覚め', text: 'Clava la guja y despierta el bosque: raíces y espinas brotan por toda la pantalla, atrapan a los enemigos y un árbol gigante florece sobre ellos. También te cura.', power: 40, waves: 6, time: 3.1, start: 0.5, span: 1.8, finale: { at: 2.5, share: 0.4 }, busy: true, heal: 0.25, freeze: 1 },
+  },
+  // El segundo más poderoso, justo por debajo de Tiempo. Sus ataques son pequeños a propósito: lo que crece es el daño.
+  astral: {
+    id: 'astral', title: 'Heraldo Astral', weaponName: 'Báculo gravitatorio', color: 0x8070ff,
+    blurb: 'Dobla la gravedad: estrellas diminutas que implosionan y aplastan cuanto tocan.',
+    stats: { maxHp: 176, attack: 31, defense: 9.5, moveSpeed: 234, attackSpeed: 1.48, critChance: 0.16, critDamage: 1.9, pickupRadius: 98 },
+    weapon: { kind: 'shot', interval: 0.44, range: 520, power: 1.04, speed: 760, pierce: 0, blast: 54, size: 9, many: 4, steady: true },
+    special: { name: 'Ocaso de la galaxia', japanese: '銀河終焉', text: 'Se eleva y multiplica la gravedad: los enemigos apenas pueden moverse mientras les lanza planetas. A los 10 segundos, un agujero negro lo devora todo y estalla en una supernova.', power: 150, waves: 8, time: 10.6, start: 7.7, span: 2, finale: { at: 10, share: 0.6 }, busy: true },
   },
 };
 

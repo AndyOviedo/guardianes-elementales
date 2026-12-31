@@ -137,11 +137,11 @@ export function lateSlash(v: Vfx, el: Late, f: { x: number; y: number; angle: nu
   }
 const form = f.form ?? 'a', key = `tajo3d_tiempo_${form}`, size = f.r * (form === 'c' ? 2.5 : 2.35) * (f.last ? 1 : rnd(0.78, 0.92)), angle = f.angle + (form === 'd' ? 0 : (f.mirrored ? 0.18 : -0.18));
   // Cuanto más rápido es el combo, antes se va cada tajo: así se distinguen uno a uno y no tapan a la horda.
-  const life = Math.max(0.15, Math.min(0.32, (f.gap ?? 0.1) * 3.4)) * (f.last ? 1.15 : 1);
+  const calm = Math.max(0.42, Math.min(1, (f.gap ?? 0.1) / 0.045)), life = Math.max(0.15 * calm + 0.02, Math.min(0.32, (f.gap ?? 0.1) * 3.4)) * (f.last ? 1.15 : 1);
   // Una sombra violeta lo sigue un instante después: da grosor al tajo.
   if (life > 0.26) v.add(key, f.x, f.y + 7, { size: size * 1.02, life: 0.36, delay: 0.035, angle, flipY: f.mirrored, tint: 0x3a1a78, alpha: 0.4, fade: [0, 0.4] });
-  v.add(key, f.x, f.y, { size, life, angle, flipY: f.mirrored, alpha: f.last ? 0.85 : 0.72, fade: [0, 0.25] });
-  if (v.count > 800) return;
+  v.add(key, f.x, f.y, { size, life, angle, flipY: f.mirrored, alpha: (f.last ? 0.85 : 0.72) * calm, fade: [0, 0.25] });
+  if (v.count > 800 || (calm < 0.8 && !f.last)) return;
   for (let i = 0; i < 4; i++) {
     const a = form === 'd' ? (i / 4) * TAU + rnd(0, 1) : f.angle + (i / 3 - 0.5) * 2 * (f.mirrored ? -1 : 1), d = f.r * rnd(0.75, 1);
     v.add('chispa', f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, { size: rnd(13, 25), life: 0.42, delay: i * 0.02, add: true, tint: hue(i / 4 + rnd(0, 0.2)), vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, fade: [0, 0.6] });

@@ -7,9 +7,13 @@ const able = !!document.fullscreenEnabled;
 const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 const on = () => !!document.fullscreenElement;
 
+/** Se quiere seguir a pantalla completa hasta que se sale con el botón. */
+let wanted = false;
+
 /** Entra o sale. En Android además gira la pantalla sola. */
 async function toggle(): Promise<void> {
   try {
+    wanted = !on();
     if (on()) return await document.exitFullscreen();
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     if (isTouch()) await (screen.orientation as unknown as { lock(o: string): Promise<void> }).lock('landscape');
@@ -21,6 +25,10 @@ const label = () => (on() ? 'Salir de pantalla completa' : 'Pantalla completa');
 export const fullButton = (cls: string) => (able && !installed ? `<button class="${cls} full" title="${label()}" aria-label="${label()}">${ICON}<span>${label()}</span></button>` : '');
 document.addEventListener('fullscreenchange', () => document.querySelectorAll('button.full:not(.turn button)').forEach((b) => { b.querySelector('span')!.textContent = b.ariaLabel = (b as HTMLElement).title = label(); }));
 root.addEventListener('click', (e) => { if ((e.target as Element).closest('button.full')) void toggle(); });
+// Un roce en el borde (el gesto de «atrás») saca de la pantalla completa y suelta el giro: el siguiente toque la recupera.
+addEventListener('pointerup', (e) => { if (wanted && !on() && isTouch() && !(e.target as Element).closest?.('button.full')) void toggle(); }, true);
+// Mantener pulsado un botón no abre el menú del navegador.
+addEventListener('contextmenu', (e) => { if (isTouch() && !(e.target as Element).closest?.('input')) e.preventDefault(); });
 
 /** En un celular de pie tapa el juego y pide girarlo. */
 export function askToTurn(onChange: (blocked: boolean) => void): () => boolean {

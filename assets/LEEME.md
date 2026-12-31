@@ -11,11 +11,10 @@ Nombres en minúsculas, sin tildes ni espacios.
 
 | Carpeta | Contenido |
 |---|---|
-| `personajes/fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo` | Un personaje por carpeta. `especial_b.webp`, si existe, es otro dibujo para la viñeta: cada vez sale uno al azar en el aviso |
+| `personajes/fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo`, `metal`, `flora`, `astral` | Un personaje por carpeta. `especial_b.webp`, si existe, es otro dibujo para la viñeta: cada vez sale uno al azar en el aviso |
 | `monstruos/limo`, `murcielago`, `esqueleto`, `lobo`, `golem` | Un monstruo por carpeta, con `caminar` y `morir` |
 | `monstruos/seta`, `viento`, `agua`, `tronco`, `fuego`, `fantasma`, `arana`, `mimico`, `zombi` | Una sola imagen, `hoja.webp`, con todos los dibujos. `sprite.json` dice qué cuadros usa cada animación |
-| `jefes/orco`, `vampiro`, `demonio` | Igual, con `hoja.webp` |
-| `jefes/rey_limo`, `caballero_maldito`, `coloso` | Un jefe por carpeta, con `caminar` y `morir` |
+| `jefes/<nombre>` | Igual, con `hoja.webp`: 10 jefes normales y 9 de dominio. La lista está en `src/data/enemies.ts` (`BOSSES` y `LORDS`). Cada uno se descarga cuando se acerca su turno |
 
 Archivos dentro de cada carpeta (todos opcionales):
 
@@ -50,6 +49,7 @@ usa la de la derecha volteada, y si tampoco existe, el perfil.
 6 cuadros de 128 px mide 768 × 128.
 
 Si tus cuadros no son cuadrados o están en cuadrícula, añade un `sprite.json` en la carpeta.
+Con `"tamano": { "atacar": 1.06 }` agrandas o achicas una animación para que el personaje mida igual en todas.
 Vale para todas sus animaciones y todos los campos son opcionales:
 
 ```json
@@ -99,7 +99,7 @@ de una carpeta.
 
 ## Efectos animados
 
-Tiras de cuadros **cuadrados** en `efectos/`. `*` es el elemento: `fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo`.
+Tiras de cuadros **cuadrados** en `efectos/`. `*` es el elemento: `fuego`, `hielo`, `luz`, `oscuridad`, `rayo`, `agua`, `viento`, `tierra`, `tiempo`, `metal`, `flora`, `astral`.
 Si falta uno, el juego dibuja el efecto con formas.
 
 | Archivo | Uso |
@@ -124,7 +124,7 @@ Si falta uno, el juego dibuja el efecto con formas.
 | `interfaz/vida_marco.webp`, `vida_relleno`, `exp_marco`, `exp_relleno` | Barras de vida y experiencia: el marco lleva el hueco transparente y el relleno se ve por debajo |
 | `interfaz/dash.webp`, `morral.webp` | Botones de dash y de equipo en la partida |
 | `interfaz/cartas/<id>.png` | Icono de cada carta. Mira los nombres en la carpeta |
-| `interfaz/cartas/escudo_<elemento>.webp`, `tiempo.webp` | Dibujos de las cartas de escudo y de tiempo, 192 × 192 |
+| `interfaz/cartas/escudo_<elemento>.webp`, `tiempo.webp` | Icono del escudo elemental (ahora es un objeto) y carta de tiempo, 192 × 192 |
 
 ## Iconos de equipo
 
@@ -165,3 +165,5 @@ personaje, cuya canción abre sus partidas.
 - `fondo`, `marco`, `boton` y `boton_lleno`: salen de las láminas con `herramientas/menu/recortar.py`.
 - `<personaje>.webp`: ilustración, con `<personaje>_mapa.webp` (qué se mueve y cuánto). Las dos, `vivos.json` y `logo.webp` salen de `herramientas/menu/vivos.py`; la animación está en `src/ui/living.ts`.
 - En forma demonio, el dash usa `personajes/oscuridad/demonio_vuelo` (también `_abajo` y `_arriba`).
+
+Los efectos propios de Metal, Flora y Astral (`proyectil3d_metal`, `planta_flora`, `agujero_astral`…) salen de `herramientas/efectos/tres3d.py`, y sus iconos, de `herramientas/iconos/tres.py`.

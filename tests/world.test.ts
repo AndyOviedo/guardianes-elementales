@@ -1,4 +1,5 @@
-import { DASH_MAX, SHIELD_SECONDS, SLOW_SECONDS, availableCards } from '../src/core/cards';
+import { DASH_MAX, SLOW_SECONDS, availableCards } from '../src/core/cards';
+import { BOON, BOONS, SHIELD_TIME, SHIELD_WAIT } from '../src/core/boons';
 import { SPECIAL_CARDS, runXpToNext, specialLevel, specialPower } from '../src/core/progression';
 import { describe, expect, it } from 'vitest';
 import { DASH_COOLDOWN, LINGER, World } from '../src/core/world';
@@ -110,18 +111,21 @@ describe('ataques dobles', () => {
     expect(sides).toBeGreaterThan(1);
     expect(e.hp).toBeLessThan(e.maxHp);
   });
-  it('Rayo evolucionado dispara ráfagas de cuatro parejas con el daño repartido', () => {
+  it('Rayo evolucionado dispara de dos en dos y sin pausas entre un ataque y el siguiente', () => {
     const w = world('rayo');
     w.tune('rayo', 11);
-    foe(w, 500);
-    const pairs: number[] = [];
-    let seen = 0;
-    for (let i = 0; i < 40; i++) {
+    foe(w, 500, 0, 1e9);
+    const at: number[] = [];
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 90; i++) {
       w.step(1 / 60, still);
-      if (w.fx.filter((f) => f.t === 'attack').length > 1) break;
-      if (w.shots.length > seen) { pairs.push(w.shots.length - seen); seen = w.shots.length; }
+      const fresh = w.shots.filter((s) => !seen.has(s));
+      fresh.forEach((s) => seen.add(s));
+      if (fresh.length) { expect(fresh).toHaveLength(2); at.push(i); }
     }
-    expect(pairs).toEqual([2, 2, 2, 2]);
+    const gaps = at.slice(1).map((n, i) => n - at[i]);
+    expect(w.fx.filter((f) => f.t === 'attack').length).toBeGreaterThan(2);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(3);
   });
   it('Rayo dispara dos balas a la vez', () => {
     const w = world('rayo');
@@ -164,7 +168,7 @@ describe('especial', () => {
     w.skills.set('estallido_glacial', 13);
     const seen: string[] = [], legs = new Set<number>();
     let left = 0, right = 0, up = 0, down = 0;
-    for (let i = 0; i < 60 * 4 && w.act; i++) {
+    for (let i = 0; i < 60 * 11 && w.act; i++) {
       w.step(1 / 60, { x: 1, y: 0 });
       seen.push(...w.fx.map((f) => f.t));
       w.fx = [];
@@ -189,7 +193,7 @@ describe('especial', () => {
     w.skills.set('juicio', 13);
     const legs = new Set<number>(), seen: string[] = [];
     let left = 0, right = 0, up = 0, down = 0, first = 0;
-    for (let i = 0; i < 60 * 4 && w.act; i++) {
+    for (let i = 0; i < 60 * 11 && w.act; i++) {
       w.step(1 / 60, { x: 1, y: 0 });
       seen.push(...w.fx.map((f) => f.t));
       w.fx = [];
@@ -202,11 +206,11 @@ describe('especial', () => {
     }
     expect([w.x, w.y]).toEqual([at.x, at.y]);
     expect(first).toBeGreaterThan(0.8);
-    expect(legs.size).toBe(20);
+    expect(legs.size).toBe(60);
     expect(Math.min(-left, right)).toBeGreaterThan(w.view.w * 0.9);
     expect(Math.min(-up, down)).toBeGreaterThan(w.view.h * 0.85);
     // Una sacudida en cada borde y otra al volver al centro.
-    expect(seen.filter((t) => t === 'edge').length).toBe(20);
+    expect(seen.filter((t) => t === 'edge').length).toBe(60);
     expect(seen.filter((t) => t === 'finale').length).toBe(1);
     expect(w.phantom).toBeUndefined();
   });
@@ -273,35 +277,46 @@ describe('dash', () => {
   });
 });
 
-describe('escudo elemental', () => {
-  const take = (w: World, id: string) => { Object.assign(w, { state: 'cards', cards: availableCards(w).filter((c) => c.id === id) }); w.choose(id); };
-  it('cada mejora lo hace durar más, para los golpes y tarda en volver', () => {
-    const w = world('luz');
-    Object.assign(w, { spawn: () => {}, basicAttack: () => {} });
-    for (const seconds of SHIELD_SECONDS) {
-      take(w, 'escudo');
-      const e = foe(w, w.x, w.y);
-      e.damage = 30;
-      run(w, seconds - 0.2);
-      expect(w.wardTime).toBeGreaterThan(0);
-      expect(w.hp).toBe(w.stats.maxHp);
-      w.enemies = [];
-      run(w, 0.4);
-      expect(w.wardTime).toBe(0);
-    }
+describe('objetos de partida', () => {
+  const calm = (el: Element): World => { const w = world(el); Object.assign(w, { spawn: () => {} }); return w; };
+  it('el escudo dura 20 segundos sin recibir daño, se recarga en 35 y ya no sale en cartas', () => {
+    const w = calm('luz');
+    Object.assign(w, { basicAttack: () => {} });
     expect(availableCards(w).some((c) => c.id === 'escudo')).toBe(false);
+    expect(w.raiseWard()).toBe(false);
+    expect(w.useSupply('escudo')).toBe(true);
     const e = foe(w, w.x, w.y);
     e.damage = 30;
-    run(w, 1);
-    expect(w.hp).toBeLessThan(w.stats.maxHp);
-  });
-  it('espera a que haya peligro cerca', () => {
-    const w = world('hielo');
-    Object.assign(w, { spawn: () => {} });
-    take(w, 'escudo');
-    foe(w, 600);
-    run(w, 3);
+    run(w, SHIELD_TIME - 0.3);
+    expect(w.wardTime).toBeGreaterThan(0);
+    expect(w.hp).toBe(w.stats.maxHp);
+    w.enemies = [];
+    run(w, 0.5);
     expect(w.wardTime).toBe(0);
+    run(w, SHIELD_WAIT - 1);
+    expect(w.raiseWard()).toBe(false);
+    run(w, 1.5);
+    expect(w.raiseWard()).toBe(true);
+    expect([SHIELD_TIME, SHIELD_WAIT]).toEqual([20, 35]);
+  });
+  it('cada uno da lo suyo y solo se usa una vez por partida', () => {
+    const w = calm('fuego'), { defense, attackSpeed } = w.stats;
+    for (const id of BOONS) { expect(w.useSupply(id)).toBe(true); expect(w.useSupply(id)).toBe(false); }
+    expect(w.stats.defense / defense).toBeCloseTo(BOON.armor);
+    expect(w.stats.attackSpeed / attackSpeed).toBeCloseTo(BOON.haste);
+    w.hp = 10;
+    run(w, 1);
+    expect(w.hp).toBeGreaterThan(10 + w.stats.maxHp * BOON.regen * 0.9);
+  });
+  it('el sello elimina de un golpe a los monstruos, nunca a los jefes', () => {
+    const w = calm('hielo'), hit = (e: object) => (w as unknown as { strikeEnemy(e: object, p: number): void }).strikeEnemy(e, 0.01);
+    w.useSupply('sello');
+    const boss = Object.assign(foe(w, 100), { boss: true });
+    for (let i = 0; i < 400; i++) hit(boss);
+    expect(boss.hp).toBeGreaterThan(0);
+    const e = foe(w, 100);
+    for (let i = 0; i < 400 && e.hp > 0; i++) hit(e);
+    expect(e.hp).toBeLessThanOrEqual(0);
   });
 });
 
@@ -462,8 +477,16 @@ it('Danza de guadañas hace más daño a una horda con cada evolución', () => {
   expect(dps).toEqual([...dps].sort((a, b) => a - b));
 });
 
+it('Astral es el segundo más poderoso: por debajo de Tiempo y por encima de los demás', () => {
+  const { tiempo, astral, ...rest } = CHARACTERS;
+  for (const k of Object.keys(astral.stats) as (keyof typeof astral.stats)[]) {
+    expect(astral.stats[k], k).toBeLessThan(tiempo.stats[k]);
+    for (const c of Object.values(rest)) expect(astral.stats[k], `${k} de ${c.id}`).toBeGreaterThan(c.stats[k]);
+  }
+});
+
 it('Tiempo supera a los demás en todas las estadísticas y en ritmo de ataque', () => {
-  const { tiempo, ...rest } = CHARACTERS;
+  const { tiempo, astral: _, ...rest } = CHARACTERS;
   for (const c of Object.values(rest)) {
     for (const k of Object.keys(tiempo.stats) as (keyof typeof tiempo.stats)[]) expect(tiempo.stats[k], `${k} de ${c.id}`).toBeGreaterThan(c.stats[k]);
     expect(tiempo.stats.attackSpeed / tiempo.weapon.interval, c.id).toBeGreaterThan(c.stats.attackSpeed / c.weapon.interval);

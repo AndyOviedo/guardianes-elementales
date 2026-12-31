@@ -17,6 +17,8 @@ interface SpriteConfig {
   capas?: boolean;
   /** Orden de los cuadros de una animación, si no van seguidos: así se repiten o se sostienen sin ocupar más. */
   orden?: Record<string, number[]>;
+  /** Cuánto se agranda una postura dibujada más baja que las demás. Vale para todas sus direcciones, salvo las que tengan la suya. */
+  tamano?: Record<string, number>;
   /** Cuadros que trae la tira, si la última fila queda a medias. */
   cuadros?: Record<string, number>;
   /** Todas las animaciones en una sola imagen, `hoja`: qué cuadros usa cada una. Así van los monstruos. */
@@ -43,7 +45,7 @@ export const spriteConfig = (folder: string): SpriteConfig => configs[`/assets/$
 /** Alto del personaje en el mundo. */
 export const HERO_HEIGHT = 88;
 
-const FPS = { lanzar: 26, lanzar_caminando: 26, golpear: 20, demonio: 15, demonio_ataque: 28, demonio_vuelo: 20, transformar: 11, volver: 12, agotada: 9, quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, invocar: 11, herido: 12, herido_grave: 10, morir: 10, aparecer: 10, entrar: 7, gesto_galleta: 2.5, gesto_capucha: 2.5, gesto_grieta: 14, reloj: 24, reloj_caminando: 24, chasquido: 26, chasquido_caminando: 26 };
+const FPS = { lanzar: 26, lanzar_caminando: 26, golpear: 20, demonio: 15, demonio_ataque: 28, demonio_vuelo: 20, transformar: 11, volver: 12, agotada: 9, quieto: 6, caminar: 10, atacar: 16, atacar_caminando: 16, piernas: 14, dash: 20, recargar: 4, habilidad: 12, invocar: 11, herido: 12, herido_grave: 10, morir: 10, aparecer: 10, entrar: 7, gesto_galleta: 2.5, gesto_capucha: 2.5, gesto_grieta: 14, gesto_a: 11, gesto_b: 11, gesto_c: 9, reloj: 24, reloj_caminando: 24, chasquido: 26, chasquido_caminando: 26 };
 export type Pose = keyof typeof FPS;
 /** Dirección del dibujo. Sin sufijo mira a la derecha. */
 export type View = '' | '_abajo' | '_arriba' | '_izquierda' | '_abajo_derecha' | '_abajo_izquierda' | '_arriba_derecha' | '_arriba_izquierda';
@@ -56,21 +58,30 @@ const LOOPS = /\/((quieto|caminar|demonio|agotada)(_abajo|_arriba)?(_derecha|_iz
 const poseOf = (anim: string) => anim.replace(/(_abajo|_arriba)?(_derecha|_izquierda)?$/, '') as Pose;
 const perPose = (value: SpriteConfig['ancho'], anim: string) => (typeof value === 'number' ? value : (value as Record<string, number> | undefined)?.[poseOf(anim)]);
 
+/** Escala con que una postura mide lo mismo que las demás. `key` es la animación entera, con su carpeta. */
+export function sizeOf(key: string): number {
+  const at = key.lastIndexOf('/'), sizes = spriteConfig(key.slice(0, at)).tamano, anim = key.slice(at + 1);
+  if (!sizes) return 1;
+  // El dibujo de la izquierda es el de la derecha volteado.
+  return sizes[anim.replace(/_izquierda$/, '_derecha')] ?? sizes[anim] ?? sizes[poseOf(anim)] ?? 1;
+}
+
 export const isAnim = (key: string): boolean =>
   (/^(personajes|monstruos|jefes)\//.test(key) && ANIMS.some((a) => key.endsWith(`/${a}`))) || isFx(key);
 /** Efectos con varios cuadros: tiras de cuadros cuadrados, salvo lo que diga su sprite.json. */
-const isFx = (key: string) => /^efectos\/(halo|cristal|puno|haz3d|daga_gigante|guadana3d|proyectil3d|garra|cupula|cupula_nace|chakram|tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|cofre3d|bombazo|escudo|bala|ala|aura|estela|pluma3d|dragon|ola|tornado|engranaje_[ab]|daga3d|aro|tajo3d|portal|burbuja|burbuja3d|roca3d)(_\w+)?$/.test(key);
+const isFx = (key: string) => /^efectos\/(copa|huella|camino|desgarro3d|halo|cristal|puno|haz3d|daga_gigante|guadana3d|proyectil3d|garra|cupula|cupula_nace|chakram|tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|cofre3d|bombazo|escudo|bala|ala|aura|estela|pluma3d|dragon|ola|tornado|engranaje_[ab]|daga3d|aro|tajo3d|portal|burbuja|burbuja3d|roca3d|rayo3d|centella3d|nube3d|placa3d|esquirla3d|polo|hoja3d|planta|rama|flor|liana|arbol|estrella3d|agujero|implosion|planeta3d)(_\w+)?$/.test(key);
 
 // --- Carga por partes ----------------------------------------------------------
 
-/** `base` y `enemigos` se quedan siempre; de personajes y biomas solo está en memoria lo de la partida. */
-export type Pack = 'base' | 'enemigos' | `heroe/${string}` | `bioma/${string}`;
+/** `base` y `enemigos` se quedan siempre; de personajes y biomas solo está en memoria lo de la partida, y de los jefes, los que están y el que viene. */
+export type Pack = 'base' | 'enemigos' | `jefe/${string}` | `heroe/${string}` | `bioma/${string}`;
 
 /** Efectos de otro elemento que también usa cada personaje. */
 const BORROWED: Record<string, string[]> = {
   // La onda del tiempo lento es la de Luz, teñida.
   fuego: ['nova_luz'], hielo: ['nova_luz'], oscuridad: ['nova_luz', 'pluma3d_luz'], rayo: ['brasas_fuego', 'estallido_fuego', 'zona_fuego', 'nova_luz'],
   agua: ['nova_luz'], viento: ['nova_luz'], tierra: ['nova_luz'], tiempo: ['nova_luz', 'vidrio_hielo'],
+  metal: ['nova_luz'], flora: ['nova_luz'], astral: ['nova_luz'],
 };
 
 /** Lo que falta aquí (menús, equipo, ilustraciones) lo carga la página cuando lo muestra. */
@@ -79,9 +90,11 @@ export function packOf(key: string): Pack | undefined {
   if (/^(interfaz|equipo)\//.test(key) || /^objetos\/(moneda|iman|pocion|bomba|cofre|vida\w*)$/.test(key) || /\/(retrato|seleccion|especial(_b|_demonio)?)$/.test(key)) return undefined;
   const [group, name] = key.split('/');
   if (group === 'personajes') return `heroe/${name}`;
-  if (group === 'monstruos' || group === 'jefes') return 'enemigos';
+  if (group === 'monstruos') return 'enemigos';
+  // Son muchos y grandes: cada uno se trae cuando se acerca su turno.
+  if (group === 'jefes') return `jefe/${name}`;
   if (group === 'escenarios' && key.includes('/', group.length + 1)) return `bioma/${name}`;
-  const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo|agua|viento|tierra|tiempo)(_|$)/.exec(name)?.[1];
+  const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo|agua|viento|tierra|tiempo|metal|flora|astral)(_|$)/.exec(name)?.[1];
   return element ? `heroe/${element}` : 'base';
 }
 export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) => packOf(k) === pack
@@ -122,7 +135,7 @@ function install(scene: Phaser.Scene, key: string, img: HTMLImageElement): void 
   const { textures, anims } = scene, slash = key.lastIndexOf('/'), folder = key.slice(0, slash), anim = key.slice(slash + 1), cfg = spriteConfig(folder);
   const made: string[] = [];
   const animate = (name: string, frames: Phaser.Types.Animations.AnimationFrame[], fallback?: number) => {
-    anims.create({ key: name, frames, frameRate: perPose(cfg.fps, name.slice(slash + 1)) ?? FPS[poseOf(name.slice(slash + 1))] ?? fallback, repeat: LOOPS.test(name) ? -1 : 0 });
+    anims.create({ key: name, frames, frameRate: (cfg.fps as Record<string, number> | undefined)?.[name.slice(slash + 1)] ?? perPose(cfg.fps, name.slice(slash + 1)) ?? FPS[poseOf(name.slice(slash + 1))] ?? fallback, repeat: LOOPS.test(name) ? -1 : 0 });
     made.push(name);
   };
   let texture = key;

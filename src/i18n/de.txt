@@ -1,0 +1,865 @@
+## lugares
+Menü
+Laden
+Runde
+Bosse
+Rundenende
+## firebase-sdk
+Diese E-Mail ist ungültig.
+Gib deine E-Mail ein.
+Gib dein Passwort ein.
+E-Mail oder Passwort stimmen nicht.
+Mit dieser E-Mail gibt es schon ein Konto. Drücke Anmelden oder fahre mit Google fort, falls du es so erstellt hast.
+Das Passwort braucht mindestens 6 Zeichen.
+Das Passwort erfüllt die Sicherheitsanforderungen nicht.
+Zu viele Versuche. Warte ein paar Minuten.
+Keine Verbindung. Versuch es noch einmal.
+Der Browser hat das Google-Fenster blockiert. Erlaube Pop-ups und versuch es noch einmal.
+Das Google-Fenster wurde vorzeitig geschlossen.
+Das ist nicht das Konto, mit dem du angemeldet bist. Wähle dasselbe.
+Dieses Konto ist deaktiviert.
+Diese Anmeldeart ist in Firebase nicht aktiviert.
+Diese Adresse muss in Firebase noch freigegeben werden (Authentication, Einstellungen, Autorisierte Domains).
+Das hat nicht geklappt{}. Versuch es noch einmal.
+## cards
+Glutpanzer
+Eiskuppel
+Heilige Ägide
+Schattenschleier
+Sturmfeld
+Meereskugel
+Windmauer
+Felspanzer
+Zeitblase
+Glut-Apokalypse
+Ewige Null
+Göttliches Urteil
+Ewige Finsternis
+Göttlicher Sturm
+Zorn des Meeresgottes
+Urzeitlicher Hurrikan
+Urteil des Titanen
+Ende der Ewigkeit
+Herz des Vulkans
+Eiszeit
+Göttliche Morgenröte
+Absolute Leere
+Donnerpuls
+Tiefseegraben
+Auge des Zyklons
+Meteoriteneinschlag
+Letztes Paradox
+Gehärtete Klinge
++15 % Angriff
+Eisenhaut
++4 Verteidigung
+Vitalität
++20 % maximales Leben
+Leichter Schritt
++8 % Lauftempo
+Kampfrhythmus
++12 % Angriffstempo
+Scharfes Auge
++7 % kritische Trefferchance
+Tödlicher Schlag
++30 % kritischer Schaden
+Glühende Klinge
+Breiterer, stärkerer Hieb
+Zwillingsdolche
+Breitere, stärkere Schnitte
+Mehrfachlanze
+Mehr Schaden und alle zwei Stufen eine weitere Lichtlanze
+Schnitterin
+Breitere, stärkere Sense
+Plasmakugeln
+Größere, stärkere Explosionen
+Korallendreizack
+Mehr Schaden und alle vier Stufen eine weitere Welle
+Schneidendes Zepter
+Mehr Schaden und alle drei Stufen eine weitere Klinge
+Eisenfäuste
+Breitere, stärkere Schläge
+Ewige Schneide
+Stärkere, schnellere Hiebe und Echos
+{} entwickelt sich: {}
+viel mehr Schaden und schneller, ohne mehr Bildschirm zu verdecken
+größer, mehr Fläche und schneller
+Evolution {} von {}
+Wert
+Magnet
+Zieht {} s lang alle Erfahrung an
+Gegenstand
+Heiltrank
+Stellt 40 % des Lebens wieder her
+Waffe, Stufe {}
+Blitzschritt
+{} Dashs hintereinander vor der Wartezeit
+Dash, Stufe {} von {}
++40 % Schaden des Spezialangriffs
+Spezial, Verbesserung {} von {}
+{} macht doppelten Schaden
+Höchste Evolution
+Schicksalsuhr
+Verlangsamt alle Gegner {} s lang
+Zeit
+Mehr Schaden und Häufigkeit
+Mehr Schaden, Reichweite und Häufigkeit
+Angriff, Stufe {}
+Neuer Angriff
+## gear
+Normal
+Selten
+Episch
+Legendär
+Einzigartig
+Göttlich
+Vulkanherz
+Gegner, die brennend sterben, explodieren mit {} % deines Angriffs.
+Ewiger Winter
+Alle 5 Angriffe wirfst du einen eisigen X-Hieb, der alle auf seinem Weg einfriert, mit {} % deines Angriffs.
+Segen der Morgenröte
+Alle 6 Schüsse feuerst du einen heiligen Strahl mit {} % deines Angriffs.
+Blutpakt
+Jeder besiegte Gegner heilt dich ein wenig und zerplatzt in Schatten mit {} % deines Angriffs.
+Lichtgeschwindigkeit
+Alle {} s lädst du zwei riesige rote Kugeln, die alle durchschlagen und 38 % mehr Schaden machen.
+Tiefseeströmung
+Alle 4 Stöße wirfst du eine Riesenwelle, die alle durchdringt, mit {} % deines Angriffs.
+Atem des Himmels
+Alle 6 Angriffe wirfst du einen Tornado, der vorrückt und mehrmals trifft, mit {} % deines Angriffs.
+Herz des Berges
+Alle 4 Schläge bebt die Erde um dich herum mit {} % deines Angriffs.
+Paradox
+Alle 5 Angriffe wirfst du fünf Regenbogendolche, die alle durchdringen, jeder mit {} % deines Angriffs. Wen sie treffen, der bleibt 3 s in langsamer Zeit gefangen.
+## biomes
+Wiesen
+Tiefer Wald
+Dunkler Sumpf
+Gefrorene Tundra
+Magmalande
+Alte Ruinen
+Kristallhöhle
+## characters
+Feuer-Schwertkämpferin
+Langschwert
+Langsame, verheerende Hiebe, die den Boden in Flammen setzen.
+Glutkataklysmus
+Ein Feuermeer fegt über den Bildschirm, und aus ihrer Aura entsteht ein Drache, der alle rammt, bevor er wieder zu Feuer wird.
+Eis-Schwertkämpferin
+Doppeldolche
+X-Schnitte, die Kälte sammeln, bis alles gefriert.
+Absoluter Nullpunkt
+Sie hält die Welt an, durchquert den Bildschirm in einem Stern aus Hieben und zerschlägt ihn mit zwei Riesendolchen wie Glas.
+Licht-Lanzenträgerin
+Heilige Lanze
+Die Schnellste. Ihre Lichtlanzen durchdringen ganze Reihen.
+Himmlisches Urteil
+Sie hebt die Lanze, breitet die Flügel aus und stürmt 10 Sekunden lang mit Lichtgeschwindigkeit über den ganzen Bildschirm; zurück bleiben Federn, die zu Goldstaub werden. Es heilt dich auch.
+Dunkle Halbvampirin
+Schattensense
+Sie zerreißt den Raum und verwandelt ihre Gegner in Asche.
+Purpurne Finsternis
+Der Schatten umhüllt sie und sie wird 7 Sekunden lang zur Dämonin: Sie fliegt mit vollem Tempo, nichts verletzt sie und ihre Klauen reißen Risse in die Gegner. Bevor sie sich zurückverwandelt, trifft ihr Klauentanz den ganzen Bildschirm.
+Blitz-Abenteurer
+Doppelpistolen
+Feuert zwei Pistolen gleichzeitig, mit Kugeln, die in Flammen aufgehen.
+Letzter Sturm
+Er dreht sich und schießt in Spiralen, während das Gewitter niedergeht, bis alle Energie in einem gewaltigen Blitz explodiert.
+Wasser-Lanzenträger
+Dreizack
+Jeder Stoß wirft Wellen, die Reihen durchdringen und die Horde bremsen.
+Großer Tsunami
+Er hebt den Dreizack und das Meer antwortet: Ein Wasserdrache kreist zwischen Riesenwellen über den Bildschirm, bis er zu Blasen zerfällt. Es heilt dich auch.
+Windelf
+Smaragdzepter
+Seine Luftklingen schneiden und stoßen jeden weg, der näher kommt.
+Ewiger Hurrikan
+Er ruft einen Hurrikan, der alle Gegner hochhebt, um ihn herumwirbelt und durch die Luft schleudert.
+Erdkämpfer
+Panzerhandschuhe
+Kämpft mit den Fäusten. Der Zäheste: Jeder Schlag lässt den Boden beben.
+Wut des Titanen
+Er hebt die Arme und schlägt dreimal auf den Boden: Der letzte Schlag spaltet die ganze Erde.
+Hüter der Zeit
+Zeitlose Dolche
+Meister der Zeit: Er verkettet Hiebe in vielen Formen, und ihr Echo trifft noch einmal.
+Ende der Zeit
+Er hält die Zeit an und springt von Riss zu Riss, wobei Hiebe und Dolche in der Luft hängen bleiben. Läuft die Uhr weiter, zerbricht die Wirklichkeit und alles trifft auf einmal. Die Gegner bleiben 10 Sekunden länger stehen und in der letzten rammt er sie mit der Geschwindigkeit der Zeit.
+## enemies
+Schleim
+Mürrischer Pilz
+Fledermaus
+Windgeist
+Zombie
+Skelett
+Wassergeist
+Mimik
+Feuergeist
+Schattenwolf
+Giftspinne
+Gespenst
+Lebender Baumstamm
+Golem
+Ork-Henker
+Blutrünstiger Werwolf
+Schleimkönig
+Runenkoloss
+Graf Vampir
+Frostdrache
+Magmaschleim
+Mondwolf
+Sonnenschleim
+Kosmischer Schleim
+Dämonenfürst
+Spinnenhydra
+Donner-Minotaurus
+Eisdrachenritter
+Verfluchter Ritter
+Herr der Stürme
+Magmaritter
+Gefallener Seraph
+Wächter des Chronos
+## skills
+Glutring
+Eine Feuerwand öffnet sich um dich herum.
+Meteor
+Meteore fallen und setzen den Boden in Brand.
+Brennende Spur
+Deine Schritte hinterlassen Fußabdrücke aus Feuer.
+Eiszapfen
+Du wirfst Eiszapfen in alle Richtungen.
+Schneesturm
+Eine Aura aus Eis umgibt dich und friert jeden fast ein, der näher kommt.
+Eisexplosion
+Eine Welle, die sofort einfriert.
+Heiliger Fächer
+Ein Kreis aus Lanzen mit Lichtgeschwindigkeit.
+Urteil
+Lichtsäulen fallen auf die Gegner.
+Heiliger Strahl
+Ein Strahl durchdringt den ganzen Bildschirm.
+Zerreißen
+Du öffnest Dimensionsrisse über den Gegnern.
+Sensentanz
+Geistersensen kreisen um dich.
+Schwarze Flammen
+Eine Aura, die brennt und dir Leben zurückgibt.
+Kettenblitz
+Ein Blitz springt von Gegner zu Gegner.
+Gewitter
+Blitze schlagen in nahe Gegner ein.
+Überladung
+Dein Körper entlädt sich in Blitzen, die Feuer legen.
+Geysir
+Wassersäulen brechen unter den Gegnern hervor.
+Springflut
+Eine Wasserwand öffnet sich um dich herum.
+Blasen
+Wasserkugeln, die beim Berühren eines Gegners platzen und sich neu bilden.
+Tornado
+Wirbel heben nahe Gegner hoch.
+Windklingen
+Halbmonde aus Luft fliegen in alle Richtungen.
+Zephyr-Chakram
+Eine Luftscheibe durchdringt die Gegner und kehrt in deine Hand zurück.
+Erdbeben
+Der Boden bricht auf und hebt Felsen um dich herum.
+Felssäulen
+Steinspitzen durchbohren die Gegner.
+Kreisende Felsen
+Glühende Felsen kreisen um dich.
+Ewige Dolche
+Regenbogendolche schießen im Kreis heraus.
+Zeitriss
+Die Zeit zerbricht unter den Gegnern.
+Zahnräder
+Zahnräder einer ewigen Uhr kreisen um dich.
+Sonnenkorona
+Eruption
+Supernova
+Meteorregen
+Purpurner Komet
+Ende der Zeiten
+Glutpfad
+Lavafluss
+Schritt des Phönix
+Frostlanzen
+Scharfer Hagel
+Tausend Eisnadeln
+Weißer Sturm
+Polarwirbel
+Gletscherzeit
+Eisblume
+Arktische Welle
+Weiße Stille
+Lanzenkranz
+Himmlischer Chor
+Tausend Polarlichter
+Richtspruch
+Säulen des Himmels
+Jüngstes Gericht
+Lanze der Morgenröte
+Göttlicher Strahl
+Urlicht
+Abgrundspalt
+Riss der Leere
+Zerbrochener Horizont
+Makabrer Walzer
+Karussell der Seelen
+Tanz des Todes
+Irrlicht
+Verfluchter Scheiterhaufen
+Schwarze Sonne
+Lichtbogen
+Blitznetz
+Zorn des Donners
+Elektrischer Sturm
+Auge des Hurrikans
+Entfesselter Himmel
+Plasmapuls
+Instabiler Reaktor
+Urknall
+Quelle des Abgrunds
+Säule des Ozeans
+Atem des Leviathan
+Seegang
+Flutwelle
+Sintflut
+Perlen des Meeres
+Krone der Gezeiten
+Wassermonde
+Wirbelwind
+Zyklon
+Finger des Himmels
+Sturmblätter
+Tanz der Blätter
+Tausend schneidende Brisen
+Zwillingsscheiben
+Sturmorbit
+Krone der Stürme
+Erdspalte
+Kataklysmus
+Ende des Kontinents
+Steinfänge
+Obsidianwald
+Dornen der Welt
+Felsgürtel
+Magmamonde
+Kleinplaneten
+Geschärfte Sekunden
+Regen der Stunden
+Tausend Ewigkeiten
+Zeitkollaps
+Ereignishorizont
+Ewiges Räderwerk
+Astraluhr
+Motor des Schicksals
+Dreizack der Gezeiten
+Dreizack des Abgrunds
+Dreizack des Meeresgottes
+Zepter des Sturmwinds
+Zepter des Unwetters
+Zepter des ewigen Himmels
+Granitfäuste
+Vulkanfäuste
+Hände des Titanen
+Dolche der Vergangenheit
+Dolche der Zukunft
+Dolche der Ewigkeit
+Schwert des Vulkans
+Höllischer Zweihänder
+Klinge der Sonne
+Frostfänge
+Klauen des Winters
+Ewige Zwillinge
+Seraphische Lanze
+Lanze des Firmaments
+Seelenschnitterin
+Blutmond
+Ende der Existenz
+Plasmapistolen
+Donnerkanonen
+Duo mit Lichtgeschwindigkeit
+## main
+Klauentanz
+Unendlicher Augenblick
+Die Runde ist pausiert. Was du anlegst, zählt sofort.
+Starten
+Gib einen Namen
+Namen ändern
+Name der Figur
+Original behalten
+Abbrechen
+Dein Name
+Wie heißt du?
+Wie heißt du? Du spielst als Gast und dein Fortschritt wird auf diesem Gerät gespeichert.
+So erscheinst du im Spiel.
+Spielername
+Gast
+Anmelden
+Speichern
+Ich habe schon ein Konto
+Domänenboss: {}!
+{} nähert sich!
+{} hattest du schon: verkauft
+Tasche voll: wartet
+Du hast {}
+komplett! Leg es unter Ausrüstung an
+komplett! Drücke B zum Anlegen
+Dämonenform!
+Zeit angehalten!
+Domäne erobert! Hol dir den Schatz
+## demonio
+Ich bin erschöpft!
+## account
+Datenschutzerklärung
+Anmelden
+Wird in der Cloud gespeichert
+In der Cloud gespeichert
+Noch nicht hochgeladen
+Dein Konto
+Speichere deinen Fortschritt in der Cloud und spiele auf einem anderen Gerät weiter. Wenn du schon als Gast gespielt hast, geht nichts verloren.
+Weiter mit Google
+E-Mail
+Passwort
+Konto erstellen
+Passwort vergessen
+Als Gast weiterspielen
+Dein Konto wird erstellt
+Konto erstellt
+Schließe die Anmeldung im Google-Fenster ab
+Dein Fortschritt wird geladen
+Wird gesendet
+Falls zu dieser E-Mail ein Konto gehört, bekommst du einen Link zum Ändern des Passworts.
+Beim Abmelden bleibt dein Fortschritt in deinem Konto und dieses Gerät beginnt als Gast bei null.
+Zurück
+Abmelden
+Mein Konto löschen
+Dein Konto löschen?
+Das Konto {} und dein gesamter Fortschritt werden gelöscht: Stufen, Münzen und Ausrüstung, in der Cloud und auf diesem Gerät. Das lässt sich nicht rückgängig machen.
+Mein Konto behalten
+Für immer löschen
+Zur Bestätigung bittet dich Google, dasselbe Konto noch einmal zu wählen.
+Gib zur Bestätigung dein Passwort ein
+Konto gelöscht
+Dein Konto und dein Fortschritt existieren nicht mehr. Wenn du willst, kannst du als Gast neu beginnen.
+Zurück zum Spiel
+Münzen
+Ausrüstungsteile
+Ein neues Spiel ohne Fortschritt.
+Mit welchem Fortschritt spielst du weiter?
+Der gewählte ersetzt den anderen.
+Dieses Gerät
+Diesen verwenden
+Bei null beginnen
+## cutin
+{}, Spezial Stufe {}{}
+, höchste Evolution
+## fullscreen
+Vollbild beenden
+Vollbild
+Dreh dein Handy
+Elemental Warriors: Survivors wird im Querformat gespielt.
+Falls es sich nicht dreht, schalte die Drehsperre aus.
+Drehen und im Vollbild spielen
+## gear
+Waffe
+Helm
+Brustpanzer
+Gürtel
+Stiefel
+Ring
+Armreif
+{} des Wächters
+{} des Jägers
+{} des Arkanen
+{} des Chronos
+Angriffstempo
+krit. Chance
+krit. Schaden
+Trank
+Stellt die Hälfte des Lebens wieder her
+Zieht 8 s lang alle Erfahrung an
+Elementarbombe
+Vernichtet alle sichtbaren Monster und verwundet Bosse schwer
+Foliant der Weisheit
+Du bekommst die ganze Runde 30 % mehr Erfahrung
+Elixier der Raserei
+Du greifst die ganze Runde 25 % schneller an
+Eisenelixier
+Deine Verteidigung steigt die ganze Runde um 35 %
+Amulett des Lebens
+Du erhältst die ganze Runde jede Sekunde 1 % deines Lebens zurück
+Siegel des Henkers
+Jeder Treffer vernichtet das Monster mit 3 % Chance. Wirkt nicht bei Bossen
+Elementarschild
+20 s lang verletzt dich nichts. Lädt in 35 s auf und ist die ganze Runde nutzbar
+Nichts angelegt
+Set {}, {}
+Kein vollständiges Set
+Bonus {}, Rang {}{}
+, 25 % höher durch Ring und Armreif
+{} von {} Teilen {}, {}. Vollständig gibt es:
+Lege die {} Teile derselben Klasse und desselben Rangs an. Zum Beispiel {} und Normal:
+← Zurück
+Sicher? Noch einmal drücken
+Alle {} verkaufen
+Set verkaufen
+Angelegt
+Schaff Platz, um es anzulegen
+Anlegen
+Leben
+Angriff
+Verteidigung
+Tempo
+Angriffstempo
+Krit. Chance
+Krit. Schaden
+, du hast {}
+Angelegt
+Ausrüstung
+Alle zeigen
+Die {} Teile von {}, für den Test geliehen
+Ausrüstung von {}: {} von {} Plätzen{}
+Wartend, sie passen nicht in die Tasche. Du kannst sie verkaufen, oder sie kommen von selbst hinein, sobald Platz ist.
+Du hast keine Teile für diesen Platz.
+Du hast noch keine Ausrüstung. Bosse lassen sie fallen, manchmal auch Monster, und der Laden verkauft sie.
+{}: Du hast {} von {}.{}
+, das Maximum
+Exclusively God: gibt es nur für den {}. Domänenbosse lassen es fallen.
+Ablegen
+Wartet: Schaff Platz in der Tasche, um es anzulegen.
+Eins weniger
+Eins mehr
+# von #
+Alle
+Verkaufen{}
+Es fehlt: {}.
+Du trägst jetzt: {}, {}
+Wähle ein Teil, um zu sehen, was es kann.
+## jukebox
+Kampf
+Ruhe
+Sieg
+Thema von {}
+Automatisch
+Fortschritt des Titels
+Musikbox
+Zurück
+Weiter
+Lautstärke
+Wo sie läuft
+Pause
+Anhören
+Hier verwenden
+## objects
+Gegenstände
+Weiterspielen
+Was die ganze Runde wirkt, wird einmal verbraucht und bleibt bis zum Ende aktiv.
+Aktiv
+Keine
+Leben voll
+In Gebrauch
+Benutzen
+{}: in Gebrauch.
+Warte kurz, um es zu benutzen.
+## shop
+Verkaufen
+Zurückholen
+Dir fehlen {}.
+Trägt jetzt:
+An diesem Platz ist nichts angelegt.
+Ausrüstung kaufen
+Kaufen
+Du hast schon {}
+Hast du nicht
+Du hast schon {}, das Maximum.
+Die Tasche ist voll: Erweitere sie oder verkaufe etwas.
+{} liegt jetzt in der Tasche von {}.
+Gegenstand kaufen
+Du hast {} von {}
+In der Runde mit der eigenen Taste oder mit {}.
+In der Runde über die Taste Gegenstände.
+{}: gekauft.
+Tasche erweitern
+Von {} auf {} Plätze
+Gilt für alle deine Figuren
+Erweitern
+Gleiche Teile teilen sich einen Platz, bis zu {}.
+Tasche erweitert.
+Ausrüstung verkaufen
+Ein übriges
+Verkauft. Unter Zurückholen kannst du es rückgängig machen.
+Du hast {} unbenutzt
+Als Ganzes bringt es 25 % mehr als in Teilen.
+Set verkauft. Unter Zurückholen kannst du es rückgängig machen.
+Mehrere verkaufen
+Alles mit Rang {}
+Du behältst von jedem eins.
+Angelegtes wird nicht verkauft.
+{} verkaufen
+Mehrere verkaufen
+Von {}
+Da ist ein ganzes Set: Unter „Vollständige Sets“ bekämst du 25 % mehr dafür.
+Falls du dich irrst, kannst du es unter Zurückholen rückgängig machen.
+Von {}{}
+Kommt zu dem Preis zurück, den du bekommen hast.
+Zurückgeholt.
+Ausrüstung für {}
+Tasche voll: Erweitere sie unter Gegenstände oder verkaufe etwas.
+Wird nach jeder Runde ab 1 Minute kostenlos erneuert.
+Erneuern {}
+Gekauft
+Für den Kampf
+Du benutzt sie in der Runde über die Taste Gegenstände. Was die ganze Runde wirkt, wird einmal verbraucht.
+Tasche am Maximum
+Du nutzt {} von {}
+Vollständig
+Deine letzten Verkäufe
+Sie kommen zu dem Preis zurück, den du bekommen hast.
+Du hast noch nichts verkauft. Hier kannst du später einen Verkauf rückgängig machen.
+Tippe die Teile an, die du verkaufen willst.
+Eins weniger von {}
+Eins mehr von {}
+Ausrüstung von {}
+Keine übrigen Teile zu verkaufen.
+Doppelte
+Alles {}
+Vollständige Sets
+Als Ganzes bringen sie 25 % mehr.
+In Teilen
+Auswahl aufheben
+Noch nichts ausgewählt
+Eins weniger
+Eins mehr
+Maximum
+Du bekommst
+Preis
+Du hast dann
+Dir bleiben
+Figur
+Es gibt neue Ausrüstung.
+## stats
+Evolution {} von 3
+Stufe {} von {}
+Dash
+{} vor der Wartezeit. Solange er dauert, verletzt dich nichts. Wird mit Karten besser
+Einer
+Elementarschild. {}
+{} s lang verletzt dich nichts, Aufladung in {} s. Im Laden erhältlich
+Aktiv in dieser Runde
+Spezial, Stufe {}. {}
+Verbesserungen {} von {}
+Macht {} % mehr Schaden.
+Steigt, wenn die Figur Stufe {} erreicht.
+Elementarbombe. Du hast {} von {}
+Vernichtet alle sichtbaren Monster. Bosse lassen sie fallen und der Laden verkauft sie
+Gibt es mit Karten
+Angelegte Ausrüstung
+Angriffe
+Aktiver Gegenstand
+## ui
+Lädt {} %
+Deinen Namen ändern
+Vorherige Figur
+Nächste Figur
+Werte
+Spielmodi
+Demnächst
+Optionen
+Bestzeit {}
+{}, Stufe {}
+Stufe {}
+Figuren
+Wähle deine Figur
+Spezial, Stufe {}
+Schaden
+Rhythmus
+Ton
+{} umbenennen
+Zieh mit dem Finger, um dich zu bewegen. Die Angriffe kommen von selbst.
+Bewege dich mit WASD oder den Pfeiltasten. Leertaste: Dash. F: Spezial. Esc: Pause.
+Schaden, den die Verteidigung abfängt
+Pause
+Leertaste
+Dämonenform: {} s
+Zeit angehalten: {} s
+Spezial {} / {}
+Domänenboss: {}
+Musik
+Effekte
+Stimmen
+Läuft: {}
+Weiter
+Runde beenden und verlassen
+Besiegte
+Rundenstufe
+{}: Stufe {}{} von 1000
+Noch eine Runde
+Zurück zum Menü
+Du bist gefallen
+Runde beendet
+{}: Stufe {} →
+und {} weitere Teile in deinem Inventar
+## sueltos
+Sprache
+Testmodus: {}
+Handschuhe
+Set
++# % {}
++# {}
+# besiegt
+# Titel
+# Schläge pro Minute
+Erweitere sie im Laden
+Wächst mit jedem besiegten Boss und mit Karten.
+Du hast # unbenutzt
+Erneuern
+# Teil
+# Teile
+# übriges Teil
+# übrige Teile
+{} (#)
+# Münzen
+des Wächters
+des Jägers
+des Arkanen
+des Chronos
+ein
+aus
+{}!
+Rundenstufe {}, Leben {}
+höchste Evolution
+25 % höher durch Ring und Armreif
+du hast {}
+das Maximum
+Bonus {}, Rang {}, 25 % höher durch Ring und Armreif
+## animos
+Episch und strahlend
+Feurig und wild
+Flink und kristallklar
+Glänzend und schnell
+Gotisch und elegant
+Elektrisch und trotzig
+Spöttisch und hüpfend
+Düsterer Walzer
+Schwer und unerbittlich
+Gewaltig und dunkel
+Heldenhafter Galopp
+Optimistisch und frei
+Gespannt und entschlossen
+Melancholisch und weit
+Aggressiv und schnell
+Ruhig und warm
+Bewegend und tapfer
+Martialisch und fest
+Letzte Schlacht
+Triumphal und fröhlich
+Fließend und majestätisch
+Leicht und abenteuerlich
+Robust und urtümlich
+Geheimnisvoll und glanzvoll
+Heldenhafte Hymne
+Verträumt und nächtlich
+Exotisch und verspielt
+Fröhlich und unbeschwert
+Jahrmarktwalzer
+Dunkel und schnell
+Mitreißend und optimistisch
+Feierlich und bedrohlich
+## tres
+Faradayscher Käfig
+Blätterkokon
+Sternenhorizont
+Urteil des Magneten
+Erwachen des Weltenbaums
+Letzter Urknall
+Elektromagnetischer Impuls
+Weltensamen
+Schwarzes Loch
+Kupferspule
+Mehr Schaden und alle vier Stufen ein weiterer Impuls
+Blühende Gleve
+Breiterer, stärkerer Hieb mit schärferen Blättern
+Schwerelosigkeit
+Mehr Schaden und alle vier Stufen ein weiterer Stern
+Magnetkern
+Alle 5 Angriffe schleuderst du eine Magnetkugel, die Gegner mitreißt und mehrmals mit {} % deines Angriffs trifft.
+Uralter Saft
+Alle 5 Angriffe brechen mächtige Äste mit {} % deines Angriffs um dich hervor und heilen dich etwas pro getroffenem Gegner.
+Sternbild
+Alle 5 Angriffe schleuderst du fünf Sterne, die Gegner verfolgen und durchbohren, jeder mit {} % deines Angriffs.
+Magnetismus-Kanonier
+Impulskanone
+Seine elektromagnetischen Impulse ziehen Gegner zusammen, um sie auf einmal zu zerquetschen.
+Magnetischer Kollaps
+Errichtet einen Magnetpol, der alle Gegner und alles Metall der Umgebung anzieht, zu einer Eisenkugel presst und sprengt.
+Waldelementaristin
+Regenbogengleve
+Jeder Hieb wirft scharfe Blätter, und Pflanzen fesseln jeden, der näher kommt.
+Urwald
+Rammt die Gleve in den Boden und weckt den Wald: Wurzeln und Dornen brechen überall hervor, fesseln die Gegner, und ein Riesenbaum erblüht über ihnen. Heilt dich auch.
+Astralherold
+Gravitationsstab
+Beugt die Schwerkraft: winzige Sterne, die implodieren und alles zerquetschen, was sie berühren.
+Dämmerung der Galaxie
+Steigt empor und vervielfacht die Schwerkraft: Gegner können sich kaum bewegen, während er Planeten auf sie schleudert. Nach 10 Sekunden verschlingt ein Schwarzes Loch alles und explodiert als Supernova.
+Schwerkraft: {} s
+Magnetfeld
+Ein Pol zieht Gegner an, sammelt und zerquetscht sie.
+Umlaufende Platten
+Stahlplatten kreisen um dich.
+Magnetsplitter
+Metallsplitter fliegen in alle Richtungen und kehren zu dir zurück.
+Scharfe Blätter
+Schneidende Blätter fliegen in alle Richtungen.
+Fleischfressende Pflanzen
+Sie sprießen unter Gegnern und verschlingen sie.
+Lianen
+Eine Dornenpeitsche springt von Gegner zu Gegner und fesselt sie.
+Singularität
+Ein winziges Schwarzes Loch zieht Gegner an und implodiert.
+Sternschnuppen
+Kleine, verheerende Sterne stürzen auf Gegner herab.
+Sonnensystem
+Miniaturplaneten kreisen um dich.
+Gegenpol
+Eisenpresse
+Herz des Magneten
+Stahlgarde
+Zahnrad
+Orbitalfestung
+Treue Splitter
+Eisenschwarm
+Tausend Fragmente
+Schneidender Herbst
+Blütenwirbel
+Tausend Waldblätter
+Grüne Kiefer
+Gefräßiger Garten
+Dornenkönigin
+Lebender Dornbusch
+Rankennetz
+Wurzeln der Welt
+Gravitationsschacht
+Toter Stern
+Urleere
+Sternenregen
+Gefallenes Sternbild
+Tausend Sonnen
+Planetentanz
+Konjunktion
+Miniaturkosmos
+Schienenkanone
+Massenbeschleuniger
+Neutronenstern
+Frühlingsgleve
+Gleve des ewigen Waldes
+Gleve des Weltenbaums
+Stab der Monde
+Stab der Galaxien
+Stab der Unendlichkeit
+Industriell und magnetisch
+Blühend und tapfer
+Kosmisch und überwältigend
+Magnetismus

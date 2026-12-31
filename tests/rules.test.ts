@@ -5,18 +5,18 @@ import { applyCard, availableCards, drawCards, type CardTarget } from '../src/co
 import { MAX_LEVEL, addPermXp, baseStats, mitigate, permXpToNext } from '../src/core/progression';
 import { withBackup } from '../src/core/backup';
 import { bank, loadSave, writeSave, type Store } from '../src/core/save';
-import { BOSSES } from '../src/data/enemies';
-import { bossFor, pickEnemy, spawnRate } from '../src/core/waves';
+import { BOSSES, LORDS } from '../src/data/enemies';
+import { bossFor, isLord, mixPlan, pickEnemy, spawnRate } from '../src/core/waves';
 
-const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, dashes: 1, specialCards: 0, ward: 0, slowTime: 0, skills: new Map() });
+const target = (): CardTarget => ({ element: 'fuego', stats: { ...CHARACTERS.fuego.stats }, hp: 50, magnetTime: 0, mastery: 0, dashes: 1, specialCards: 0, slowTime: 0, skills: new Map() });
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
 
 describe('personajes', () => {
-  it('sin contar a Tiempo, Luz es la más veloz y Rayo el segundo, al moverse y al atacar', () => {
-    const by = (f: (e: (typeof ELEMENTS)[number]) => number) => ELEMENTS.filter((e) => e !== 'tiempo').sort((a, b) => f(b) - f(a)).slice(0, 2);
+  it('sin contar a Tiempo ni a Astral, Luz es la más veloz y Rayo el segundo, al moverse y al atacar', () => {
+    const by = (f: (e: (typeof ELEMENTS)[number]) => number) => ELEMENTS.filter((e) => e !== 'tiempo' && e !== 'astral').sort((a, b) => f(b) - f(a)).slice(0, 2);
     expect(by((e) => CHARACTERS[e].stats.moveSpeed)).toEqual(['luz', 'rayo']);
     expect(by((e) => 1 / CHARACTERS[e].weapon.interval)).toEqual(['luz', 'rayo']);
   });
@@ -67,14 +67,14 @@ describe('cartas', () => {
     expect(new Set(names).size).toBe(3);
     expect(card()).toBeUndefined();
   });
-  it('cada evolución es más fuerte, más grande y más veloz; las de Tiempo no crecen', () => {
+  it('cada evolución es más fuerte, más grande y más veloz; las de Tiempo y Astral no crecen', () => {
     for (const s of SKILLS) for (const n of [10, 11, 12]) {
       const [a, b] = [skillAt(s, n), skillAt(s, n + 1)];
       expect(b.power > a.power && (s.fixed ? b.radius === a.radius : b.radius > a.radius) && b.cooldown < a.cooldown, s.id).toBe(true);
     }
     for (const e of ELEMENTS) for (const n of [10, 11, 12]) {
       const w = CHARACTERS[e].weapon, [a, b] = [weaponAt(w, n), weaponAt(w, n + 1)];
-      expect(b.power > a.power && b.interval < a.interval && (e === 'tiempo' ? b.range === a.range : b.range > a.range || b.size > a.size), e).toBe(true);
+      expect(b.power > a.power && b.interval < a.interval && (w.steady ? b.range === a.range : b.range > a.range || b.size > a.size), e).toBe(true);
     }
   });
   it('todos los ataques y armas tienen nombres de evolución', () => {
@@ -113,7 +113,13 @@ describe('oleadas', () => {
   it('aumentan con el tiempo y empiezan con los más débiles', () => {
     expect(spawnRate(300)).toBeGreaterThan(spawnRate(0) * 2);
     for (let i = 0; i < 50; i++) expect(['limo', 'seta']).toContain(pickEnemy(0, () => i / 50).id);
-    expect(bossFor(BOSSES.length).id).toBe(bossFor(0).id);
+  });
+  it('cada tercer jefe sale de los de dominio, y no se repite ninguno hasta que han salido todos', () => {
+    const plan = mixPlan(() => 0.37), seen = Array.from({ length: 27 }, (_, i) => [isLord(i), bossFor(i, plan).id] as const);
+    const lords = seen.filter(([l]) => l).map(([, id]) => id), rest = seen.filter(([l]) => !l).map(([, id]) => id);
+    expect(new Set(lords)).toEqual(new Set(LORDS.map((b) => b.id)));
+    expect(new Set(rest.slice(0, BOSSES.length))).toEqual(new Set(BOSSES.map((b) => b.id)));
+    expect(bossFor(0).hp).toBeLessThan(bossFor(3).hp);
   });
 });
 

@@ -32,12 +32,29 @@ export const ENEMIES: EnemyType[] = [
   { id: 'golem', name: 'Gólem', hp: 150, damage: 22, speed: 48, radius: 27, xp: 12, from: 250, weight: 1.5 },
 ];
 
-/** Los jefes salen en este orden y vuelven a empezar, cada vez más fuertes. */
+/** Jefes normales. Su fuerza depende además de cuándo salen: ver `RANKS` en `core/waves`. */
 export const BOSSES: EnemyType[] = [
-  { id: 'orco', name: 'Orco Verdugo', hp: 750, damage: 20, speed: 74, radius: 42, xp: 120, from: 0, weight: 0 },
-  { id: 'vampiro', name: 'Conde Vampiro', hp: 850, damage: 24, speed: 95, radius: 38, xp: 200, from: 0, weight: 0 },
+  { id: 'orco', name: 'Orco Verdugo', hp: 1000, damage: 25, speed: 74, radius: 42, xp: 300, from: 0, weight: 0 },
+  { id: 'hombre_lobo', name: 'Hombre Lobo Sanguinario', hp: 900, damage: 26, speed: 98, radius: 40, xp: 300, from: 0, weight: 0 },
+  { id: 'rey_limo', name: 'Rey Limo', hp: 1050, damage: 24, speed: 76, radius: 44, xp: 300, from: 0, weight: 0 },
+  { id: 'coloso', name: 'Coloso Rúnico', hp: 1200, damage: 26, speed: 64, radius: 50, xp: 330, from: 0, weight: 0 },
+  { id: 'vampiro', name: 'Conde Vampiro', hp: 900, damage: 26, speed: 95, radius: 38, xp: 300, from: 0, weight: 0 },
+  { id: 'dragon_hielo', name: 'Dragón de Escarcha', hp: 950, damage: 25, speed: 88, radius: 40, xp: 300, from: 0, weight: 0, flies: true },
+  { id: 'limo_magma', name: 'Limo de Magma', hp: 1050, damage: 25, speed: 80, radius: 42, xp: 300, from: 0, weight: 0 },
+  { id: 'lobo_lunar', name: 'Lobo de la Luna', hp: 950, damage: 27, speed: 94, radius: 41, xp: 310, from: 0, weight: 0 },
+  { id: 'limo_solar', name: 'Limo Solar', hp: 1100, damage: 24, speed: 78, radius: 42, xp: 310, from: 0, weight: 0 },
+  { id: 'limo_cosmico', name: 'Limo Cósmico', hp: 1100, damage: 25, speed: 80, radius: 42, xp: 310, from: 0, weight: 0 },
+];
+
+/** Jefes de dominio: solo salen cada tercer jefe, más grandes y mucho más fuertes. */
+export const LORDS: EnemyType[] = [
   { id: 'demonio', name: 'Señor Demonio', hp: 1050, damage: 25, speed: 84, radius: 46, xp: 300, from: 0, weight: 0 },
-  { id: 'coloso', name: 'Coloso', hp: 1400, damage: 28, speed: 66, radius: 52, xp: 420, from: 0, weight: 0 },
-  { id: 'rey_limo', name: 'Rey Limo', hp: 1400, damage: 27, speed: 76, radius: 46, xp: 440, from: 0, weight: 0 },
-  { id: 'caballero_maldito', name: 'Caballero Maldito', hp: 1450, damage: 28, speed: 88, radius: 42, xp: 460, from: 0, weight: 0 },
+  { id: 'hidrarana', name: 'Hidra Arácnida', hp: 1050, damage: 25, speed: 82, radius: 46, xp: 300, from: 0, weight: 0 },
+  { id: 'minotauro', name: 'Minotauro del Trueno', hp: 1100, damage: 26, speed: 84, radius: 44, xp: 310, from: 0, weight: 0 },
+  { id: 'caballero_hielo', name: 'Caballero Dragón de Hielo', hp: 1000, damage: 25, speed: 86, radius: 42, xp: 300, from: 0, weight: 0 },
+  { id: 'caballero_maldito', name: 'Caballero Maldito', hp: 1000, damage: 26, speed: 90, radius: 42, xp: 300, from: 0, weight: 0 },
+  { id: 'senor_viento', name: 'Señor de los Vendavales', hp: 950, damage: 25, speed: 98, radius: 42, xp: 300, from: 0, weight: 0, flies: true },
+  { id: 'caballero_magma', name: 'Caballero de Magma', hp: 1100, damage: 26, speed: 80, radius: 43, xp: 310, from: 0, weight: 0 },
+  { id: 'serafin', name: 'Serafín Caído', hp: 950, damage: 26, speed: 96, radius: 42, xp: 310, from: 0, weight: 0, flies: true },
+  { id: 'guardian_cronos', name: 'Centinela de Cronos', hp: 1100, damage: 25, speed: 86, radius: 43, xp: 320, from: 0, weight: 0 },
 ];

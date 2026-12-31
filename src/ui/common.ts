@@ -1,3 +1,4 @@
+import { lang } from '../i18n/idioma';
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { assetUrl, pixelArt, spriteConfig } from '../render/assets';
 import { canvas, drawCharacter } from '../render/placeholders';
@@ -36,7 +37,7 @@ root.style.setProperty('--paisaje', `url("${art('fondo')}")`);
 root.style.setProperty('--marco', `url("${art('panel')}")`);
 /** Las pantallas del menú comparten el paisaje de la portada. */
 export const backdrop = (el: HTMLElement): void => { el.classList.add('scenic'); };
-export const fmt = (n: number) => Math.floor(n).toLocaleString('es');
+export const fmt = (n: number) => Math.floor(n).toLocaleString(lang());
 
 export const portraits = Object.fromEntries(ELEMENTS.map((e) => [e,
   assetUrl(`personajes/${e}/retrato`) ?? canvas(512, 512, (c) => { c.scale(4, 4); drawCharacter(e)(c); }).toDataURL()])) as Record<Element, string>;

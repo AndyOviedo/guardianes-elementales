@@ -13,23 +13,29 @@ from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceMod
 # modelo, voz, nombre del especial, frase al evolucionar un ataque, y cómo lo dice
 VOICES = {
     # Joven, fuerte y enérgica: 四国めたん (ツンツン)
-    'fuego': dict(vvm=0, style=6, text='紅蓮、大災厄！', evo='進化完了！燃えてきた！', speed=1.66, pitch=0.02, inton=1.6, vol=1.3),
+    'fuego': dict(vvm=0, style=6, text='紅蓮、大災厄！', evo='進化完了！燃えてきた！', speed=1.0, pitch=0.02, inton=1.6, vol=1.3),
     # Joven, tranquila y decidida: 冥鳴ひまり
-    'hielo': dict(vvm=1, style=14, text='絶対、零度。', evo='進化、完了。', speed=1.54, pitch=-0.01, inton=1.05, vol=1.1),
+    'hielo': dict(vvm=1, style=14, text='絶対、零度。', evo='進化、完了。', speed=1.0, pitch=-0.01, inton=1.05, vol=1.1),
     # Joven, voz normal: 春日部つむぎ
-    'luz': dict(vvm=0, style=8, text='天界の、審判！', evo='進化完了です！', speed=1.64, pitch=0.0, inton=1.25, vol=1.15),
+    'luz': dict(vvm=0, style=8, text='天界の、審判！', evo='進化完了です！', speed=1.0, pitch=0.0, inton=1.25, vol=1.15),
     # Joven y seductora: 九州そら (セクシー)
     'oscuridad': dict(vvm=2, style=17, text='深紅の、月蝕。', evo='進化完了。うふふ。', agotada='もう、限界。疲れたわ。', danza='まそう、らんぶ！', speed=1.5, pitch=-0.02, inton=1.2, vol=1.15),
     # Chico joven y animado: 玄野武宏 (喜び)
-    'rayo': dict(vvm=10, style=39, text='終焉の、嵐！', evo='よっしゃ、進化完了！', speed=1.73, pitch=0.03, inton=1.5, vol=1.3),
+    'rayo': dict(vvm=10, style=39, text='終焉の、嵐！', evo='よっしゃ、進化完了！', speed=1.0, pitch=0.03, inton=1.5, vol=1.3),
     # Joven, sereno y seguro: 玄野武宏 (喜び), más grave y contenido
-    'agua': dict(vvm=10, style=39, text='海神の、大津波！', evo='進化、完了だ！', speed=1.6, pitch=-0.05, inton=1.15, vol=1.25),
+    'agua': dict(vvm=10, style=39, text='海神の、大津波！', evo='進化、完了だ！', speed=1.0, pitch=-0.05, inton=1.15, vol=1.25),
     # Elfo de voz suave: 冥鳴ひまり, más grave
-    'viento': dict(vvm=1, style=14, text='永遠の、大嵐！', evo='進化完了。いい風だ。', speed=1.58, pitch=-0.06, inton=1.3, vol=1.2),
+    'viento': dict(vvm=1, style=14, text='永遠の、大嵐！', evo='進化完了。いい風だ。', speed=1.0, pitch=-0.06, inton=1.3, vol=1.2),
     # Rudo y potente: 玄野武宏 (ツンギレ), muy grave
-    'tierra': dict(vvm=10, style=40, text='巨神の、怒り！', evo='進化完了！かかってこい！', speed=1.62, pitch=-0.09, inton=1.5, vol=1.4),
+    'tierra': dict(vvm=10, style=40, text='巨神の、怒り！', evo='進化完了！かかってこい！', speed=1.0, pitch=-0.09, inton=1.5, vol=1.4),
     # Tranquilo y misterioso: 玄野武宏 (悲しみ)
-    'tiempo': dict(vvm=10, style=41, text='トキの、終焉。', evo='進化、完了。時間だ。', danza='無限の、刹那！', speed=1.5, pitch=0.0, inton=1.1, vol=1.2),
+    'tiempo': dict(vvm=10, style=41, text='トキの、終焉。', evo='進化、完了。時間だ。', danza='無限の、刹那！', speed=1.0, pitch=0.0, inton=1.1, vol=1.2),
+    # Seco y seguro: 玄野武宏 (ツンギレ), más agudo y cortante
+    'metal': dict(vvm=10, style=40, text='砕け散れ、磁極崩壊！', evo='進化完了！出力、最大だ！', speed=1.0, pitch=0.04, inton=1.15, vol=1.25),
+    # Dulce y alegre: 雨晴はう
+    'flora': dict(vvm=0, style=10, text='古代樹の、目覚め！', evo='進化完了！満開です！', speed=1.0, pitch=0.0, inton=1.35, vol=1.2),
+    # Grave y solemne: 玄野武宏 (悲しみ), muy grave
+    'astral': dict(vvm=10, style=41, text='銀河、終焉。', evo='進化完了。星々が、応えた。', danza='超新星、爆発！', speed=1.0, pitch=-0.1, inton=1.35, vol=1.3),
 }
 
 # Ajuste fino en dB, a oído.

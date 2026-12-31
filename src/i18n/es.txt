@@ -1,0 +1,865 @@
+## lugares
+Menú
+Tienda
+Partida
+Jefes
+Fin de partida
+## firebase-sdk
+Ese correo no es válido.
+Escribe tu correo.
+Escribe tu contraseña.
+El correo o la contraseña no coinciden.
+Ya hay una cuenta con ese correo. Pulsa Entrar, o continúa con Google si la creaste así.
+La contraseña necesita al menos 6 caracteres.
+La contraseña no cumple los requisitos de seguridad.
+Demasiados intentos. Espera unos minutos.
+No hay conexión. Inténtalo de nuevo.
+El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.
+Se cerró la ventana de Google antes de terminar.
+Esa no es la cuenta con la que entraste. Elige la misma.
+Esta cuenta está desactivada.
+Esta forma de entrar no está activada en Firebase.
+Falta autorizar esta dirección en Firebase (Authentication, Configuración, Dominios autorizados).
+No se pudo completar{}. Inténtalo de nuevo.
+## cards
+Coraza ígnea
+Cúpula glacial
+Égida sagrada
+Velo de sombras
+Campo de tormenta
+Esfera marina
+Muro de viento
+Coraza de roca
+Burbuja temporal
+Apocalipsis ígneo
+Cero eterno
+Juicio divino
+Eclipse eterno
+Tempestad divina
+Ira del dios del mar
+Huracán primordial
+Juicio del titán
+Fin de la eternidad
+Corazón del volcán
+Edad de hielo
+Amanecer divino
+Vacío absoluto
+Pulso del trueno
+Fosa abisal
+Ojo del ciclón
+Impacto del meteorito
+Paradoja final
+Filo templado
++15 % de ataque
+Piel de hierro
++4 de defensa
+Vitalidad
++20 % de vida máxima
+Paso ligero
++8 % de velocidad de movimiento
+Ritmo de batalla
++12 % de velocidad de ataque
+Ojo certero
++7 % de probabilidad de crítico
+Golpe mortal
++30 % de daño crítico
+Hoja incandescente
+Tajo más amplio y potente
+Dagas gemelas
+Cortes más amplios y potentes
+Lanza múltiple
+Más daño y, cada dos niveles, otra lanza de luz
+Segadora
+Guadaña más amplia y potente
+Balas de plasma
+Estallidos más grandes y potentes
+Tridente de coral
+Más daño y, cada cuatro niveles, otra ola
+Cetro cortante
+Más daño y, cada tres niveles, otra cuchilla
+Puños de hierro
+Golpes más amplios y potentes
+Filo eterno
+Tajos y ecos más potentes y rápidos
+{} evoluciona: {}
+mucho más daño y más veloz, sin ocupar más pantalla
+más grande, más área y más veloz
+Evolución {} de {}
+Estadística
+Imán
+Atrae toda la experiencia durante {} s
+Objeto
+Poción de curación
+Recupera el 40 % de la vida
+Arma, nivel {}
+Paso relámpago
+{} dash seguidos antes de la espera
+Dash, nivel {} de {}
++40 % de daño del ataque especial
+Especial, mejora {} de {}
+{} hace el doble de daño
+Evolución máxima
+Reloj del destino
+Ralentiza a todos los enemigos durante {} s
+Tiempo
+Más daño y frecuencia
+Más daño, alcance y frecuencia
+Ataque, nivel {}
+Ataque nuevo
+## gear
+Normal
+Raro
+Épico
+Legendario
+Único
+Divino
+Corazón de volcán
+Los enemigos que mueren ardiendo estallan con el {} % de tu ataque.
+Invierno eterno
+Cada 5 ataques lanzas un tajo helado en X que congela a todos a su paso, con el {} % de tu ataque.
+Bendición del alba
+Cada 6 disparos lanzas un haz sagrado con el {} % de tu ataque.
+Pacto de sangre
+Cada enemigo derrotado te cura un poco y estalla en sombras con el {} % de tu ataque.
+Velocidad de la luz
+Cada {} s cargas dos balas rojas gigantes que atraviesan a todos y hacen un 38 % más de daño.
+Corriente abisal
+Cada 4 estocadas lanzas una ola gigante que atraviesa a todos con el {} % de tu ataque.
+Aliento del cielo
+Cada 6 ataques lanzas un tornado que avanza y golpea varias veces con el {} % de tu ataque.
+Corazón de la montaña
+Cada 4 golpes la tierra tiembla a tu alrededor con el {} % de tu ataque.
+Paradoja
+Cada 5 ataques lanzas cinco dagas arcoíris que atraviesan a todos, cada una con el {} % de tu ataque. A quien golpean lo dejan 3 s atrapado en el tiempo lento.
+## biomes
+Praderas
+Bosque profundo
+Pantano oscuro
+Tundra helada
+Tierras de magma
+Ruinas antiguas
+Caverna de cristales
+## characters
+Espadachina de Fuego
+Espada larga
+Tajos lentos y devastadores que dejan el suelo ardiendo.
+Cataclismo ígneo
+Un mar de fuego arrasa la pantalla y de su aura nace un dragón que embiste a todos antes de volver a ser fuego.
+Espadachina de Hielo
+Dagas dobles
+Cortes en X que acumulan frío hasta congelar.
+Cero absoluto
+Detiene el mundo, cruza la pantalla trazando una estrella de tajos y la rompe como un cristal con dos dagas gigantes.
+Lancera de Luz
+Lanza sagrada
+La más veloz. Sus lanzas de luz atraviesan filas enteras.
+Juicio celestial
+Alza la lanza, despliega sus alas y durante 10 segundos embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.
+Semivampira Oscura
+Guadaña de sombras
+Desgarra el espacio y convierte a sus enemigos en cenizas.
+Eclipse carmesí
+La sombra la envuelve y se transforma en demonio durante 7 segundos: vuela a toda velocidad, nada la hiere y sus garras abren grietas en los enemigos. Antes de volver a ser ella, su Danza de garras golpea toda la pantalla.
+Aventurero del Rayo
+Pistolas duales
+Dispara dos pistolas a la vez, con balas que estallan en fuego.
+Tempestad final
+Gira disparando en espiral mientras cae la tormenta, hasta que toda la energía estalla en un relámpago colosal.
+Lancero de Agua
+Tridente
+Cada estocada lanza olas que atraviesan filas y frenan a la horda.
+Gran tsunami
+Alza el tridente y el mar responde: un dragón de agua da vueltas por la pantalla entre olas gigantes, hasta deshacerse en burbujas. También te cura.
+Elfo del Viento
+Cetro esmeralda
+Sus cuchillas de aire cortan y empujan a quien se acerca.
+Huracán eterno
+Invoca un huracán que levanta a todos los enemigos, los hace girar a su alrededor y los lanza por los aires.
+Luchador de Tierra
+Guanteletes
+Pelea a puñetazos. El más resistente: cada golpe hace temblar el suelo.
+Furia del titán
+Alza los brazos y golpea el suelo tres veces: el último golpe parte la tierra entera.
+Guardián del Tiempo
+Dagas atemporales
+Domina el tiempo: encadena tajos de varias formas, y su eco vuelve a golpear.
+Fin del tiempo
+Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 10 segundos más y, en el último, los embiste a la velocidad del tiempo.
+## enemies
+Limo
+Seta gruñona
+Murciélago
+Espíritu del viento
+Zombi
+Esqueleto
+Espíritu del agua
+Mímico
+Espíritu del fuego
+Lobo sombrío
+Araña venenosa
+Fantasma
+Tronco viviente
+Gólem
+Orco Verdugo
+Hombre Lobo Sanguinario
+Rey Limo
+Coloso Rúnico
+Conde Vampiro
+Dragón de Escarcha
+Limo de Magma
+Lobo de la Luna
+Limo Solar
+Limo Cósmico
+Señor Demonio
+Hidra Arácnida
+Minotauro del Trueno
+Caballero Dragón de Hielo
+Caballero Maldito
+Señor de los Vendavales
+Caballero de Magma
+Serafín Caído
+Centinela de Cronos
+## skills
+Anillo ígneo
+Una muralla de fuego se abre a tu alrededor.
+Meteoro
+Caen meteoros que dejan el suelo ardiendo.
+Estela ardiente
+Tus pasos dejan huellas de fuego.
+Carámbanos
+Lanzas carámbanos en todas direcciones.
+Ventisca
+Un aura de hielo te rodea y casi congela a quien se acerca.
+Estallido glacial
+Una onda que congela al instante.
+Abanico sagrado
+Un círculo de lanzas a la velocidad de la luz.
+Juicio
+Columnas de luz caen sobre los enemigos.
+Rayo sagrado
+Un haz atraviesa toda la pantalla.
+Desgarro
+Abres grietas dimensionales sobre los enemigos.
+Danza de guadañas
+Guadañas espectrales giran a tu alrededor.
+Llamas negras
+Un aura que quema y te devuelve vida.
+Relámpago en cadena
+Un rayo salta de enemigo en enemigo.
+Tormenta
+Rayos caen sobre los enemigos cercanos.
+Sobrecarga
+Tu cuerpo estalla en rayos que prenden fuego.
+Géiser
+Columnas de agua brotan bajo los enemigos.
+Marea viva
+Una muralla de agua se abre a tu alrededor.
+Burbujas
+Esferas de agua que estallan al tocar a un enemigo y se vuelven a formar.
+Tornado
+Remolinos levantan a los enemigos cercanos.
+Cuchillas de viento
+Medias lunas de aire salen en todas direcciones.
+Chakram del céfiro
+Un disco de aire atraviesa a los enemigos y vuelve a tu mano.
+Terremoto
+El suelo se parte y levanta rocas a tu alrededor.
+Pilares de roca
+Picos de piedra atraviesan a los enemigos.
+Rocas orbitales
+Rocas ardientes giran a tu alrededor.
+Dagas eternas
+Dagas arcoíris salen disparadas en círculo.
+Grieta temporal
+El tiempo se rompe bajo los enemigos.
+Engranajes
+Engranajes de un reloj eterno giran a tu alrededor.
+Corona solar
+Erupción
+Supernova
+Lluvia de meteoros
+Cometa carmesí
+Fin de los tiempos
+Senda de brasas
+Río de lava
+Paso del fénix
+Lanzas de escarcha
+Granizo afilado
+Mil agujas de hielo
+Tormenta blanca
+Vórtice polar
+Era glacial
+Flor de hielo
+Onda ártica
+Silencio blanco
+Halo de lanzas
+Coro celestial
+Mil auroras
+Sentencia
+Pilares del cielo
+Juicio final
+Lanza del alba
+Haz divino
+Luz primordial
+Fisura abisal
+Grieta del vacío
+Horizonte roto
+Vals macabro
+Carrusel de almas
+Danza de la muerte
+Fuego fatuo
+Hoguera maldita
+Sol negro
+Arco voltaico
+Red de relámpagos
+Cólera del trueno
+Tormenta eléctrica
+Ojo del huracán
+Cielo desatado
+Pulso de plasma
+Reactor inestable
+Big bang
+Fuente abisal
+Pilar del océano
+Aliento de Leviatán
+Marejada
+Maremoto
+Diluvio
+Perlas del mar
+Corona de mareas
+Lunas de agua
+Torbellino
+Ciclón
+Dedos del cielo
+Hojas del vendaval
+Danza de hojas
+Mil brisas cortantes
+Discos gemelos
+Órbita del vendaval
+Corona de tempestades
+Falla sísmica
+Cataclismo
+Fin del continente
+Colmillos de piedra
+Bosque de obsidiana
+Espinas del mundo
+Cinturón de rocas
+Lunas de magma
+Planetas menores
+Segundos afilados
+Lluvia de horas
+Mil eternidades
+Colapso temporal
+Horizonte de sucesos
+Maquinaria eterna
+Reloj astral
+Motor del destino
+Tridente de las mareas
+Tridente abisal
+Tridente del dios del mar
+Cetro del vendaval
+Cetro de la tempestad
+Cetro del cielo eterno
+Puños de granito
+Puños del volcán
+Manos del titán
+Dagas del pasado
+Dagas del futuro
+Dagas de la eternidad
+Espada del volcán
+Mandoble infernal
+Hoja del sol
+Colmillos de escarcha
+Garras del invierno
+Gemelas eternas
+Lanza seráfica
+Lanza del firmamento
+Segadora de almas
+Luna de sangre
+Fin de la existencia
+Pistolas de plasma
+Cañones del trueno
+Dúo a la velocidad de la luz
+## main
+Danza de garras
+Instante infinito
+La partida está en pausa. Lo que te pongas cuenta desde ya.
+Empezar
+Ponle nombre
+Cambiar nombre
+Nombre del personaje
+Dejar el original
+Cancelar
+Tu nombre
+¿Cómo te llamas?
+¿Cómo te llamas? Juegas como invitado y tu progreso se guarda en este equipo.
+Así te verás en el juego.
+Nombre de jugador
+Invitado
+Entrar
+Guardar
+Ya tengo cuenta
+¡Jefe de dominio: {}!
+¡Se acerca {}!
+Ya tenías {}: vendida
+Mochila llena: en espera
+Tienes {}
+¡completo! Póntelo en Equipo
+¡completo! Pulsa B para ponértelo
+¡Forma demonio!
+¡Tiempo detenido!
+¡Dominio conquistado! Recoge el tesoro
+## demonio
+¡Estoy agotada!
+## account
+Política de privacidad
+Iniciar sesión
+Guardando en la nube
+Guardado en la nube
+Pendiente de subir
+Tu cuenta
+Guarda tu progreso en la nube y síguelo en otro equipo. Si ya jugaste como invitado, no lo pierdes.
+Continuar con Google
+Correo
+Contraseña
+Crear cuenta
+Olvidé mi contraseña
+Seguir como invitado
+Creando tu cuenta
+Cuenta creada
+Termina de entrar en la ventana de Google
+Cargando tu progreso
+Enviando
+Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.
+Al cerrar sesión, tu progreso sigue en tu cuenta y este equipo empieza de cero como invitado.
+Volver
+Cerrar sesión
+Borrar mi cuenta
+¿Borrar tu cuenta?
+Se borrarán la cuenta {} y todo tu progreso: niveles, monedas y equipo, en la nube y en este dispositivo. No se puede deshacer.
+Conservar mi cuenta
+Borrar para siempre
+Para confirmar que eres tú, Google te pedirá elegir esa misma cuenta.
+Escribe tu contraseña para confirmar
+Cuenta borrada
+Tu cuenta y tu progreso ya no existen. Si quieres, puedes empezar de nuevo como invitado.
+Volver al juego
+Monedas
+Piezas de equipo
+Una partida nueva, sin progreso.
+¿Con qué progreso sigues?
+El que elijas reemplaza al otro.
+Este equipo
+Usar este
+Empezar de cero
+## cutin
+{}, especial nivel {}{}
+, evolución máxima
+## fullscreen
+Salir de pantalla completa
+Pantalla completa
+Gira el celular
+Elemental Warriors: Survivors se juega en horizontal.
+Si no gira, quita el bloqueo de rotación del celular.
+Girar y jugar a pantalla completa
+## gear
+Arma
+Casco
+Peto
+Cintura
+Botas
+Anillo
+Brazalete
+{} del Guardián
+{} del Cazador
+{} del Arcano
+{} de Chronos
+vel. de ataque
+prob. crítico
+daño crítico
+Poción
+Recupera la mitad de la vida
+Atrae toda la experiencia 8 s
+Bomba elemental
+Elimina a todos los monstruos que ves y hiere de gravedad a los jefes
+Tomo de sabiduría
+Ganas un 30 % más de experiencia toda la partida
+Elixir de frenesí
+Atacas un 25 % más rápido toda la partida
+Elixir de hierro
+Tu defensa sube un 35 % toda la partida
+Amuleto de vida
+Recuperas un 1 % de la vida cada segundo toda la partida
+Sello del verdugo
+Cada golpe tiene un 3 % de probabilidad de eliminar al monstruo. No funciona con jefes
+Escudo elemental
+Nada te hiere durante 20 s. Se recarga en 35 s y puedes encenderlo toda la partida
+Sin equipar
+Conjunto {}, {}
+Sin conjunto completo
+Bonificación {}, rango {}{}
+, un 25 % mayor por el anillo y el brazalete
+{} de {} piezas {}, {}. Al completarlo:
+Ponte las {} piezas de la misma clase y el mismo rango. Por ejemplo, {} y Normal:
+← Volver
+¿Seguro? Pulsa otra vez
+Vender los {}
+Vender conjunto
+Puesto
+Haz sitio para ponértelo
+Equipar
+Vida
+Ataque
+Defensa
+Velocidad
+Vel. de ataque
+Prob. crítico
+Daño crítico
+, tienes {}
+Puesta
+Equipo
+Ver todo
+Las {} piezas de {}, prestadas para la prueba
+Equipo de {}: {} de {} casillas{}
+En espera, no caben en la mochila. Puedes venderlas, o entran solas al hacer sitio.
+No tienes piezas para este hueco.
+Aún no tienes equipo. Lo sueltan los jefes, a veces los monstruos, y lo vende la tienda.
+{}: tienes {} de {}.{}
+, el máximo
+Exclusively God: solo existe para el {}. Lo sueltan los jefes de dominio.
+Quitar
+Está en espera: haz sitio en la mochila para ponértela.
+Una menos
+Una más
+# de #
+Todas
+Vender{}
+Falta: {}.
+Ahora llevas: {}, {}
+Elige una pieza para ver qué hace.
+## jukebox
+Combate
+Calma
+Victoria
+Tema de {}
+Automática
+Avance de la canción
+Caja de música
+Anterior
+Siguiente
+Volumen
+Dónde suena
+Pausar
+Escuchar
+Poner aquí
+## objects
+Objetos
+Seguir jugando
+Los que duran toda la partida se gastan una vez y siguen activos hasta que termine.
+Activo
+No tienes
+Vida llena
+En uso
+Usar
+{}: en uso.
+Espera un momento para usarlo.
+## shop
+Vender
+Recuperar
+Te faltan {}.
+Ahora lleva:
+Ahora no lleva nada en ese hueco.
+Comprar equipo
+Comprar
+Ya tienes {}
+No la tienes
+Ya tienes {}, el máximo.
+La mochila está llena: amplíala o vende algo.
+{} ya está en la mochila de {}.
+Comprar objeto
+Tienes {} de {}
+En la partida, con su botón o la tecla {}.
+En la partida, desde el botón Objetos.
+{}: compra hecha.
+Ampliar mochila
+De {} a {} casillas
+Vale para todos tus personajes
+Ampliar
+Las piezas iguales comparten casilla, hasta {}.
+Mochila ampliada.
+Vender equipo
+Una suelta
+Venta hecha. Puedes deshacerla en Recuperar.
+Tienes {} sin usar
+Entero se paga un 25 % más que por piezas.
+Conjunto vendido. Puedes deshacerlo en Recuperar.
+Vender varias
+Todo lo {}
+Te quedas con una de cada.
+Lo que lleva puesto no se vende.
+Vender {}
+Vender varios
+De {}
+Hay un conjunto entero: en «Conjuntos completos» te pagarían un 25 % más por él.
+Si te equivocas, podrás deshacerlo en Recuperar.
+De {}{}
+Vuelve por lo mismo que te pagaron.
+Recuperado.
+Equipo para {}
+Mochila llena: amplíala en Objetos o vende algo.
+Se renueva gratis tras cada partida de 1 minuto o más.
+Renovar {}
+Comprado
+Para el combate
+Los usas durante la partida con el botón Objetos. Los que duran toda la partida se gastan una vez.
+Mochila al máximo
+Usas {} de {}
+Completa
+Tus últimas ventas
+Vuelven por lo mismo que te pagaron.
+Todavía no has vendido nada. Aquí podrás deshacer una venta.
+Toca las piezas que quieras vender.
+Una menos de {}
+Una más de {}
+Equipo de {}
+No tiene piezas sueltas para vender.
+Repetidas
+Todo {}
+Conjuntos completos
+Enteros se pagan un 25 % más.
+Por piezas
+Quitar marcas
+Nada marcado todavía
+Uno menos
+Uno más
+Máximo
+Te pagan
+Precio
+Tendrás
+Te quedarán
+Personaje
+Hay equipo nuevo.
+## stats
+Evolución {} de 3
+Nivel {} de {}
+Dash
+{} antes de la espera. Nada te hiere mientras dura. Mejora con cartas
+Uno
+Escudo elemental. {}
+Nada te hiere durante {} s y se recarga en {} s. Se vende en la tienda
+Activo en esta partida
+Especial, nivel {}. {}
+Mejoras {} de {}
+Hace un {} % más de daño.
+Sube al llegar al nivel {} del personaje.
+Bomba elemental. Tienes {} de {}
+Elimina a todos los monstruos que ves. La sueltan los jefes y se vende en la tienda
+Se consigue con cartas
+Equipo puesto
+Ataques
+Objeto activo
+## ui
+Cargando {} %
+Cambiar tu nombre
+Personaje anterior
+Personaje siguiente
+Estadísticas
+Modos de juego
+Próximamente
+Opciones
+Mejor tiempo {}
+{}, nivel {}
+Nivel {}
+Personajes
+Elige tu personaje
+Especial, nivel {}
+Daño
+Ritmo
+Sonido
+Renombrar a {}
+Arrastra el dedo para moverte. Los ataques salen solos.
+Muévete con WASD o las flechas. Espacio: dash. F: especial. Esc: pausa.
+Daño que frena la defensa
+Pausa
+Espacio
+Forma demonio: {} s
+Tiempo detenido: {} s
+Especial {} / {}
+Jefe de dominio: {}
+Música
+Efectos
+Voces
+Suena: {}
+Continuar
+Terminar partida y salir
+Bajas
+Nivel de partida
+{}: nivel {}{} de 1000
+Otra partida
+Volver al menú
+Has caído
+Partida terminada
+{}: nivel {} →
+y {} piezas más en tu inventario
+## sueltos
+Idioma
+Modo de prueba: {}
+Guanteletes
+Conjunto
++# % {}
++# {}
+# bajas
+# canciones
+# pulsos por minuto
+Amplíala en la Tienda
+Crece con cada jefe superado y con cartas.
+Tienes # sin usar
+Renovar
+# pieza
+# piezas
+# pieza suelta
+# piezas sueltas
+{} (#)
+# monedas
+del Guardián
+del Cazador
+del Arcano
+de Chronos
+sí
+no
+¡{}!
+Nivel de partida {}, vida {}
+evolución máxima
+un 25 % mayor por el anillo y el brazalete
+tienes {}
+el máximo
+Bonificación {}, rango {}, un 25 % mayor por el anillo y el brazalete
+## animos
+Épica y luminosa
+Ardiente y feroz
+Ágil y cristalina
+Brillante y veloz
+Gótica y elegante
+Eléctrica y desafiante
+Burlona y saltarina
+Vals siniestro
+Pesada e implacable
+Colosal y oscura
+Galope heroico
+Optimista y libre
+Tensa y decidida
+Melancólica y amplia
+Agresiva y rápida
+Tranquila y cálida
+Emotiva y valiente
+Marcial y firme
+Batalla final
+Triunfal y alegre
+Fluida y majestuosa
+Ligera y aventurera
+Robusta y tribal
+Misteriosa y deslumbrante
+Himno heroico
+Soñadora y nocturna
+Exótica y juguetona
+Alegre y desenfadada
+Vals de feria
+Oscura y veloz
+Electrizante y optimista
+Solemne y amenazante
+## tres
+Jaula de Faraday
+Capullo de hojas
+Horizonte estelar
+Juicio del imán
+Despertar del árbol del mundo
+Último big bang
+Pulso electromagnético
+Semilla del mundo
+Agujero negro
+Bobina de cobre
+Más daño y, cada cuatro niveles, otro pulso
+Guja florida
+Tajo más amplio y potente, con hojas más dañinas
+Gravedad cero
+Más daño y, cada cuatro niveles, otra estrella
+Núcleo imantado
+Cada 5 ataques lanzas una esfera magnética que arrastra a los enemigos y los golpea varias veces con el {} % de tu ataque.
+Savia ancestral
+Cada 5 ataques brotan ramas poderosas a tu alrededor con el {} % de tu ataque, y te curan un poco por cada enemigo que alcanzan.
+Constelación
+Cada 5 ataques lanzas cinco estrellas que persiguen a los enemigos y los atraviesan, cada una con el {} % de tu ataque.
+Artillero del Magnetismo
+Cañón de pulsos
+Sus pulsos electromagnéticos juntan a los enemigos para aplastarlos a la vez.
+Colapso magnético
+Levanta un polo magnético que arrastra a todos los enemigos y a cuanto metal hay cerca, los comprime en una esfera de hierro y la hace estallar.
+Elementarista del Bosque
+Guja arcoíris
+Cada tajo suelta hojas afiladas, y las plantas atrapan a quien se acerca.
+Bosque ancestral
+Clava la guja y despierta el bosque: raíces y espinas brotan por toda la pantalla, atrapan a los enemigos y un árbol gigante florece sobre ellos. También te cura.
+Heraldo Astral
+Báculo gravitatorio
+Dobla la gravedad: estrellas diminutas que implosionan y aplastan cuanto tocan.
+Ocaso de la galaxia
+Se eleva y multiplica la gravedad: los enemigos apenas pueden moverse mientras les lanza planetas. A los 10 segundos, un agujero negro lo devora todo y estalla en una supernova.
+Gravedad: {} s
+Campo magnético
+Un polo atrae a los enemigos, los junta y los aplasta.
+Placas orbitales
+Placas de acero giran a tu alrededor.
+Esquirlas imantadas
+Fragmentos de metal salen en todas direcciones y vuelven a ti.
+Hojas afiladas
+Hojas cortantes salen en todas direcciones.
+Plantas carnívoras
+Brotan bajo los enemigos y los devoran.
+Lianas
+Un látigo de espinas salta de enemigo en enemigo y los deja atrapados.
+Singularidad
+Un agujero negro diminuto atrae a los enemigos e implosiona.
+Estrellas fugaces
+Estrellas pequeñas y devastadoras caen sobre los enemigos.
+Sistema solar
+Planetas en miniatura giran a tu alrededor.
+Polo opuesto
+Prensa de hierro
+Corazón de imán
+Escudería de acero
+Rueda dentada
+Fortaleza orbital
+Metralla fiel
+Enjambre de hierro
+Mil fragmentos
+Otoño cortante
+Remolino de pétalos
+Mil hojas del bosque
+Mandíbulas verdes
+Jardín voraz
+Reina de las espinas
+Zarza viva
+Red de enredaderas
+Raíces del mundo
+Pozo de gravedad
+Estrella muerta
+Vacío primigenio
+Lluvia de estrellas
+Constelación caída
+Mil soles
+Danza planetaria
+Alineación
+Cosmos en miniatura
+Cañón de riel
+Acelerador de masas
+Estrella de neutrones
+Guja de primavera
+Guja del bosque eterno
+Guja del árbol del mundo
+Báculo de las lunas
+Báculo de las galaxias
+Báculo del infinito
+Industrial y magnética
+Floreciente y valiente
+Cósmica y abrumadora
+Magnetismo

@@ -11,7 +11,7 @@ def sheet(*names):
         for n in names: todo[n] = f
         return f
     return deco
-MAIN = {'fuego': (255, 96, 24), 'hielo': (90, 190, 255), 'luz': (255, 205, 80), 'oscuridad': (150, 60, 255), 'rayo': (80, 140, 255), 'neutro': (200, 205, 240), 'enemigo': (255, 40, 90), 'agua': (40, 130, 255), 'viento': (60, 220, 140), 'tierra': (230, 140, 60), 'tiempo': (190, 140, 255)}
+MAIN = {'fuego': (255, 96, 24), 'hielo': (90, 190, 255), 'luz': (255, 205, 80), 'oscuridad': (150, 60, 255), 'rayo': (80, 140, 255), 'neutro': (200, 205, 240), 'enemigo': (255, 40, 90), 'agua': (40, 130, 255), 'viento': (60, 220, 140), 'tierra': (230, 140, 60), 'tiempo': (190, 140, 255), 'metal': (130, 160, 255), 'flora': (150, 230, 70), 'astral': (120, 96, 255)}
 el_of = lambda n: n.rsplit('_', 1)[1]
 
 # --- Llamas -------------------------------------------------------------------
@@ -293,7 +293,7 @@ def f(n):
         out.append(rim(glow(ss(one, 224), 9, MAIN['rayo'], .7)))
     return out
 
-@sheet('impacto_fuego', 'impacto_hielo', 'impacto_luz', 'impacto_oscuridad', 'impacto_rayo', 'impacto_neutro', 'impacto_agua', 'impacto_viento', 'impacto_tierra', 'impacto_tiempo')
+@sheet('impacto_fuego', 'impacto_hielo', 'impacto_luz', 'impacto_oscuridad', 'impacto_rayo', 'impacto_neutro', 'impacto_agua', 'impacto_viento', 'impacto_tierra', 'impacto_tiempo', 'impacto_metal', 'impacto_flora', 'impacto_astral')
 def f(n):
     e = el_of(n); out = []
     for i in range(8):
@@ -445,10 +445,10 @@ def f(n):
         return over(img, l)
     return [rim(ss(one, 768))]
 
-@sheet('circulo_fuego', 'circulo_hielo', 'circulo_luz', 'circulo_oscuridad', 'circulo_rayo', 'circulo_agua', 'circulo_viento', 'circulo_tierra', 'circulo_tiempo')
+@sheet('circulo_fuego', 'circulo_hielo', 'circulo_luz', 'circulo_oscuridad', 'circulo_rayo', 'circulo_agua', 'circulo_viento', 'circulo_tierra', 'circulo_tiempo', 'circulo_metal', 'circulo_flora', 'circulo_astral')
 def f(n):
     """Sello mágico, una sola imagen que gira en el juego."""
-    e = el_of(n); m = {'fuego': 5, 'hielo': 6, 'luz': 8, 'oscuridad': 7, 'rayo': 4, 'agua': 6, 'viento': 5, 'tierra': 4, 'tiempo': 12}[e]
+    e = el_of(n); m = {'fuego': 5, 'hielo': 6, 'luz': 8, 'oscuridad': 7, 'rayo': 4, 'agua': 6, 'viento': 5, 'tierra': 4, 'tiempo': 12, 'metal': 4, 'flora': 6, 'astral': 8}[e]
     def one(s):
         x, y = grid(s); r = np.hypot(x, y); th = np.arctan2(y, x) / TAU
         v = -np.ones_like(r)

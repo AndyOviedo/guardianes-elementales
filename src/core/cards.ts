@@ -9,21 +9,20 @@ export const MAGNET_SECONDS = 8;
 /** Dashes seguidos con todas las mejoras. Se empieza con uno y cada carta añade otro. */
 export const DASH_MAX = 5;
 
-/** Segundos que dura el escudo elemental en cada nivel, y los que tarda en volver. Se enciende solo cuando hay peligro cerca. */
-export const SHIELD_SECONDS = [3, 4, 5, 6, 7];
-export const SHIELD_WAIT = 20;
-export const SHIELDS: Record<Element, string> = { fuego: 'Coraza ígnea', hielo: 'Cúpula glacial', luz: 'Égida sagrada', oscuridad: 'Velo de sombras', rayo: 'Campo de tormenta', agua: 'Esfera marina', viento: 'Muro de viento', tierra: 'Coraza de roca', tiempo: 'Burbuja temporal' };
+/** Nombre del escudo elemental de cada personaje. */
+export const SHIELDS: Record<Element, string> = { fuego: 'Coraza ígnea', hielo: 'Cúpula glacial', luz: 'Égida sagrada', oscuridad: 'Velo de sombras', rayo: 'Campo de tormenta', agua: 'Esfera marina', viento: 'Muro de viento', tierra: 'Coraza de roca', tiempo: 'Burbuja temporal', metal: 'Jaula de Faraday', flora: 'Capullo de hojas', astral: 'Horizonte estelar' };
 /** Carta de tiempo: cuánto dura y a qué velocidad quedan los enemigos. */
 export const SLOW_SECONDS = 7;
 export const SLOW_PACE = 0.3;
 
 /** Evolución máxima del ataque especial. */
-export const SPECIAL_EVOLVED: Record<Element, string> = { fuego: 'Apocalipsis ígneo', hielo: 'Cero eterno', luz: 'Juicio divino', oscuridad: 'Eclipse eterno', rayo: 'Tempestad divina', agua: 'Ira del dios del mar', viento: 'Huracán primordial', tierra: 'Juicio del titán', tiempo: 'Fin de la eternidad' };
+export const SPECIAL_EVOLVED: Record<Element, string> = { fuego: 'Apocalipsis ígneo', hielo: 'Cero eterno', luz: 'Juicio divino', oscuridad: 'Eclipse eterno', rayo: 'Tempestad divina', agua: 'Ira del dios del mar', viento: 'Huracán primordial', tierra: 'Juicio del titán', tiempo: 'Fin de la eternidad', metal: 'Juicio del imán', flora: 'Despertar del árbol del mundo', astral: 'Último big bang' };
 
 /** Nombre de la bomba de cada elemento. */
 export const BOMBS: Record<Element, string> = {
   fuego: 'Corazón del volcán', hielo: 'Edad de hielo', luz: 'Amanecer divino', oscuridad: 'Vacío absoluto', rayo: 'Pulso del trueno',
   agua: 'Fosa abisal', viento: 'Ojo del ciclón', tierra: 'Impacto del meteorito', tiempo: 'Paradoja final',
+  metal: 'Pulso electromagnético', flora: 'Semilla del mundo', astral: 'Agujero negro',
 };
 
 export interface Card {
@@ -31,7 +30,7 @@ export interface Card {
   name: string;
   text: string;
   tag: string;
-  kind: 'stat' | 'item' | 'skill' | 'mastery' | 'evolution' | 'special' | 'shield' | 'time';
+  kind: 'stat' | 'item' | 'skill' | 'mastery' | 'evolution' | 'special' | 'time';
 }
 
 /** Lo que las cartas leen y modifican de la partida. */
@@ -45,14 +44,15 @@ export interface CardTarget {
   dashes: number;
   /** Mejoras del ataque especial, de 0 a `SPECIAL_MAX`, que es su evolución. */
   specialCards: number;
-  /** Nivel del escudo elemental: 0 si no lo tiene. */
-  ward: number;
   /** Segundos de tiempo lento que quedan. */
   slowTime: number;
   skills: Map<string, number>;
 }
 
 interface StatCard { id: string; name: string; text: string; capped?: (s: Stats) => boolean; apply: (t: CardTarget) => void }
+
+/** Sube hasta un tope, sin bajar a quien ya lo supera por su equipo. */
+const grow = (v: number, k: number, top: number) => Math.max(v, Math.min(top, v * k));
 
 const STAT_CARDS: StatCard[] = [
   { id: 'ataque', name: 'Filo templado', text: '+15 % de ataque', apply: (t) => { t.stats.attack *= 1.15; } },
@@ -62,8 +62,8 @@ const STAT_CARDS: StatCard[] = [
     t.stats.maxHp += extra;
     t.hp += extra;
   } },
-  { id: 'movimiento', name: 'Paso ligero', text: '+8 % de velocidad de movimiento', capped: (s) => s.moveSpeed >= 400, apply: (t) => { t.stats.moveSpeed = Math.min(400, t.stats.moveSpeed * 1.08); } },
-  { id: 'vel_ataque', name: 'Ritmo de batalla', text: '+12 % de velocidad de ataque', capped: (s) => s.attackSpeed >= 4, apply: (t) => { t.stats.attackSpeed = Math.min(4, t.stats.attackSpeed * 1.12); } },
+  { id: 'movimiento', name: 'Paso ligero', text: '+8 % de velocidad de movimiento', capped: (s) => s.moveSpeed >= 400, apply: (t) => { t.stats.moveSpeed = grow(t.stats.moveSpeed, 1.08, 400); } },
+  { id: 'vel_ataque', name: 'Ritmo de batalla', text: '+12 % de velocidad de ataque', capped: (s) => s.attackSpeed >= 4, apply: (t) => { t.stats.attackSpeed = grow(t.stats.attackSpeed, 1.12, 4); } },
   { id: 'prob_critico', name: 'Ojo certero', text: '+7 % de probabilidad de crítico', capped: (s) => s.critChance >= 1, apply: (t) => { t.stats.critChance = Math.min(1, t.stats.critChance + 0.07); } },
   { id: 'dano_critico', name: 'Golpe mortal', text: '+30 % de daño crítico', apply: (t) => { t.stats.critDamage += 0.3; } },
 ];
@@ -78,13 +78,16 @@ const MASTERY: Record<Element, [string, string]> = {
   viento: ['Cetro cortante', 'Más daño y, cada tres niveles, otra cuchilla'],
   tierra: ['Puños de hierro', 'Golpes más amplios y potentes'],
   tiempo: ['Filo eterno', 'Tajos y ecos más potentes y rápidos'],
+  metal: ['Bobina de cobre', 'Más daño y, cada cuatro niveles, otro pulso'],
+  flora: ['Guja florida', 'Tajo más amplio y potente, con hojas más dañinas'],
+  astral: ['Gravedad cero', 'Más daño y, cada cuatro niveles, otra estrella'],
 };
 
 /** Carta que lleva un ataque a `next`: mejora normal o evolución. */
 function upgrade(id: string, next: number, names: string, card: Omit<Card, 'id'>): Card {
   const evo = next - EVOLVE_LEVEL;
   if (evo < 1) return { id, ...card };
-  return { id, name: EVOLUTION_NAMES[names][evo - 1], text: `${card.name} evoluciona: ${card.kind === 'mastery' && names === 'tiempo' || SKILLS.find((s) => s.id === id)?.fixed ? 'mucho más daño y más veloz, sin ocupar más pantalla' : 'más grande, más área y más veloz'}`, tag: `Evolución ${evo} de ${EVOLUTIONS}`, kind: 'evolution' };
+  return { id, name: EVOLUTION_NAMES[names][evo - 1], text: `${card.name} evoluciona: ${card.kind === 'mastery' && CHARACTERS[names as Element].weapon.steady || SKILLS.find((s) => s.id === id)?.fixed ? 'mucho más daño y más veloz, sin ocupar más pantalla' : 'más grande, más área y más veloz'}`, tag: `Evolución ${evo} de ${EVOLUTIONS}`, kind: 'evolution' };
 }
 
 export function availableCards(t: CardTarget): Card[] {
@@ -99,7 +102,6 @@ export function availableCards(t: CardTarget): Card[] {
   if (t.dashes < DASH_MAX) out.push({ id: 'dash', name: 'Paso relámpago', text: `${t.dashes + 1} dash seguidos antes de la espera`, tag: `Dash, nivel ${t.dashes + 1} de ${DASH_MAX}`, kind: 'stat' });
   if (t.specialCards < SPECIAL_CARDS) out.push({ id: 'especial', name: CHARACTERS[t.element].special.name, text: '+40 % de daño del ataque especial', tag: `Especial, mejora ${t.specialCards + 1} de ${SPECIAL_CARDS}`, kind: 'special' });
   else if (t.specialCards < SPECIAL_MAX) out.push({ id: 'especial', name: SPECIAL_EVOLVED[t.element], text: `${CHARACTERS[t.element].special.name} hace el doble de daño`, tag: 'Evolución máxima', kind: 'special' });
-  if (t.ward < SHIELD_SECONDS.length) out.push({ id: 'escudo', name: SHIELDS[t.element], text: t.ward ? `El escudo dura ${SHIELD_SECONDS[t.ward]} s` : `Nada te hiere durante ${SHIELD_SECONDS[0]} s. Vuelve cada ${SHIELD_WAIT} s`, tag: t.ward ? `Escudo, nivel ${t.ward + 1} de ${SHIELD_SECONDS.length}` : 'Escudo nuevo', kind: 'shield' });
   if (t.slowTime <= 0) out.push({ id: 'tiempo', name: 'Reloj del destino', text: `Ralentiza a todos los enemigos durante ${SLOW_SECONDS} s`, tag: 'Tiempo', kind: 'time' });
   for (const s of SKILLS) {
     const level = t.skills.get(s.id) ?? 0;
@@ -109,7 +111,10 @@ export function availableCards(t: CardTarget): Card[] {
   return out;
 }
 
-const WEIGHT: Record<Card['kind'], number> = { stat: 1, item: 0.7, skill: 2, mastery: 3, evolution: 6, special: 0.45, shield: 1.3, time: 0.45 };
+/** Todas las cartas que le pueden salir a un personaje. */
+export const cardIds = (who: Element): string[] => [...STAT_CARDS.map((c) => c.id), 'iman', 'pocion', 'maestria', 'dash', 'especial', 'tiempo', ...SKILLS.filter((s) => s.element === who).map((s) => s.id)];
+
+const WEIGHT: Record<Card['kind'], number> = { stat: 1, item: 0.7, skill: 2, mastery: 3, evolution: 6, special: 0.45, time: 0.45 };
 
 /** Los ataques que ya tienes salen más, para poder llevarlos hasta sus evoluciones. */
 const weight = (t: CardTarget, c: Card): number => (c.kind === 'special' && t.specialCards >= SPECIAL_CARDS ? 1.2 : c.kind === 'skill' && t.skills.has(c.id) ? 3.5 : WEIGHT[c.kind]);
@@ -142,7 +147,6 @@ export function applyCard(t: CardTarget, id: string): void {
   else if (id === 'maestria') t.mastery++;
   else if (id === 'dash') t.dashes = Math.min(DASH_MAX, t.dashes + 1);
   else if (id === 'especial') t.specialCards = Math.min(SPECIAL_MAX, t.specialCards + 1);
-  else if (id === 'escudo') t.ward = Math.min(SHIELD_SECONDS.length, t.ward + 1);
   else if (id === 'tiempo') t.slowTime = SLOW_SECONDS;
   else if (SKILLS.some((s) => s.id === id)) t.skills.set(id, (t.skills.get(id) ?? 0) + 1);
   else throw new Error(`Carta desconocida: ${id}`);

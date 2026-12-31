@@ -19,7 +19,7 @@ export function play(element: Element, seconds: number, seed: number, opts: { im
   while (w.time < seconds && w.state !== 'dead') {
     if (w.state === 'cards') {
       // Prefiere evolucionar y, si no, subir el ataque que ya tiene más nivel.
-      const rank = (c: Card) => c.kind === 'evolution' ? 99 : c.kind === 'mastery' ? w.mastery + 1 : c.kind === 'special' ? 5 : c.kind === 'shield' ? 3 : c.kind === 'skill' ? w.skills.get(c.id) ?? 1.5 : 0;
+      const rank = (c: Card) => c.kind === 'evolution' ? 99 : c.kind === 'mastery' ? w.mastery + 1 : c.kind === 'special' ? 5 : c.kind === 'skill' ? w.skills.get(c.id) ?? 1.5 : 0;
       w.choose([...w.cards].sort((a, b) => rank(b) - rank(a))[0].id);
       continue;
     }

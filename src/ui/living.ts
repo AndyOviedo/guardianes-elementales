@@ -14,6 +14,13 @@ interface Living {
 const INFO = INFO_JSON as unknown as Record<Element, Living>;
 export const livingRatio = (e: Element): number => INFO[e].w / INFO[e].h;
 
+/** Cada ilustración deja otro espacio al personaje: cuánto agrandarla para que todos midan lo mismo, y dónde tiene los pies. */
+const BODY: Record<Element, [size: number, feet: number]> = {
+  fuego: [0.95, 0.86], hielo: [1, 0.8], luz: [1.2, 0.95], oscuridad: [1.11, 0.94], rayo: [0.84, 0.92],
+  agua: [1.17, 0.95], viento: [0.95, 0.87], tierra: [0.87, 0.92], tiempo: [0.95, 0.88],
+  metal: [0.87, 0.93], flora: [1, 0.94], astral: [1.03, 0.91],
+};
+
 /** Margen alrededor del dibujo para que nada se corte al moverse. */
 const PAD = 0.03;
 
@@ -136,6 +143,9 @@ export function showLiving(host: HTMLElement, e: Element): void {
   host.classList.add('living');
   host.classList.remove('on');
   host.style.aspectRatio = `${i.w}/${i.h}`;
+  const [size, feet] = BODY[e], tall = 88 * size;
+  host.style.height = `${tall}%`;
+  host.style.bottom = `${25 - (1 - feet) * tall}%`;
   const still = host.querySelector('img') ?? host.appendChild(new Image());
   still.alt = '';
   still.src = art(e);

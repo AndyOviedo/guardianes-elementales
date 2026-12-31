@@ -1,3 +1,4 @@
+import { tr } from '../i18n/idioma';
 import { SONGS, boxState, choices, choose, playSong, seekSong, setVolume, volumes, type Song } from '../audio/audio';
 import { PLACES, type Place } from '../audio/lugares';
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
@@ -30,7 +31,7 @@ export function showJukebox(onBack: () => void): void {
   const $ = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
   const seek = $<HTMLInputElement>('.seek input'), [at, of] = el.querySelectorAll<HTMLElement>('.seek time');
   let dragging = false;
-  const put = (n: HTMLElement, t: string) => { if (n.textContent !== t) n.textContent = t; };
+  const put = (n: HTMLElement, s: string) => { const t = tr(s); if (n.textContent !== t) n.textContent = t; };
   const paint = () => {
     const now = boxState(), s = SONGS.find((x) => x.id === chosen)!, on = now.id === chosen && !now.held;
     el.classList.toggle('sounding', on);

@@ -5,62 +5,94 @@
  "pie": 228,
  "escala": 1.6,
  "fps": {
-  "caminar": 8,
-  "atacar": 7,
-  "herido": 9,
-  "morir": 11
+  "caminar": 20,
+  "atacar": 12,
+  "herido": 15,
+  "morir": 11,
+  "caminar_abajo": 14,
+  "caminar_arriba": 14
  },
  "animaciones": {
   "caminar_abajo": [
    0,
    1,
-   0,
-   2
-  ],
-  "caminar_arriba": [
+   2,
    3,
+   0,
    4,
    5,
    6
   ],
-  "caminar_izquierda": [
+  "caminar_arriba": [
    7,
    8,
    9,
-   10
-  ],
-  "caminar": [
+   10,
    11,
    12,
    13,
    14
   ],
-  "atacar_abajo": [
+  "caminar_izquierda": [
    15,
-   16
-  ],
-  "atacar_arriba": [
+   16,
    17,
-   18
-  ],
-  "atacar": [
+   18,
    19,
-   20
-  ],
-  "atacar_izquierda": [
+   20,
    21,
-   22
-  ],
-  "herido": [
+   22,
    23,
-   24
-  ],
-  "morir": [
+   24,
    25,
-   26,
+   26
+  ],
+  "caminar": [
    27,
    28,
-   29
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "atacar_abajo": [
+   39,
+   40,
+   41
+  ],
+  "atacar_arriba": [
+   42,
+   43,
+   44
+  ],
+  "atacar": [
+   45,
+   46,
+   47
+  ],
+  "atacar_izquierda": [
+   48,
+   49,
+   50
+  ],
+  "herido": [
+   51,
+   52,
+   53
+  ],
+  "morir": [
+   54,
+   55,
+   56,
+   57,
+   58,
+   59
   ]
  }
 }

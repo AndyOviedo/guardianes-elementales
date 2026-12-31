@@ -1,0 +1,865 @@
+## lugares
+Menu
+Shop
+Run
+Bosses
+End of run
+## firebase-sdk
+That email isn't valid.
+Enter your email.
+Enter your password.
+The email or password doesn't match.
+There is already an account with that email. Press Log in, or continue with Google if you created it that way.
+The password needs at least 6 characters.
+The password doesn't meet the security requirements.
+Too many attempts. Wait a few minutes.
+No connection. Try again.
+The browser blocked the Google window. Allow pop-ups and try again.
+The Google window was closed before finishing.
+That isn't the account you signed in with. Choose the same one.
+This account is disabled.
+This way of signing in isn't enabled in Firebase.
+This address still has to be authorized in Firebase (Authentication, Settings, Authorized domains).
+It couldn't be completed{}. Try again.
+## cards
+Igneous armor
+Glacial dome
+Sacred aegis
+Veil of shadows
+Storm field
+Marine sphere
+Wall of wind
+Rock armor
+Time bubble
+Igneous apocalypse
+Eternal zero
+Divine judgment
+Eternal eclipse
+Divine tempest
+Wrath of the sea god
+Primordial hurricane
+Titan's judgment
+End of eternity
+Heart of the volcano
+Ice age
+Divine dawn
+Absolute void
+Thunder pulse
+Abyssal trench
+Eye of the cyclone
+Meteor impact
+Final paradox
+Tempered edge
++15% attack
+Iron skin
++4 defense
+Vitality
++20% max health
+Light step
++8% movement speed
+Battle rhythm
++12% attack speed
+Keen eye
++7% critical chance
+Deadly blow
++30% critical damage
+Incandescent blade
+Wider, stronger slash
+Twin daggers
+Wider, stronger cuts
+Multiple spear
+More damage and, every two levels, another spear of light
+Reaper
+Wider, stronger scythe
+Plasma bullets
+Bigger, stronger blasts
+Coral trident
+More damage and, every four levels, another wave
+Cutting scepter
+More damage and, every three levels, another blade
+Iron fists
+Wider, stronger punches
+Eternal edge
+Stronger, faster slashes and echoes
+{} evolves: {}
+much more damage and faster, without taking up more of the screen
+bigger, wider area and faster
+Evolution {} of {}
+Stat
+Magnet
+Pulls in all experience for {} s
+Item
+Healing potion
+Restores 40% of your health
+Weapon, level {}
+Lightning step
+{} dashes in a row before the wait
+Dash, level {} of {}
++40% special attack damage
+Special, upgrade {} of {}
+{} deals double damage
+Maximum evolution
+Clock of fate
+Slows all enemies for {} s
+Time
+More damage and frequency
+More damage, range and frequency
+Attack, level {}
+New attack
+## gear
+Normal
+Rare
+Epic
+Legendary
+Unique
+Divine
+Volcano heart
+Enemies that die burning explode for {}% of your attack.
+Eternal winter
+Every 5 attacks you launch an icy X slash that freezes everyone in its path for {}% of your attack.
+Blessing of dawn
+Every 6 shots you fire a sacred beam for {}% of your attack.
+Blood pact
+Each defeated enemy heals you a little and bursts into shadows for {}% of your attack.
+Speed of light
+Every {} s you charge two giant red bullets that pierce everyone and deal 38% more damage.
+Abyssal current
+Every 4 thrusts you launch a giant wave that pierces everyone for {}% of your attack.
+Breath of the sky
+Every 6 attacks you launch an advancing tornado that hits several times for {}% of your attack.
+Heart of the mountain
+Every 4 punches the ground quakes around you for {}% of your attack.
+Paradox
+Every 5 attacks you throw five rainbow daggers that pierce everyone, each for {}% of your attack. Whoever they hit is trapped in slow time for 3 s.
+## biomes
+Meadows
+Deep forest
+Dark swamp
+Frozen tundra
+Magma lands
+Ancient ruins
+Crystal cavern
+## characters
+Fire Swordswoman
+Longsword
+Slow, devastating slashes that leave the ground burning.
+Igneous cataclysm
+A sea of fire sweeps the screen, and from her aura a dragon is born that charges everyone before turning back into fire.
+Ice Swordswoman
+Twin daggers
+X-shaped cuts that build up cold until they freeze.
+Absolute zero
+She stops the world, crosses the screen tracing a star of slashes and shatters it like glass with two giant daggers.
+Light Lancer
+Sacred spear
+The fastest. Her spears of light pierce whole lines.
+Heavenly judgment
+She raises her spear, spreads her wings and for 10 seconds charges across the whole screen at the speed of light, leaving feathers that turn to golden dust. It also heals you.
+Dark Half-Vampire
+Scythe of shadows
+She tears space apart and turns her enemies to ash.
+Crimson eclipse
+Shadow wraps around her and she becomes a demon for 7 seconds: she flies at full speed, nothing hurts her and her claws open rifts in enemies. Before turning back, her Dance of claws strikes the whole screen.
+Lightning Adventurer
+Dual pistols
+Fires two pistols at once, with bullets that burst into flames.
+Final tempest
+He spins, shooting in a spiral while the storm falls, until all the energy bursts in one colossal lightning bolt.
+Water Lancer
+Trident
+Each thrust launches waves that pierce lines and slow the horde.
+Great tsunami
+He raises the trident and the sea answers: a water dragon circles the screen among giant waves until it dissolves into bubbles. It also heals you.
+Wind Elf
+Emerald scepter
+His blades of air cut and push away whoever comes close.
+Eternal hurricane
+Summons a hurricane that lifts every enemy, spins them around him and hurls them through the air.
+Earth Fighter
+Gauntlets
+Fights with his fists. The toughest: every blow shakes the ground.
+Titan's fury
+He raises his arms and strikes the ground three times: the last blow splits the whole earth.
+Guardian of Time
+Timeless daggers
+Master of time: he chains slashes of many shapes, and their echo strikes again.
+End of time
+He stops time and leaps from rift to rift, leaving slashes and daggers hanging in the air. When the clock runs again, reality breaks and everything strikes at once. Enemies stay frozen 10 more seconds and, in the last one, he charges them at the speed of time.
+## enemies
+Slime
+Grumpy mushroom
+Bat
+Wind spirit
+Zombie
+Skeleton
+Water spirit
+Mimic
+Fire spirit
+Shadow wolf
+Venomous spider
+Ghost
+Living trunk
+Golem
+Orc Executioner
+Bloodthirsty Werewolf
+Slime King
+Runic Colossus
+Count Vampire
+Frost Dragon
+Magma Slime
+Moon Wolf
+Solar Slime
+Cosmic Slime
+Demon Lord
+Arachnid Hydra
+Thunder Minotaur
+Ice Dragon Knight
+Cursed Knight
+Lord of the Gales
+Magma Knight
+Fallen Seraph
+Sentinel of Chronos
+## skills
+Ring of fire
+A wall of fire opens around you.
+Meteor
+Meteors fall and leave the ground burning.
+Burning trail
+Your steps leave footprints of fire.
+Icicles
+You launch icicles in every direction.
+Blizzard
+An aura of ice surrounds you and nearly freezes whoever comes close.
+Glacial burst
+A wave that freezes instantly.
+Sacred fan
+A circle of spears at the speed of light.
+Judgment
+Columns of light fall on the enemies.
+Sacred ray
+A beam pierces the whole screen.
+Rend
+You open dimensional rifts on the enemies.
+Dance of scythes
+Spectral scythes spin around you.
+Black flames
+An aura that burns and gives you back health.
+Chain lightning
+A bolt jumps from enemy to enemy.
+Storm
+Lightning strikes nearby enemies.
+Overload
+Your body bursts into lightning that sets fires.
+Geyser
+Columns of water spring up under the enemies.
+Spring tide
+A wall of water opens around you.
+Bubbles
+Spheres of water that burst when they touch an enemy and form again.
+Tornado
+Whirlwinds lift nearby enemies.
+Wind blades
+Crescents of air fly out in every direction.
+Zephyr chakram
+A disc of air pierces the enemies and returns to your hand.
+Earthquake
+The ground splits and raises rocks around you.
+Rock pillars
+Stone spikes pierce the enemies.
+Orbital rocks
+Burning rocks spin around you.
+Eternal daggers
+Rainbow daggers shoot out in a circle.
+Time rift
+Time breaks under the enemies.
+Gears
+Gears of an eternal clock spin around you.
+Solar corona
+Eruption
+Supernova
+Meteor shower
+Crimson comet
+End of times
+Path of embers
+River of lava
+Phoenix step
+Frost spears
+Sharp hail
+A thousand ice needles
+White storm
+Polar vortex
+Glacial era
+Ice flower
+Arctic wave
+White silence
+Halo of spears
+Heavenly choir
+A thousand auroras
+Sentence
+Pillars of heaven
+Final judgment
+Spear of dawn
+Divine beam
+Primordial light
+Abyssal fissure
+Rift of the void
+Broken horizon
+Macabre waltz
+Carousel of souls
+Dance of death
+Will-o'-the-wisp
+Cursed bonfire
+Black sun
+Voltaic arc
+Web of lightning
+Wrath of thunder
+Electric storm
+Eye of the hurricane
+Sky unleashed
+Plasma pulse
+Unstable reactor
+Big bang
+Abyssal spring
+Pillar of the ocean
+Leviathan's breath
+Swell
+Tidal wave
+Deluge
+Pearls of the sea
+Crown of tides
+Moons of water
+Whirlwind
+Cyclone
+Fingers of the sky
+Gale leaves
+Dance of leaves
+A thousand cutting breezes
+Twin discs
+Gale orbit
+Crown of tempests
+Seismic fault
+Cataclysm
+End of the continent
+Stone fangs
+Obsidian forest
+Thorns of the world
+Belt of rocks
+Magma moons
+Minor planets
+Sharpened seconds
+Rain of hours
+A thousand eternities
+Time collapse
+Event horizon
+Eternal machinery
+Astral clock
+Engine of fate
+Trident of the tides
+Abyssal trident
+Trident of the sea god
+Scepter of the gale
+Scepter of the tempest
+Scepter of the eternal sky
+Granite fists
+Volcano fists
+Hands of the titan
+Daggers of the past
+Daggers of the future
+Daggers of eternity
+Sword of the volcano
+Infernal greatsword
+Blade of the sun
+Fangs of frost
+Claws of winter
+Eternal twins
+Seraphic spear
+Spear of the firmament
+Reaper of souls
+Blood moon
+End of existence
+Plasma pistols
+Thunder cannons
+Duo at the speed of light
+## main
+Dance of claws
+Infinite instant
+The run is paused. Whatever you put on counts right away.
+Start
+Give a name
+Change name
+Character name
+Keep the original
+Cancel
+Your name
+What's your name?
+What's your name? You play as a guest and your progress is saved on this device.
+This is how you'll appear in the game.
+Player name
+Guest
+Log in
+Save
+I already have an account
+Domain boss: {}!
+{} approaches!
+You already had {}: sold
+Bag full: on hold
+You have {}
+complete! Put it on in Gear
+complete! Press B to put it on
+Demon form!
+Time stopped!
+Domain conquered! Collect the treasure
+## demonio
+I'm exhausted!
+## account
+Privacy policy
+Sign in
+Saving to the cloud
+Saved to the cloud
+Waiting to upload
+Your account
+Save your progress to the cloud and continue it on another device. If you already played as a guest, you won't lose it.
+Continue with Google
+Email
+Password
+Create account
+I forgot my password
+Continue as a guest
+Creating your account
+Account created
+Finish signing in in the Google window
+Loading your progress
+Sending
+If that email has an account, you'll receive a link to change the password.
+When you sign out, your progress stays in your account and this device starts from zero as a guest.
+Back
+Sign out
+Delete my account
+Delete your account?
+The account {} and all your progress will be deleted: levels, coins and gear, in the cloud and on this device. This can't be undone.
+Keep my account
+Delete forever
+To confirm it's you, Google will ask you to choose that same account.
+Enter your password to confirm
+Account deleted
+Your account and your progress no longer exist. If you want, you can start again as a guest.
+Back to the game
+Coins
+Pieces of gear
+A new game, with no progress.
+Which progress do you want to continue?
+The one you choose replaces the other.
+This device
+Use this one
+Start from zero
+## cutin
+{}, special level {}{}
+, maximum evolution
+## fullscreen
+Exit full screen
+Full screen
+Turn your phone
+Elemental Warriors: Survivors is played in landscape.
+If it doesn't rotate, turn off your phone's rotation lock.
+Rotate and play full screen
+## gear
+Weapon
+Helmet
+Chestplate
+Belt
+Boots
+Ring
+Bracelet
+Guardian {}
+Hunter {}
+Arcane {}
+Chronos {}
+attack speed
+crit chance
+crit damage
+Potion
+Restores half your health
+Pulls in all experience for 8 s
+Elemental bomb
+Destroys every monster you see and badly wounds bosses
+Tome of wisdom
+Gain 30% more experience for the whole run
+Elixir of frenzy
+Attack 25% faster for the whole run
+Elixir of iron
+Your defense rises 35% for the whole run
+Amulet of life
+Recover 1% of your health every second for the whole run
+Executioner's seal
+Each hit has a 3% chance to destroy the monster. Doesn't work on bosses
+Elemental shield
+Nothing hurts you for 20 s. It recharges in 35 s and you can use it all run long
+Nothing equipped
+{} set, {}
+No complete set
+{} bonus, rank {}{}
+, 25% higher thanks to the ring and bracelet
+{} of {} {} pieces, {}. When complete:
+Wear the {} pieces of the same class and rank. For example, {} and Normal:
+← Back
+Sure? Press again
+Sell all {}
+Sell set
+Worn
+Make room to put it on
+Equip
+Health
+Attack
+Defense
+Speed
+Attack speed
+Crit chance
+Crit damage
+, you have {}
+Worn
+Gear
+See all
+The {} pieces of {}, on loan for the test
+{}'s gear: {} of {} slots{}
+On hold, they don't fit in the bag. You can sell them, or they go in by themselves when you make room.
+You have no pieces for this slot.
+You don't have any gear yet. Bosses drop it, monsters sometimes do, and the shop sells it.
+{}: you have {} of {}.{}
+, the maximum
+Exclusively God: it exists only for the {}. Domain bosses drop it.
+Take off
+It's on hold: make room in the bag to put it on.
+One less
+One more
+# of #
+All
+Sell{}
+Missing: {}.
+You're now wearing: {}, {}
+Choose a piece to see what it does.
+## jukebox
+Combat
+Calm
+Victory
+{}'s theme
+Automatic
+Song progress
+Music box
+Previous
+Next
+Volume
+Where it plays
+Pause
+Listen
+Use here
+## objects
+Items
+Keep playing
+Those that last the whole run are spent once and stay active until it ends.
+Active
+None left
+Health full
+In use
+Use
+{}: in use.
+Wait a moment to use it.
+## shop
+Sell
+Buy back
+You need {} more.
+Now wearing:
+Nothing is worn in that slot.
+Buy gear
+Buy
+You already have {}
+You don't have it
+You already have {}, the maximum.
+The bag is full: expand it or sell something.
+{} is now in {}'s bag.
+Buy item
+You have {} of {}
+During the run, with its button or the {} key.
+During the run, from the Items button.
+{}: purchased.
+Expand bag
+From {} to {} slots
+For all your characters
+Expand
+Identical pieces share a slot, up to {}.
+Bag expanded.
+Sell gear
+A spare one
+Sold. You can undo it in Buy back.
+You have {} unused
+A whole set pays 25% more than piece by piece.
+Set sold. You can undo it in Buy back.
+Sell several
+Everything {}
+You keep one of each.
+What is being worn isn't sold.
+Sell {}
+Sell several
+From {}
+There's a whole set: in «Complete sets» you'd be paid 25% more for it.
+If you make a mistake, you can undo it in Buy back.
+From {}{}
+It comes back for what you were paid.
+Bought back.
+Gear for {}
+Bag full: expand it in Items or sell something.
+Renews free after every run of 1 minute or more.
+Renew {}
+Bought
+For combat
+Use them during the run with the Items button. Those that last the whole run are spent once.
+Bag at maximum
+You're using {} of {}
+Complete
+Your latest sales
+They come back for what you were paid.
+You haven't sold anything yet. Here you'll be able to undo a sale.
+Tap the pieces you want to sell.
+One less of {}
+One more of {}
+{}'s gear
+No spare pieces to sell.
+Duplicates
+All {}
+Complete sets
+Whole sets pay 25% more.
+Piece by piece
+Clear selection
+Nothing selected yet
+One less
+One more
+Maximum
+You're paid
+Price
+You'll have
+You'll be left with
+Character
+There's new gear.
+## stats
+Evolution {} of 3
+Level {} of {}
+Dash
+{} before the wait. Nothing hurts you while it lasts. Improves with cards
+One
+Elemental shield. {}
+Nothing hurts you for {} s and it recharges in {} s. Sold in the shop
+Active in this run
+Special, level {}. {}
+Upgrades {} of {}
+Deals {}% more damage.
+Rises when the character reaches level {}.
+Elemental bomb. You have {} of {}
+Destroys every monster you see. Bosses drop it and it's sold in the shop
+Obtained with cards
+Gear worn
+Attacks
+Active item
+## ui
+Loading {}%
+Change your name
+Previous character
+Next character
+Stats
+Game modes
+Coming soon
+Options
+Best time {}
+{}, level {}
+Level {}
+Characters
+Choose your character
+Special, level {}
+Damage
+Rate
+Sound
+Rename {}
+Drag your finger to move. Attacks fire on their own.
+Move with WASD or the arrow keys. Space: dash. F: special. Esc: pause.
+Damage stopped by defense
+Pause
+Space
+Demon form: {} s
+Time stopped: {} s
+Special {} / {}
+Domain boss: {}
+Music
+Effects
+Voices
+Playing: {}
+Continue
+End run and exit
+Kills
+Run level
+{}: level {}{} of 1000
+Play again
+Back to menu
+You have fallen
+Run over
+{}: level {} →
+and {} more pieces in your inventory
+## sueltos
+Language
+Test mode: {}
+Gauntlets
+Set
++#% {}
++# {}
+# kills
+# songs
+# beats per minute
+Expand it in the Shop
+Grows with every boss defeated and with cards.
+You have # unused
+Renew
+# piece
+# pieces
+# spare piece
+# spare pieces
+{} (#)
+# coins
+Guardian
+Hunter
+Arcane
+Chronos
+on
+off
+{}!
+Run level {}, health {}
+maximum evolution
+25% higher thanks to the ring and bracelet
+you have {}
+the maximum
+{} bonus, rank {}, 25% higher thanks to the ring and bracelet
+## animos
+Epic and bright
+Burning and fierce
+Agile and crystalline
+Shining and swift
+Gothic and elegant
+Electric and defiant
+Mocking and bouncy
+Sinister waltz
+Heavy and relentless
+Colossal and dark
+Heroic gallop
+Optimistic and free
+Tense and determined
+Melancholic and broad
+Aggressive and fast
+Quiet and warm
+Moving and brave
+Martial and firm
+Final battle
+Triumphant and joyful
+Flowing and majestic
+Light and adventurous
+Robust and tribal
+Mysterious and dazzling
+Heroic anthem
+Dreamy and nocturnal
+Exotic and playful
+Cheerful and carefree
+Fairground waltz
+Dark and swift
+Electrifying and optimistic
+Solemn and menacing
+## tres
+Faraday Cage
+Leaf Cocoon
+Stellar Horizon
+Magnet's Judgment
+Awakening of the World Tree
+Last Big Bang
+Electromagnetic Pulse
+World Seed
+Black Hole
+Copper Coil
+More damage and, every four levels, another pulse
+Blooming Glaive
+Wider, stronger slash with deadlier leaves
+Zero Gravity
+More damage and, every four levels, another star
+Magnetized Core
+Every 5 attacks you launch a magnetic sphere that drags enemies and hits them several times for {}% of your attack.
+Ancestral Sap
+Every 5 attacks mighty branches burst out around you for {}% of your attack, healing you a little for each enemy they hit.
+Constellation
+Every 5 attacks you launch five stars that chase enemies and pierce them, each for {}% of your attack.
+Magnetism Gunner
+Pulse Cannon
+His electromagnetic pulses pull enemies together to crush them all at once.
+Magnetic Collapse
+Raises a magnetic pole that drags in every enemy and all nearby metal, crushes them into an iron sphere and blows it up.
+Forest Elementalist
+Rainbow Glaive
+Every slash sheds razor-sharp leaves, and plants trap whoever comes close.
+Ancestral Forest
+Plants the glaive and wakes the forest: roots and thorns burst across the whole screen, trap the enemies, and a giant tree blooms over them. It also heals you.
+Astral Herald
+Gravity Staff
+Bends gravity: tiny stars that implode and crush whatever they touch.
+Twilight of the Galaxy
+Rises into the air and multiplies gravity: enemies can barely move while he hurls planets at them. After 10 seconds, a black hole devours everything and bursts into a supernova.
+Gravity: {} s
+Magnetic Field
+A pole attracts enemies, gathers them and crushes them.
+Orbital Plates
+Steel plates spin around you.
+Magnetized Shards
+Metal shards fly in all directions and return to you.
+Razor Leaves
+Cutting leaves fly in all directions.
+Carnivorous Plants
+They sprout beneath enemies and devour them.
+Vines
+A thorny whip leaps from enemy to enemy and leaves them trapped.
+Singularity
+A tiny black hole pulls enemies in and implodes.
+Shooting Stars
+Small, devastating stars fall on enemies.
+Solar System
+Miniature planets spin around you.
+Opposite Pole
+Iron Press
+Heart of the Magnet
+Steel Guard
+Cogwheel
+Orbital Fortress
+Faithful Shrapnel
+Iron Swarm
+Thousand Fragments
+Cutting Autumn
+Petal Whirl
+Thousand Forest Leaves
+Green Jaws
+Voracious Garden
+Queen of Thorns
+Living Bramble
+Creeper Net
+Roots of the World
+Gravity Well
+Dead Star
+Primordial Void
+Star Rain
+Fallen Constellation
+Thousand Suns
+Planetary Dance
+Alignment
+Miniature Cosmos
+Railgun
+Mass Driver
+Neutron Star
+Spring Glaive
+Glaive of the Eternal Forest
+Glaive of the World Tree
+Staff of the Moons
+Staff of the Galaxies
+Staff of Infinity
+Industrial and magnetic
+Blooming and brave
+Cosmic and overwhelming
+Magnetism

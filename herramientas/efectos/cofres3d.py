@@ -13,8 +13,10 @@ LOOK = {
     'legendario': (rgb(255, 186, 52), rgb(206, 112, 14), rgb(255, 232, 138), rgb(255, 96, 40), rgb(255, 232, 130), (84, 36, 4), .65),
     'unico': (rgb(140, 18, 38), rgb(62, 8, 24), rgb(74, 50, 66), rgb(255, 50, 74), rgb(255, 120, 100), (34, 2, 12), .7),
     'divino': (rgb(250, 248, 255), rgb(196, 204, 238), rgb(255, 208, 96), rgb(130, 236, 255), rgb(255, 250, 214), (96, 72, 40), .75),
+    'xg': (rgb(250, 248, 255), rgb(188, 190, 240), rgb(240, 236, 255), rgb(255, 150, 240), rgb(255, 250, 255), (46, 30, 84), .8),
 }
-RANK = list(LOOK).index(KIND) if KIND in LOOK else 0
+RANK = min(5, list(LOOK).index(KIND)) if KIND in LOOK else 0
+rainbow = lambda h: 255 * (.56 + .44 * np.cos(2 * np.pi * (np.asarray(h)[..., None] - np.array([0, 1 / 3, 2 / 3]))))
 BY, HX, HY, HZ = -.36, .56, .25, .37; TOP = BY + HY        # caja: centro, medio ancho, medio alto y medio fondo
 
 def octa(q, r, k=.62): return (np.abs(q[..., 0]) + np.abs(q[..., 1]) * k + np.abs(q[..., 2]) - r) * .6
@@ -49,10 +51,10 @@ def chest():
                 h = HZ / 1.12 + TOP; extra += [cyl(l - rgb(0, h + .04, 0), .15, .035, .015)] + [cone(l, (np.cos(a) * .13, h + .05, np.sin(a) * .13), (np.cos(a) * .19, h + .22, np.sin(a) * .19), .05) for a in np.arange(5) * 2 * np.pi / 5 + .3]
             if KIND == 'unico':                                                                        # cuernos y púas
                 extra += [cone(m, (.42, TOP + .22, .10), (.66, TOP + .52, .06), .10), cone(m, (.18, TOP + .30, .08), (.26, TOP + .54, .04), .08), cone(m, (.52, TOP + .06, .30), (.76, TOP + .24, .36), .08), cone(s, (.52, BY - .16, .33), (.72, BY - .26, .46), .08)]
-            if KIND == 'divino':
+            if KIND in ('divino', 'xg'):
                 extra += [cone(m, (.48, TOP + .14, .24), (.68, TOP + .44, .20), .085), cone(m, (.48, TOP + .14, .24), (.76, TOP + .28, .24), .07)]
             ds.append(np.minimum.reduce(extra))                                                        # 5 adornos
-            if KIND == 'divino': h = q - rgb(0, TOP + .62 + .02 * np.sin(t), 0); ds.append(ln(ln(h[..., 0], h[..., 2]) - .30, h[..., 1]) - .028)   # 6 aureola
+            if KIND in ('divino', 'xg'): h = q - rgb(0, TOP + .62 + .02 * np.sin(t), 0); ds.append(ln(ln(h[..., 0], h[..., 2]) - .30, h[..., 1]) - .028)   # 6 aureola
             return ds
         sdf = lambda p: np.min(np.stack(parts(p)), 0) * .85
         def shade(p, n):
@@ -67,13 +69,14 @@ def chest():
             else:                                                                                      # filigrana
                 ax = np.abs(x); swirl = np.sin(ln(ax - .17, v % .25 - .12) * 62 + np.arctan2(v % .25 - .12, ax - .17)); base = mix(light1, dark1, .5 - .5 * np.cos(v * 9 + x * 2)); base = mix(base, metal if KIND != 'legendario' else dark1 * .75, sm(.62, .9, swirl) * .9)
             base[m == 2] = metal; base[m == 5] = metal * (1.06 if KIND != 'unico' else 1.5)
+            if KIND == 'xg': e = (m == 2) | (m == 5) | (m == 6); base[e] = rainbow(q[:, 0] * .55 + q[:, 1] * .45 - f / F)[e]
             c = light(n, np.minimum(base, 255), .85 if RANK else .45, 20, .4)
             if RANK >= 3: g = (w[:, 0] + w[:, 1] * .8) - (f / F * 4 - 2); c = c + (255 - c) * (np.exp(-(g / .10) ** 2) * .45)[:, None]
             e = m == 4; k = sm(-.2, .9, n @ L); c[e] = mix(mix(gem * .55, gem, k), rgb(255, 255, 255), sm(.75, 1, k))[e]
             e = m == 3; c[e] = mix(glow, rgb(255, 255, 255), .45 * np.ones(len(p)))[e]
             # La luz de dentro baña el borde de la caja y la tapa.
             near = np.exp(-(np.abs(q[:, 1] - TOP) / .07) ** 2) * (m != 3) * (.35 + .65 * (th / .33)); c = mix(c, glow, near * .55 * (q[:, 2] > 0))
-            if KIND == 'divino': e = m == 6; c[e] = mix(rgb(255, 214, 90), rgb(255, 255, 240), .5 + .5 * n[:, 1])[e]
+            if KIND in ('divino', 'xg'): e = m == 6; c[e] = (mix(rgb(255, 214, 90), rgb(255, 255, 240), .5 + .5 * n[:, 1]) if KIND == 'divino' else mix(rainbow(np.arctan2(q[:, 2], q[:, 0]) / 2 / np.pi + f / F), rgb(255, 255, 255), .35 + .3 * n[:, 1]))[e]
             return c, 1
         img, hit = render(sdf, shade, S, V, 46)
         def world(o):

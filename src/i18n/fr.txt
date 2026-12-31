@@ -1,0 +1,865 @@
+## lugares
+Menu
+Boutique
+Partie
+Boss
+Fin de partie
+## firebase-sdk
+Cette adresse e-mail n'est pas valide.
+Saisis ton e-mail.
+Saisis ton mot de passe.
+L'e-mail ou le mot de passe ne correspond pas.
+Il existe déjà un compte avec cet e-mail. Appuie sur Se connecter, ou continue avec Google si tu l'as créé ainsi.
+Le mot de passe doit avoir au moins 6 caractères.
+Le mot de passe ne respecte pas les règles de sécurité.
+Trop de tentatives. Attends quelques minutes.
+Pas de connexion. Réessaie.
+Le navigateur a bloqué la fenêtre de Google. Autorise les fenêtres pop-up et réessaie.
+La fenêtre de Google a été fermée avant la fin.
+Ce n'est pas le compte avec lequel tu t'es connecté. Choisis le même.
+Ce compte est désactivé.
+Ce mode de connexion n'est pas activé dans Firebase.
+Il faut autoriser cette adresse dans Firebase (Authentication, Paramètres, Domaines autorisés).
+L'opération n'a pas abouti{}. Réessaie.
+## cards
+Cuirasse ignée
+Dôme glacial
+Égide sacrée
+Voile d'ombres
+Champ d'orage
+Sphère marine
+Mur de vent
+Cuirasse de roche
+Bulle temporelle
+Apocalypse ignée
+Zéro éternel
+Jugement divin
+Éclipse éternelle
+Tempête divine
+Colère du dieu de la mer
+Ouragan primordial
+Jugement du titan
+Fin de l'éternité
+Cœur du volcan
+Âge de glace
+Aube divine
+Vide absolu
+Pulsation du tonnerre
+Fosse abyssale
+Œil du cyclone
+Impact de la météorite
+Paradoxe final
+Lame trempée
++15 % d'attaque
+Peau de fer
++4 de défense
+Vitalité
++20 % de vie maximale
+Pas léger
++8 % de vitesse de déplacement
+Rythme de bataille
++12 % de vitesse d'attaque
+Œil sûr
++7 % de chances de critique
+Coup mortel
++30 % de dégâts critiques
+Lame incandescente
+Taillade plus large et plus puissante
+Dagues jumelles
+Coupes plus larges et plus puissantes
+Lance multiple
+Plus de dégâts et, tous les deux niveaux, une lance de lumière en plus
+Faucheuse
+Faux plus large et plus puissante
+Balles de plasma
+Explosions plus grandes et plus puissantes
+Trident de corail
+Plus de dégâts et, tous les quatre niveaux, une vague en plus
+Sceptre tranchant
+Plus de dégâts et, tous les trois niveaux, une lame en plus
+Poings de fer
+Coups plus larges et plus puissants
+Fil éternel
+Taillades et échos plus puissants et plus rapides
+{} évolue : {}
+bien plus de dégâts et plus rapide, sans prendre plus de place à l'écran
+plus grand, plus étendu et plus rapide
+Évolution {} sur {}
+Statistique
+Aimant
+Attire toute l'expérience pendant {} s
+Objet
+Potion de soin
+Rend 40 % de la vie
+Arme, niveau {}
+Pas éclair
+{} dashs d'affilée avant l'attente
+Dash, niveau {} sur {}
++40 % de dégâts de l'attaque spéciale
+Spéciale, amélioration {} sur {}
+{} inflige le double de dégâts
+Évolution maximale
+Horloge du destin
+Ralentit tous les ennemis pendant {} s
+Temps
+Plus de dégâts et de fréquence
+Plus de dégâts, de portée et de fréquence
+Attaque, niveau {}
+Nouvelle attaque
+## gear
+Normal
+Rare
+Épique
+Légendaire
+Unique
+Divin
+Cœur de volcan
+Les ennemis qui meurent en brûlant explosent avec {} % de ton attaque.
+Hiver éternel
+Toutes les 5 attaques, tu lances une taillade glacée en X qui gèle tout sur son passage, avec {} % de ton attaque.
+Bénédiction de l'aube
+Tous les 6 tirs, tu lances un rayon sacré avec {} % de ton attaque.
+Pacte de sang
+Chaque ennemi vaincu te soigne un peu et explose en ombres avec {} % de ton attaque.
+Vitesse de la lumière
+Toutes les {} s, tu charges deux balles rouges géantes qui traversent tout et infligent 38 % de dégâts en plus.
+Courant abyssal
+Toutes les 4 estocades, tu lances une vague géante qui traverse tout avec {} % de ton attaque.
+Souffle du ciel
+Toutes les 6 attaques, tu lances une tornade qui avance et frappe plusieurs fois avec {} % de ton attaque.
+Cœur de la montagne
+Tous les 4 coups, la terre tremble autour de toi avec {} % de ton attaque.
+Paradoxe
+Toutes les 5 attaques, tu lances cinq dagues arc-en-ciel qui traversent tout, chacune avec {} % de ton attaque. Ceux qu'elles touchent restent 3 s prisonniers du temps ralenti.
+## biomes
+Prairies
+Forêt profonde
+Marais sombre
+Toundra gelée
+Terres de magma
+Ruines anciennes
+Caverne de cristaux
+## characters
+Épéiste de Feu
+Épée longue
+Des taillades lentes et dévastatrices qui laissent le sol en flammes.
+Cataclysme igné
+Une mer de feu ravage l'écran et de son aura naît un dragon qui charge tout le monde avant de redevenir feu.
+Épéiste de Glace
+Dagues doubles
+Des coupes en X qui accumulent le froid jusqu'à geler.
+Zéro absolu
+Elle arrête le monde, traverse l'écran en traçant une étoile de taillades et le brise comme du verre avec deux dagues géantes.
+Lancière de Lumière
+Lance sacrée
+La plus rapide. Ses lances de lumière traversent des rangs entiers.
+Jugement céleste
+Elle lève sa lance, déploie ses ailes et charge pendant 10 secondes à la vitesse de la lumière dans tout l'écran, laissant des plumes qui deviennent poussière dorée. Elle te soigne aussi.
+Demi-vampire Obscure
+Faux d'ombres
+Elle déchire l'espace et réduit ses ennemis en cendres.
+Éclipse cramoisie
+L'ombre l'enveloppe et elle devient démon pendant 7 secondes : elle vole à toute vitesse, rien ne la blesse et ses griffes ouvrent des failles dans les ennemis. Avant de redevenir elle-même, sa Danse de griffes frappe tout l'écran.
+Aventurier de la Foudre
+Pistolets doubles
+Il tire avec deux pistolets à la fois, avec des balles qui explosent en feu.
+Tempête finale
+Il tourne en tirant en spirale pendant que l'orage tombe, jusqu'à ce que toute l'énergie éclate en un éclair colossal.
+Lancier de l'Eau
+Trident
+Chaque estocade lance des vagues qui traversent les rangs et freinent la horde.
+Grand tsunami
+Il lève le trident et la mer répond : un dragon d'eau tourne dans l'écran entre des vagues géantes, jusqu'à se défaire en bulles. Il te soigne aussi.
+Elfe du Vent
+Sceptre d'émeraude
+Ses lames d'air coupent et repoussent quiconque s'approche.
+Ouragan éternel
+Il invoque un ouragan qui soulève tous les ennemis, les fait tourner autour de lui et les projette dans les airs.
+Lutteur de la Terre
+Gantelets
+Il se bat à coups de poing. Le plus résistant : chaque coup fait trembler le sol.
+Fureur du titan
+Il lève les bras et frappe le sol trois fois : le dernier coup fend la terre entière.
+Gardien du Temps
+Dagues intemporelles
+Il maîtrise le temps : il enchaîne des taillades de formes variées, et leur écho frappe à nouveau.
+Fin du temps
+Il arrête le temps et saute de faille en faille en laissant taillades et dagues suspendues dans l'air. Quand l'horloge repart, la réalité se brise et tout frappe à la fois. Les ennemis restent figés 10 secondes de plus et, à la dernière, il les charge à la vitesse du temps.
+## enemies
+Slime
+Champignon grognon
+Chauve-souris
+Esprit du vent
+Zombie
+Squelette
+Esprit de l'eau
+Mimique
+Esprit du feu
+Loup sombre
+Araignée venimeuse
+Fantôme
+Tronc vivant
+Golem
+Orc Bourreau
+Loup-garou sanguinaire
+Roi Slime
+Colosse runique
+Comte Vampire
+Dragon de givre
+Slime de magma
+Loup de la Lune
+Slime solaire
+Slime cosmique
+Seigneur Démon
+Hydre arachnide
+Minotaure du tonnerre
+Chevalier dragon de glace
+Chevalier maudit
+Seigneur des bourrasques
+Chevalier de magma
+Séraphin déchu
+Sentinelle de Chronos
+## skills
+Anneau igné
+Une muraille de feu s'ouvre autour de toi.
+Météore
+Des météores tombent et laissent le sol en flammes.
+Sillage ardent
+Tes pas laissent des empreintes de feu.
+Stalactites
+Tu lances des stalactites dans toutes les directions.
+Blizzard
+Une aura de glace t'entoure et gèle presque quiconque s'approche.
+Éclat glacial
+Une onde qui gèle instantanément.
+Éventail sacré
+Un cercle de lances à la vitesse de la lumière.
+Jugement
+Des colonnes de lumière tombent sur les ennemis.
+Rayon sacré
+Un rayon traverse tout l'écran.
+Déchirure
+Tu ouvres des failles dimensionnelles sur les ennemis.
+Danse des faux
+Des faux spectrales tournent autour de toi.
+Flammes noires
+Une aura qui brûle et te rend de la vie.
+Éclair en chaîne
+Un éclair saute d'ennemi en ennemi.
+Orage
+La foudre tombe sur les ennemis proches.
+Surcharge
+Ton corps éclate en foudre qui met le feu.
+Geyser
+Des colonnes d'eau jaillissent sous les ennemis.
+Grande marée
+Une muraille d'eau s'ouvre autour de toi.
+Bulles
+Des sphères d'eau qui éclatent au contact d'un ennemi et se reforment.
+Tornade
+Des tourbillons soulèvent les ennemis proches.
+Lames de vent
+Des croissants d'air partent dans toutes les directions.
+Chakram du zéphyr
+Un disque d'air traverse les ennemis et revient dans ta main.
+Tremblement de terre
+Le sol se fend et soulève des rochers autour de toi.
+Piliers de roche
+Des pics de pierre transpercent les ennemis.
+Roches orbitales
+Des roches ardentes tournent autour de toi.
+Dagues éternelles
+Des dagues arc-en-ciel jaillissent en cercle.
+Faille temporelle
+Le temps se brise sous les ennemis.
+Engrenages
+Les engrenages d'une horloge éternelle tournent autour de toi.
+Couronne solaire
+Éruption
+Supernova
+Pluie de météores
+Comète cramoisie
+Fin des temps
+Sentier de braises
+Rivière de lave
+Pas du phénix
+Lances de givre
+Grêle tranchante
+Mille aiguilles de glace
+Tempête blanche
+Vortex polaire
+Ère glaciaire
+Fleur de glace
+Onde arctique
+Silence blanc
+Halo de lances
+Chœur céleste
+Mille aurores
+Sentence
+Piliers du ciel
+Jugement dernier
+Lance de l'aube
+Rayon divin
+Lumière primordiale
+Fissure abyssale
+Faille du vide
+Horizon brisé
+Valse macabre
+Carrousel des âmes
+Danse de la mort
+Feu follet
+Bûcher maudit
+Soleil noir
+Arc voltaïque
+Toile d'éclairs
+Colère du tonnerre
+Tempête électrique
+Œil de l'ouragan
+Ciel déchaîné
+Pulsation de plasma
+Réacteur instable
+Big bang
+Source abyssale
+Pilier de l'océan
+Souffle de Léviathan
+Houle
+Raz-de-marée
+Déluge
+Perles de la mer
+Couronne des marées
+Lunes d'eau
+Tourbillon
+Cyclone
+Doigts du ciel
+Feuilles de la bourrasque
+Danse des feuilles
+Mille brises tranchantes
+Disques jumeaux
+Orbite de la bourrasque
+Couronne des tempêtes
+Faille sismique
+Cataclysme
+Fin du continent
+Crocs de pierre
+Forêt d'obsidienne
+Épines du monde
+Ceinture de roches
+Lunes de magma
+Planètes mineures
+Secondes aiguisées
+Pluie d'heures
+Mille éternités
+Effondrement temporel
+Horizon des événements
+Machinerie éternelle
+Horloge astrale
+Moteur du destin
+Trident des marées
+Trident abyssal
+Trident du dieu de la mer
+Sceptre de la bourrasque
+Sceptre de la tempête
+Sceptre du ciel éternel
+Poings de granit
+Poings du volcan
+Mains du titan
+Dagues du passé
+Dagues du futur
+Dagues de l'éternité
+Épée du volcan
+Espadon infernal
+Lame du soleil
+Crocs de givre
+Griffes de l'hiver
+Jumelles éternelles
+Lance séraphique
+Lance du firmament
+Faucheuse d'âmes
+Lune de sang
+Fin de l'existence
+Pistolets à plasma
+Canons du tonnerre
+Duo à la vitesse de la lumière
+## main
+Danse de griffes
+Instant infini
+La partie est en pause. Ce que tu mets compte tout de suite.
+Commencer
+Donne-lui un nom
+Changer de nom
+Nom du personnage
+Garder l'original
+Annuler
+Ton nom
+Comment t'appelles-tu ?
+Comment t'appelles-tu ? Tu joues en invité et ta progression est gardée sur cet appareil.
+C'est ainsi que tu apparaîtras dans le jeu.
+Nom de joueur
+Invité
+Se connecter
+Enregistrer
+J'ai déjà un compte
+Boss de domaine : {} !
+{} approche !
+Tu avais déjà {} : vendu
+Sac plein : en attente
+Tu as {}
+complet ! Mets-le dans Équipement
+complet ! Appuie sur B pour le mettre
+Forme démon !
+Temps arrêté !
+Domaine conquis ! Ramasse le trésor
+## demonio
+Je suis épuisée !
+## account
+Politique de confidentialité
+Connexion
+Sauvegarde dans le cloud
+Sauvegardé dans le cloud
+En attente d'envoi
+Ton compte
+Garde ta progression dans le cloud et reprends-la sur un autre appareil. Si tu as déjà joué en invité, tu ne la perds pas.
+Continuer avec Google
+E-mail
+Mot de passe
+Créer un compte
+J'ai oublié mon mot de passe
+Continuer en invité
+Création de ton compte
+Compte créé
+Termine la connexion dans la fenêtre de Google
+Chargement de ta progression
+Envoi
+Si cet e-mail a un compte, tu recevras un lien pour changer le mot de passe.
+En te déconnectant, ta progression reste dans ton compte et cet appareil repart de zéro en invité.
+Retour
+Se déconnecter
+Supprimer mon compte
+Supprimer ton compte ?
+Le compte {} et toute ta progression seront supprimés : niveaux, pièces et équipement, dans le cloud et sur cet appareil. C'est irréversible.
+Garder mon compte
+Supprimer pour toujours
+Pour confirmer que c'est bien toi, Google te demandera de choisir ce même compte.
+Saisis ton mot de passe pour confirmer
+Compte supprimé
+Ton compte et ta progression n'existent plus. Si tu veux, tu peux recommencer en invité.
+Retour au jeu
+Pièces
+Pièces d'équipement
+Une nouvelle partie, sans progression.
+Avec quelle progression continues-tu ?
+Celle que tu choisis remplace l'autre.
+Cet appareil
+Utiliser celle-ci
+Repartir de zéro
+## cutin
+{}, spéciale niveau {}{}
+, évolution maximale
+## fullscreen
+Quitter le plein écran
+Plein écran
+Tourne ton téléphone
+Elemental Warriors: Survivors se joue à l'horizontale.
+S'il ne tourne pas, désactive le verrouillage de la rotation.
+Tourner et jouer en plein écran
+## gear
+Arme
+Casque
+Plastron
+Ceinture
+Bottes
+Anneau
+Bracelet
+{} du Gardien
+{} du Chasseur
+{} de l'Arcane
+{} de Chronos
+vit. d'attaque
+chances de critique
+dégâts critiques
+Potion
+Rend la moitié de la vie
+Attire toute l'expérience 8 s
+Bombe élémentaire
+Élimine tous les monstres visibles et blesse gravement les boss
+Tome de sagesse
+Tu gagnes 30 % d'expérience en plus toute la partie
+Élixir de frénésie
+Tu attaques 25 % plus vite toute la partie
+Élixir de fer
+Ta défense augmente de 35 % toute la partie
+Amulette de vie
+Tu récupères 1 % de ta vie chaque seconde toute la partie
+Sceau du bourreau
+Chaque coup a 3 % de chances d'éliminer le monstre. Sans effet sur les boss
+Bouclier élémentaire
+Rien ne te blesse pendant 20 s. Il se recharge en 35 s et sert toute la partie
+Rien d'équipé
+Ensemble {}, {}
+Aucun ensemble complet
+Bonus {}, rang {}{}
+, 25 % plus élevé grâce à l'anneau et au bracelet
+{1} pièces {3} sur {2}, {4}. Une fois complet :
+Mets les {} pièces de la même classe et du même rang. Par exemple, {} et Normal :
+← Retour
+Tu es sûr ? Appuie encore
+Vendre les {}
+Vendre l'ensemble
+Porté
+Fais de la place pour le mettre
+Équiper
+Vie
+Attaque
+Défense
+Vitesse
+Vit. d'attaque
+Chances de critique
+Dégâts critiques
+, tu en as {}
+Portée
+Équipement
+Tout voir
+Les {} pièces de {}, prêtées pour le test
+Équipement de {} : {} cases sur {}{}
+En attente, elles ne tiennent pas dans le sac. Tu peux les vendre, ou elles entrent seules quand tu fais de la place.
+Tu n'as aucune pièce pour cet emplacement.
+Tu n'as pas encore d'équipement. Les boss en laissent, parfois les monstres aussi, et la boutique en vend.
+{} : tu en as {} sur {}.{}
+, le maximum
+Exclusively God : n'existe que pour le {}. Les boss de domaine le laissent tomber.
+Retirer
+En attente : fais de la place dans le sac pour la mettre.
+Une de moins
+Une de plus
+# sur #
+Toutes
+Vendre{}
+Il manque : {}.
+Tu portes maintenant : {}, {}
+Choisis une pièce pour voir ce qu'elle fait.
+## jukebox
+Combat
+Calme
+Victoire
+Thème de {}
+Automatique
+Progression du morceau
+Boîte à musique
+Précédent
+Suivant
+Volume
+Où elle joue
+Pause
+Écouter
+Mettre ici
+## objects
+Objets
+Continuer à jouer
+Ceux qui durent toute la partie se dépensent une fois et restent actifs jusqu'à la fin.
+Actif
+Aucun
+Vie pleine
+En cours
+Utiliser
+{} : en cours.
+Attends un instant pour l'utiliser.
+## shop
+Vendre
+Récupérer
+Il te manque {}.
+Porte maintenant :
+Rien n'est porté à cet emplacement.
+Acheter de l'équipement
+Acheter
+Tu as déjà {}
+Tu ne l'as pas
+Tu as déjà {}, le maximum.
+Le sac est plein : agrandis-le ou vends quelque chose.
+{} est maintenant dans le sac de {}.
+Acheter un objet
+Tu as {} sur {}
+En partie, avec son bouton ou la touche {}.
+En partie, depuis le bouton Objets.
+{} : achat effectué.
+Agrandir le sac
+De {} à {} cases
+Vaut pour tous tes personnages
+Agrandir
+Les pièces identiques partagent une case, jusqu'à {}.
+Sac agrandi.
+Vendre de l'équipement
+Une en trop
+Vente faite. Tu peux l'annuler dans Récupérer.
+Tu en as {} inutilisés
+Entier, il rapporte 25 % de plus que par pièces.
+Ensemble vendu. Tu peux l'annuler dans Récupérer.
+Vendre plusieurs
+Tout ce qui est {}
+Tu en gardes une de chaque.
+Ce qui est porté ne se vend pas.
+Vendre {}
+Vendre plusieurs
+De {}
+Il y a un ensemble entier : dans « Ensembles complets », on t'en donnerait 25 % de plus.
+En cas d'erreur, tu pourras annuler dans Récupérer.
+De {}{}
+Elle revient au prix qu'on t'a payé.
+Récupéré.
+Équipement pour {}
+Sac plein : agrandis-le dans Objets ou vends quelque chose.
+Se renouvelle gratuitement après chaque partie d'au moins 1 minute.
+Renouveler {}
+Acheté
+Pour le combat
+Utilise-les pendant la partie avec le bouton Objets. Ceux qui durent toute la partie se dépensent une fois.
+Sac au maximum
+Tu utilises {} sur {}
+Complet
+Tes dernières ventes
+Elles reviennent au prix qu'on t'a payé.
+Tu n'as encore rien vendu. Ici, tu pourras annuler une vente.
+Touche les pièces que tu veux vendre.
+Une de moins de {}
+Une de plus de {}
+Équipement de {}
+Aucune pièce libre à vendre.
+Doublons
+Tout {}
+Ensembles complets
+Entiers, ils rapportent 25 % de plus.
+Par pièces
+Tout désélectionner
+Rien de sélectionné
+Un de moins
+Un de plus
+Maximum
+On te paie
+Prix
+Tu auras
+Il te restera
+Personnage
+Il y a du nouvel équipement.
+## stats
+Évolution {} sur 3
+Niveau {} sur {}
+Dash
+{} avant l'attente. Rien ne te blesse pendant ce temps. S'améliore avec des cartes
+Un
+Bouclier élémentaire. {}
+Rien ne te blesse pendant {} s et il se recharge en {} s. En vente à la boutique
+Actif dans cette partie
+Spéciale, niveau {}. {}
+Améliorations {} sur {}
+Inflige {} % de dégâts en plus.
+Augmente quand le personnage atteint le niveau {}.
+Bombe élémentaire. Tu en as {} sur {}
+Élimine tous les monstres visibles. Les boss en laissent et la boutique en vend
+S'obtient avec des cartes
+Équipement porté
+Attaques
+Objet actif
+## ui
+Chargement {} %
+Changer ton nom
+Personnage précédent
+Personnage suivant
+Statistiques
+Modes de jeu
+Bientôt
+Options
+Meilleur temps {}
+{}, niveau {}
+Niveau {}
+Personnages
+Choisis ton personnage
+Spéciale, niveau {}
+Dégâts
+Cadence
+Son
+Renommer {}
+Fais glisser le doigt pour bouger. Les attaques partent toutes seules.
+Déplace-toi avec WASD ou les flèches. Espace : dash. F : spéciale. Échap : pause.
+Dégâts bloqués par la défense
+Pause
+Espace
+Forme démon : {} s
+Temps arrêté : {} s
+Spéciale {} / {}
+Boss de domaine : {}
+Musique
+Effets
+Voix
+En lecture : {}
+Continuer
+Terminer la partie et quitter
+Éliminations
+Niveau de partie
+{} : niveau {}{} sur 1000
+Rejouer
+Retour au menu
+Tu es tombé
+Partie terminée
+{} : niveau {} →
+et {} pièces de plus dans ton inventaire
+## sueltos
+Langue
+Mode test : {}
+Gantelets
+Ensemble
++# % {}
++# {}
+# éliminations
+# morceaux
+# pulsations par minute
+Agrandis-le à la Boutique
+Augmente à chaque boss vaincu et avec des cartes.
+Tu en as # inutilisés
+Renouveler
+# pièce
+# pièces
+# pièce libre
+# pièces libres
+{} (#)
+# pièces d'or
+du Gardien
+du Chasseur
+de l'Arcane
+de Chronos
+oui
+non
+{} !
+Niveau de partie {}, vie {}
+évolution maximale
+25 % plus élevé grâce à l'anneau et au bracelet
+tu en as {}
+le maximum
+Bonus {}, rang {}, 25 % plus élevé grâce à l'anneau et au bracelet
+## animos
+Épique et lumineuse
+Ardente et féroce
+Agile et cristalline
+Brillante et rapide
+Gothique et élégante
+Électrique et provocante
+Moqueuse et bondissante
+Valse sinistre
+Lourde et implacable
+Colossale et sombre
+Galop héroïque
+Optimiste et libre
+Tendue et décidée
+Mélancolique et ample
+Agressive et rapide
+Calme et chaleureuse
+Émouvante et vaillante
+Martiale et ferme
+Bataille finale
+Triomphale et joyeuse
+Fluide et majestueuse
+Légère et aventureuse
+Robuste et tribale
+Mystérieuse et éblouissante
+Hymne héroïque
+Rêveuse et nocturne
+Exotique et espiègle
+Joyeuse et insouciante
+Valse de foire
+Sombre et rapide
+Électrisante et optimiste
+Solennelle et menaçante
+## tres
+Cage de Faraday
+Cocon de feuilles
+Horizon stellaire
+Jugement de l'aimant
+Éveil de l'arbre-monde
+Dernier big bang
+Impulsion électromagnétique
+Graine du monde
+Trou noir
+Bobine de cuivre
+Plus de dégâts et, tous les quatre niveaux, une impulsion de plus
+Guisarme fleurie
+Taille plus large et puissante, aux feuilles plus acérées
+Gravité zéro
+Plus de dégâts et, tous les quatre niveaux, une étoile de plus
+Noyau aimanté
+Toutes les 5 attaques, tu lances une sphère magnétique qui entraîne les ennemis et les frappe plusieurs fois à {} % de ton attaque.
+Sève ancestrale
+Toutes les 5 attaques, de puissantes branches jaillissent autour de toi à {} % de ton attaque et te soignent un peu par ennemi touché.
+Constellation
+Toutes les 5 attaques, tu lances cinq étoiles qui poursuivent et transpercent les ennemis, chacune à {} % de ton attaque.
+Artilleur du Magnétisme
+Canon à impulsions
+Ses impulsions électromagnétiques rassemblent les ennemis pour les écraser d'un coup.
+Effondrement magnétique
+Dresse un pôle magnétique qui attire tous les ennemis et tout le métal alentour, les comprime en une sphère de fer et la fait exploser.
+Élémentaliste de la Forêt
+Guisarme arc-en-ciel
+Chaque taille libère des feuilles tranchantes, et les plantes piègent ceux qui approchent.
+Forêt ancestrale
+Plante la guisarme et éveille la forêt : racines et épines jaillissent sur tout l'écran, piègent les ennemis, et un arbre géant fleurit au-dessus d'eux. Te soigne aussi.
+Héraut Astral
+Bâton gravitationnel
+Plie la gravité : de minuscules étoiles qui implosent et écrasent tout ce qu'elles touchent.
+Crépuscule de la galaxie
+S'élève et décuple la gravité : les ennemis peuvent à peine bouger pendant qu'il leur lance des planètes. Au bout de 10 secondes, un trou noir dévore tout et explose en supernova.
+Gravité : {} s
+Champ magnétique
+Un pôle attire les ennemis, les rassemble et les écrase.
+Plaques orbitales
+Des plaques d'acier tournent autour de toi.
+Éclats aimantés
+Des fragments de métal partent dans toutes les directions et reviennent vers toi.
+Feuilles tranchantes
+Des feuilles coupantes partent dans toutes les directions.
+Plantes carnivores
+Elles poussent sous les ennemis et les dévorent.
+Lianes
+Un fouet d'épines bondit d'un ennemi à l'autre et les piège.
+Singularité
+Un minuscule trou noir attire les ennemis et implose.
+Étoiles filantes
+De petites étoiles dévastatrices tombent sur les ennemis.
+Système solaire
+Des planètes miniatures tournent autour de toi.
+Pôle opposé
+Presse de fer
+Cœur d'aimant
+Garde d'acier
+Roue dentée
+Forteresse orbitale
+Mitraille fidèle
+Essaim de fer
+Mille fragments
+Automne tranchant
+Tourbillon de pétales
+Mille feuilles de la forêt
+Mâchoires vertes
+Jardin vorace
+Reine des épines
+Ronce vivante
+Filet de lianes
+Racines du monde
+Puits de gravité
+Étoile morte
+Vide primordial
+Pluie d'étoiles
+Constellation déchue
+Mille soleils
+Danse planétaire
+Alignement
+Cosmos miniature
+Canon électrique
+Accélérateur de masse
+Étoile à neutrons
+Guisarme du printemps
+Guisarme de la forêt éternelle
+Guisarme de l'arbre-monde
+Bâton des lunes
+Bâton des galaxies
+Bâton de l'infini
+Industrielle et magnétique
+Florissante et vaillante
+Cosmique et écrasante
+Magnétisme

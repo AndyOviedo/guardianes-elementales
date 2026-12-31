@@ -1,17 +1,20 @@
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
-import { FAMILIES, RARITIES, SET_SALE, SET_SLOTS, SLOTS, price, sameItem, rollItem, sellPrice, type Family, type Item, type ItemRoll, type Slot } from './gear';
+import { FAMILIES, RARITIES, XG, linesFor, SET_SALE, SET_SLOTS, SLOTS, price, sameItem, rollItem, sellPrice, type Family, type Item, type ItemRoll, type Slot } from './gear';
+import { BOONS } from './boons';
 import { MAX_LEVEL, addPermXp, type PermProgress } from './progression';
 import { BOSS_EVERY } from './waves';
+import { STARTERS } from '../story/roster';
+import { sanitizeStory, type StorySave } from '../story/progress';
 
-export const SUPPLIES = ['pocion', 'iman', 'bomba'] as const;
+export const SUPPLIES = ['pocion', 'iman', 'bomba', ...BOONS] as const;
 export type Supply = (typeof SUPPLIES)[number];
-export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 4000 };
+export const SUPPLY_PRICE: Record<Supply, number> = { pocion: 30, iman: 25, bomba: 4000, tomo: 600, frenesi: 800, hierro: 600, amuleto: 900, sello: 1200, escudo: 1500 };
 export const SUPPLY_MAX = 9;
 /** Casillas de la mochila de cada personaje. Las piezas iguales comparten casilla. */
 export const BAG_BASE = 60;
 export const BAG_STEP = 12;
-/** Precio de cada ampliación, que vale para todos los personajes. Con la última caben las 144 piezas distintas. */
-export const BAG_PRICES = [1000, 2000, 3500, 5500, 8000, 11000, 15000];
+/** Precio de cada ampliación, que vale para todos los personajes. Con la última caben todas las piezas distintas. */
+export const BAG_PRICES = [1000, 2000, 3500, 5500, 8000, 11000, 15000, 20000];
 export const STACK_MAX = 99;
 /** Ventas que se pueden deshacer. */
 export const SOLD_MAX = 6;
@@ -45,6 +48,10 @@ export interface SaveData {
   /** Últimas ventas, la más reciente primero. */
   sold: SoldLot[];
   nextId: number;
+  /** Personajes que ya se pueden usar en Hordas. */
+  unlocked: Element[];
+  /** Avance del modo Historia, con su propio equipo. */
+  story: StorySave<Lent>;
 }
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -54,7 +61,9 @@ const num = (v: unknown, min: number, max: number, def: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : def;
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 const validRoll = (i: any): boolean =>
-  SLOTS.includes(i?.slot) && FAMILIES.includes(i?.family) && Number.isInteger(i?.rarity) && !!RARITIES[i.rarity];
+  SLOTS.includes(i?.slot) && FAMILIES.includes(i?.family) && Number.isInteger(i?.rarity) && !!RARITIES[i.rarity] && i.rarity !== XG;
+/** Lo mismo, contando el conjunto exclusivo de cada personaje. */
+const validFor = (i: any, who: unknown): boolean => validRoll(i) || (ELEMENTS.includes(who as Element) && SLOTS.includes(i?.slot) && linesFor(who as Element).some((l) => l.family === i.family && l.rarity === i.rarity));
 
 /** Sin caracteres de control ni espacios de más, y con un largo máximo. */
 export const cleanName = (v: unknown): string =>
@@ -64,10 +73,17 @@ export const heroName = (d: SaveData, who: Element): string => d.names[who] || C
 
 /** Reconstruye un guardado válido a partir de cualquier cosa, incluidos los de la fase 1. */
 export function sanitize(raw: any): SaveData {
+  // Quien ya jugaba antes de que hubiera candados conserva a todos.
+  const kept: unknown[] = Array.isArray(raw?.unlocked) ? raw.unlocked : raw ? [...ELEMENTS] : [];
+  const { items, equipped, nextId, bag } = basics(raw?.story?.gear);
+  return { ...basics(raw), unlocked: ELEMENTS.filter((e) => STARTERS.includes(e) || kept.includes(e)), story: { ...sanitizeStory(raw?.story), gear: { items, equipped, nextId, bag } } };
+}
+
+function basics(raw: any): Omit<SaveData, 'unlocked' | 'story'> {
   const items: Item[] = [];
   const ids = new Map<number, Item>();
   for (const i of list(raw?.items).slice(0, 2000)) {
-    if (!validRoll(i) || !Number.isSafeInteger(i.id) || i.id < 1 || ids.has(i.id)) continue;
+    if (!validFor(i, i?.who) || !Number.isSafeInteger(i.id) || i.id < 1 || ids.has(i.id)) continue;
     // Antes las piezas eran de todos: la que alguien lleva puesta es suya.
     const who = ELEMENTS.includes(i.who) ? i.who : ELEMENTS.find((e) => raw?.equipped?.[e]?.[i.slot] === i.id);
     const item: Item = { id: i.id, slot: i.slot, family: i.family, rarity: i.rarity, who, n: num(i.n, 1, STACK_MAX, 1) };
@@ -96,7 +112,7 @@ export function sanitize(raw: any): SaveData {
   for (const s of SUPPLIES) supplies[s] = num(raw?.supplies?.[s], 0, SUPPLY_MAX, 0);
   const stock = list(raw?.stock).filter((s) => validRoll(s?.item)).slice(0, STOCK_SIZE)
     .map((s) => ({ item: { slot: s.item.slot, family: s.item.family, rarity: s.item.rarity }, sold: !!s.sold }));
-  const sold = list(raw?.sold).filter((l) => ELEMENTS.includes(l?.who) && list(l.items).length && list(l.items).every(validRoll)).slice(0, SOLD_MAX)
+  const sold = list(raw?.sold).filter((l) => ELEMENTS.includes(l?.who) && list(l.items).length && list(l.items).every((i) => validFor(i, l.who))).slice(0, SOLD_MAX)
     .map((l): SoldLot => ({ who: l.who, coins: num(l.coins, 0, 1e12, 0), items: list(l.items).map((i) => ({ slot: i.slot, family: i.family, rarity: i.rarity, n: num(i.n, 1, STACK_MAX, 1) })) }));
   return {
     player: cleanName(raw?.player), names,
@@ -238,16 +254,14 @@ export interface ReadySet {
 /** Conjuntos que `who` ya tiene completos, del mejor al peor. Incluye su anillo y su brazalete si los hay. */
 export function readySets(d: SaveData, who: Element): ReadySet[] {
   const mine = ownedBy(d, who), out: ReadySet[] = [], away = waiting(d, who);
-  for (let rarity = RARITIES.length - 1; rarity >= 0; rarity--) {
-    for (const family of FAMILIES) {
-      const pick = SLOTS.flatMap((s) => mine.find((i) => i.slot === s && i.family === family && i.rarity === rarity) ?? []);
-      const six = pick.filter((i) => SET_SLOTS.includes(i.slot));
-      if (six.length < SET_SLOTS.length) continue;
-      out.push({
-        family, rarity, ids: pick.map((i) => i.id), worn: pick.every((i) => d.equipped[who][i.slot] === i.id),
-        outside: pick.some((i) => away.includes(i)), spare: Math.min(...six.map((i) => spareOf(d, i))),
-      });
-    }
+  for (const { family, rarity } of linesFor(who)) {
+    const pick = SLOTS.flatMap((s) => mine.find((i) => i.slot === s && i.family === family && i.rarity === rarity) ?? []);
+    const six = pick.filter((i) => SET_SLOTS.includes(i.slot));
+    if (six.length < SET_SLOTS.length) continue;
+    out.push({
+      family, rarity, ids: pick.map((i) => i.id), worn: pick.every((i) => d.equipped[who][i.slot] === i.id),
+      outside: pick.some((i) => away.includes(i)), spare: Math.min(...six.map((i) => spareOf(d, i))),
+    });
   }
   return out;
 }
@@ -262,7 +276,7 @@ export const spareOf = (d: SaveData, i: Item): number => i.n - Number(d.equipped
 export type Lent = Pick<SaveData, 'items' | 'equipped' | 'nextId' | 'bag'>;
 export function lend(d: SaveData, who: Element): Lent {
   let id = 0;
-  const items = FAMILIES.flatMap((family) => RARITIES.flatMap((_, rarity) => SLOTS.map((slot): Item => ({ id: ++id, slot, family, rarity, who, n: 1 }))));
+  const items = linesFor(who).flatMap(({ family, rarity }) => SLOTS.map((slot): Item => ({ id: ++id, slot, family, rarity, who, n: 1 })));
   const mine: Equipped = {};
   for (const w of wornBy(d, who)) mine[w.slot] = items.find((i) => sameItem(i) === sameItem(w))!.id;
   const equipped = Object.fromEntries(ELEMENTS.map((e) => [e, e === who ? mine : {}])) as SaveData['equipped'];

@@ -1,0 +1,151 @@
+{
+ "ancho": {
+  "caminar": 220,
+  "piernas": 64,
+  "quieto": 216,
+  "atacar": 256,
+  "atacar_caminando": 256,
+  "dash": 228,
+  "habilidad": 232,
+  "lanzar": 216,
+  "lanzar_caminando": 216,
+  "herido": 220,
+  "herido_grave": 232,
+  "morir": 200,
+  "gesto_a": 216,
+  "gesto_b": 216,
+  "gesto_c": 216
+ },
+ "alto": 192,
+ "pie": 188,
+ "escala": 1.17,
+ "pixel": false,
+ "golpe": 7,
+ "capas": true,
+ "fps": {
+  "caminar": 26,
+  "quieto": 8,
+  "atacar": 33,
+  "atacar_caminando": 33,
+  "piernas": 28,
+  "dash": 16,
+  "herido": 26,
+  "herido_grave": 26,
+  "habilidad": 22,
+  "morir": 15,
+  "lanzar": 26,
+  "lanzar_caminando": 26,
+  "gesto_a": 9,
+  "gesto_b": 9,
+  "gesto_c": 9
+ },
+ "cuadros": {
+  "caminar": 16,
+  "piernas": 16,
+  "piernas_abajo": 16,
+  "piernas_arriba": 16,
+  "caminar_abajo": 16,
+  "caminar_arriba": 16,
+  "caminar_abajo_derecha": 16,
+  "caminar_arriba_derecha": 16,
+  "quieto": 8,
+  "quieto_abajo": 8,
+  "quieto_arriba": 8,
+  "quieto_abajo_derecha": 8,
+  "quieto_arriba_derecha": 8,
+  "atacar": 7,
+  "atacar_caminando": 7,
+  "atacar_caminando_abajo": 7,
+  "atacar_abajo": 7,
+  "atacar_caminando_arriba": 7,
+  "atacar_arriba": 7,
+  "atacar_abajo_derecha": 7,
+  "atacar_arriba_derecha": 7,
+  "atacar_caminando_abajo_derecha": 7,
+  "atacar_caminando_arriba_derecha": 7,
+  "dash": 8,
+  "dash_abajo": 8,
+  "dash_arriba": 8,
+  "habilidad": 13,
+  "lanzar": 16,
+  "lanzar_caminando": 16,
+  "herido_abajo": 4,
+  "herido_grave_abajo": 10,
+  "herido_arriba": 4,
+  "herido_grave_arriba": 10,
+  "herido": 4,
+  "herido_grave": 10,
+  "herido_izquierda": 4,
+  "herido_grave_izquierda": 10,
+  "morir": 16,
+  "gesto_a": 33,
+  "gesto_b": 21,
+  "gesto_c": 29
+ },
+ "mano": [
+  [
+   0.651,
+   0.781
+  ],
+  [
+   0.734,
+   0.739
+  ],
+  [
+   0.813,
+   0.601
+  ],
+  [
+   0.799,
+   0.446
+  ],
+  [
+   0.735,
+   0.348
+  ],
+  [
+   0.684,
+   0.304
+  ],
+  [
+   0.653,
+   0.289
+  ],
+  [
+   0.641,
+   0.283
+  ],
+  [
+   0.627,
+   0.277
+  ],
+  [
+   0.758,
+   0.341
+  ],
+  [
+   0.847,
+   0.491
+  ],
+  [
+   0.835,
+   0.618
+  ],
+  [
+   0.795,
+   0.689
+  ],
+  [
+   0.75,
+   0.733
+  ],
+  [
+   0.695,
+   0.767
+  ],
+  [
+   0.651,
+   0.781
+  ]
+ ]
+}

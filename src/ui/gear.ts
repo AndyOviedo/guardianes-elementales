@@ -1,10 +1,12 @@
-import { FAMILIES, RARITIES, SET_EFFECTS, SET_SLOTS, SLOTS, itemBonus, setBonus, applyGear, sellPrice, setProgress, type Bonus, type Family, type ItemRoll, type Slot } from '../core/gear';
+import { lang } from '../i18n/idioma';
+import { FAMILIES, RARITIES, XG, SET_EFFECTS, SET_SLOTS, SLOTS, itemBonus, setBonus, applyGear, sellPrice, setProgress, type Bonus, type Family, type ItemRoll, type Slot } from '../core/gear';
 import { baseStats } from '../core/progression';
 import {
   BAG_PRICES, STACK_MAX, bagSize, equip, equipAll, heroName, ownedBy, 
   readySets, sell, sellSet, setWorth, spareOf, unequip, waiting, wearerOf, wornBy, type ReadySet, type SaveData, type Supply,
 } from '../core/save';
-import { CHARACTERS, ELEMENTS, type Element, type Stats } from '../data/characters';
+import { CHARACTERS, type Element, type Stats } from '../data/characters';
+import { opened } from '../story/roster';
 import { assetUrl } from '../render/assets';
 import { canvas, drawGear, drawSupply } from '../render/placeholders';
 import { css, esc, fmt, panel, portraits, tint } from './common';
@@ -12,7 +14,7 @@ import { css, esc, fmt, panel, portraits, tint } from './common';
 const SLOT_NAME: Record<Slot, string> = {
   arma: 'Arma', cabeza: 'Casco', torso: 'Peto', brazos: 'Guanteletes', piernas: 'Cintura', zapatos: 'Botas', anillo: 'Anillo', brazalete: 'Brazalete',
 };
-export const FAMILY_NAME: Record<Family, string> = { guardian: 'del Guardián', cazador: 'del Cazador', arcano: 'del Arcano' };
+export const FAMILY_NAME: Record<Family, string> = { guardian: 'del Guardián', cazador: 'del Cazador', arcano: 'del Arcano', chronos: 'de Chronos' };
 const STAT_NAME: Record<keyof Bonus, string> = {
   maxHp: 'vida', attack: 'ataque', defense: 'defensa', moveSpeed: 'velocidad', attackSpeed: 'vel. de ataque', critChance: 'prob. crítico', critDamage: 'daño crítico',
 };
@@ -20,6 +22,12 @@ export const SUPPLY_INFO: Record<Supply, { name: string; text: string; key: stri
   pocion: { name: 'Poción', text: 'Recupera la mitad de la vida', key: 'Q' },
   iman: { name: 'Imán', text: 'Atrae toda la experiencia 8 s', key: 'E' },
   bomba: { name: 'Bomba elemental', text: 'Elimina a todos los monstruos que ves y hiere de gravedad a los jefes', key: 'R' },
+  tomo: { name: 'Tomo de sabiduría', text: 'Ganas un 30 % más de experiencia toda la partida', key: '' },
+  frenesi: { name: 'Elixir de frenesí', text: 'Atacas un 25 % más rápido toda la partida', key: '' },
+  hierro: { name: 'Elixir de hierro', text: 'Tu defensa sube un 35 % toda la partida', key: '' },
+  amuleto: { name: 'Amuleto de vida', text: 'Recuperas un 1 % de la vida cada segundo toda la partida', key: '' },
+  sello: { name: 'Sello del verdugo', text: 'Cada golpe tiene un 3 % de probabilidad de eliminar al monstruo. No funciona con jefes', key: '' },
+  escudo: { name: 'Escudo elemental', text: 'Nada te hiere durante 20 s. Se recarga en 35 s y puedes encenderlo toda la partida', key: 'X' },
 };
 
 export const itemName = (i: ItemRoll, who: Element): string =>
@@ -34,11 +42,11 @@ function drawn(key: string, draw: (c: CanvasRenderingContext2D) => void): string
 
 /** Cada personaje ve las piezas con su propio diseño. Guía en assets/LEEME.md. */
 function icon(i: ItemRoll, who: Element): string {
-  return assetUrl(`equipo/${who}/${i.slot}_${RARITIES[i.rarity].id}`) ?? drawn(`${i.slot}:${i.rarity}:${i.family}:${i.slot === 'arma' ? who : ''}`, drawGear(i.slot, rarityColor(i), FAMILIES.indexOf(i.family), who));
+  return assetUrl(`equipo/${who}/${i.slot}_${RARITIES[i.rarity].id}`) ?? drawn(`${i.slot}:${i.rarity}:${i.family}:${i.slot === 'arma' ? who : ''}`, drawGear(i.slot, rarityColor(i), Math.max(0, FAMILIES.findIndex((f) => f === i.family)), who));
 }
-export const supplyIcon = (s: Supply): string => assetUrl(`objetos/${s}`) ?? drawn(s, drawSupply(s));
+export const supplyIcon = (s: Supply, who: Element = 'fuego'): string => assetUrl(s === 'escudo' ? `interfaz/cartas/escudo_${who}` : `objetos/${s}`) ?? drawn(s, drawSupply(s));
 
-const dec = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const dec = (n: number) => (Math.round(n * 10) / 10).toLocaleString(lang(), { useGrouping: false });
 /** En los conjuntos la defensa también va en porcentaje. */
 export const bonusLines = (b: Bonus, set = false): string => (Object.entries(b) as [keyof Bonus, number][])
   .map(([k, v]) => `<li>+${k === 'defense' && !set ? dec(v) : `${dec(v * 100)} %`} ${STAT_NAME[k]}</li>`).join('');
@@ -51,7 +59,7 @@ export const wornList = (worn: ItemRoll[], who: Element): string => `<ul class="
 }).join('')}</ul>`;
 
 export const itemTile = (i: ItemRoll, who: Element): string =>
-  `<img class="fine" src="${icon(i, who)}" alt="" style="--r:${rarityColor(i)}">`;
+  `<img class="fine${i.rarity === XG ? ' xg' : ''}" src="${icon(i, who)}" alt="" style="--r:${rarityColor(i)}">`;
 /** Silueta de la pieza que iría en un hueco vacío. */
 export const emptyTile = (slot: Slot, who: Element): string => `<img class="fine ghost" src="${icon({ slot, family: 'guardian', rarity: 0 }, who)}" alt="">`;
 export const slotName = (s: Slot): string => SLOT_NAME[s];
@@ -74,6 +82,8 @@ export function setInfo(worn: ItemRoll[], who: Element): { on: boolean; title: s
 }
 
 export interface Shell {
+  /** Atributos sin equipo, si no son los de Hordas. */
+  bare?: () => Stats;
   get: () => SaveData;
   set: (d: SaveData) => void;
   back: () => void;
@@ -132,7 +142,7 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
   const draw = () => {
     const d = shell.get();
     const worn = wornBy(d, who);
-    const base = baseStats(CHARACTERS[who], d.characters[who].level);
+    const base = (shell.bare?.() ?? baseStats(CHARACTERS[who], d.characters[who].level));
     const set = setInfo(worn, who);
     const mine = ownedBy(d, who);
     // Las piezas del mismo conjunto quedan juntas.
@@ -150,7 +160,7 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
     const tiles = (l: typeof items) => l.map((i) => `<button class="tile" data-act="item:${i.id}" aria-pressed="${i.id === chosen}" aria-label="${itemName(i, who)}, ${RARITIES[i.rarity].name}${i.n > 1 ? `, tienes ${i.n}` : ''}" style="--r:${rarityColor(i)}">${itemTile(i, who)}${worn.includes(i) ? '<i class="worn" title="Puesta"></i>' : ''}${count(i.n)}</button>`).join('');
 
     const el = repaint('gear', who, `${head('Equipo', d.coins)}
-      ${note ? `<p class="run">${note}</p>` : ''}${heroNav(d, who, onHero ? ELEMENTS : [who])}
+      ${note ? `<p class="run">${note}</p>` : ''}${heroNav(d, who, onHero ? opened(d) : [who])}
       <div class="cols">
         <section class="doll">
           <div class="slots">${SLOTS.map((s) => {
@@ -170,7 +180,7 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
         <section class="detail">${item ? `
           <div class="big">${itemTile(item, who)}</div>
           <h3 style="color:${rarityColor(item)}">${itemName(item, who)}</h3><small>${RARITIES[item.rarity].name}. Tienes ${item.n}${item.n >= STACK_MAX ? ', el máximo' : ''}</small>
-          <ul>${bonusLines(itemBonus(item, who))}</ul>
+          <ul>${bonusLines(itemBonus(item, who))}</ul>${item.rarity === XG ? `<p class="note">Exclusively God: solo existe para el ${CHARACTERS[who].title}. Lo sueltan los jefes de dominio.</p>` : ''}
           ${owner === who ? '<button class="go" data-act="off">Quitar</button>' : out.includes(item) ? '<p class="note">Está en espera: haz sitio en la mochila para ponértela.</p>' : '<button class="go" data-act="on">Equipar</button>'}
           ${spare && !lent ? `<div class="sellbox">
             ${spare > 1 ? `<div class="qty"><button data-act="less" aria-label="Una menos" ${amount <= 1 ? 'disabled' : ''}>−</button><output>${amount} de ${spare}</output><button data-act="more" aria-label="Una más" ${amount >= spare ? 'disabled' : ''}>+</button><button data-act="most" ${amount >= spare ? 'disabled' : ''}>Todas</button></div>` : ''}

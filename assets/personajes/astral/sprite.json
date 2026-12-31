@@ -1,0 +1,147 @@
+{
+ "ancho": {
+  "caminar": 188,
+  "piernas": 56,
+  "quieto": 188,
+  "atacar": 212,
+  "atacar_caminando": 212,
+  "dash": 200,
+  "habilidad": 192,
+  "lanzar": 204,
+  "lanzar_caminando": 204,
+  "herido": 160,
+  "herido_grave": 160,
+  "morir": 332,
+  "gesto_a": 188,
+  "gesto_b": 188
+ },
+ "alto": 192,
+ "pie": 188,
+ "escala": 1.17,
+ "pixel": false,
+ "golpe": 7,
+ "capas": true,
+ "fps": {
+  "caminar": 26,
+  "quieto": 8,
+  "atacar": 33,
+  "atacar_caminando": 33,
+  "piernas": 28,
+  "dash": 16,
+  "herido": 26,
+  "herido_grave": 26,
+  "habilidad": 22,
+  "morir": 15,
+  "lanzar": 26,
+  "lanzar_caminando": 26,
+  "gesto_a": 11,
+  "gesto_b": 11,
+  "gesto_c": 9
+ },
+ "cuadros": {
+  "caminar": 16,
+  "piernas": 16,
+  "piernas_abajo": 16,
+  "piernas_arriba": 16,
+  "caminar_abajo": 16,
+  "caminar_arriba": 16,
+  "caminar_abajo_derecha": 16,
+  "caminar_arriba_derecha": 16,
+  "quieto": 8,
+  "quieto_abajo": 8,
+  "quieto_arriba": 8,
+  "quieto_abajo_derecha": 8,
+  "quieto_arriba_derecha": 8,
+  "atacar": 7,
+  "atacar_caminando": 7,
+  "atacar_caminando_abajo": 7,
+  "atacar_abajo": 7,
+  "atacar_caminando_arriba": 7,
+  "atacar_arriba": 7,
+  "atacar_abajo_derecha": 7,
+  "atacar_arriba_derecha": 7,
+  "atacar_caminando_abajo_derecha": 7,
+  "atacar_caminando_arriba_derecha": 7,
+  "dash": 8,
+  "dash_abajo": 8,
+  "dash_arriba": 6,
+  "habilidad": 13,
+  "lanzar": 16,
+  "lanzar_caminando": 16,
+  "herido_abajo": 4,
+  "herido_grave_abajo": 10,
+  "herido_arriba": 4,
+  "herido_grave_arriba": 10,
+  "herido": 4,
+  "herido_grave": 10,
+  "morir": 18,
+  "gesto_a": 40,
+  "gesto_b": 40
+ },
+ "mano": [
+  [
+   0.661,
+   0.77
+  ],
+  [
+   0.723,
+   0.739
+  ],
+  [
+   0.792,
+   0.623
+  ],
+  [
+   0.779,
+   0.494
+  ],
+  [
+   0.722,
+   0.412
+  ],
+  [
+   0.677,
+   0.376
+  ],
+  [
+   0.649,
+   0.363
+  ],
+  [
+   0.638,
+   0.359
+  ],
+  [
+   0.626,
+   0.353
+  ],
+  [
+   0.744,
+   0.406
+  ],
+  [
+   0.825,
+   0.532
+  ],
+  [
+   0.815,
+   0.638
+  ],
+  [
+   0.779,
+   0.697
+  ],
+  [
+   0.738,
+   0.734
+  ],
+  [
+   0.689,
+   0.762
+  ],
+  [
+   0.661,
+   0.77
+  ]
+ ]
+}

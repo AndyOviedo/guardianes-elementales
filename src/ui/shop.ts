@@ -3,7 +3,8 @@ import {
   BAG_PRICES, BAG_STEP, RESTOCK_PRICE, STACK_MAX, SUPPLIES, SUPPLY_MAX, SUPPLY_PRICE, bagSize, bulkLots, buyBag, buyItem, buySupply, canHold, heroName, lotsWorth, ownedBy, payRestock,
   pickedLots, readySets, rebuy, sell, sellBulk, sellPicked, sellSet, setWorth, spareOf, stackOf, wornBy, type ReadySet, type SaveData, type Supply,
 } from '../core/save';
-import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
+import { CHARACTERS, type Element } from '../data/characters';
+import { opened } from '../story/roster';
 import { assetUrl } from '../render/assets';
 import { sfx } from '../audio/audio';
 import { art, backdrop, css, esc, fmt, portraits } from './common';
@@ -70,8 +71,8 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
     if (kind === 'supply') {
       const s = arg as Supply, cost = SUPPLY_PRICE[s], room = SUPPLY_MAX - d.supplies[s];
       return {
-        title: 'Comprar objeto', pic: img(supplyIcon(s)), name: SUPPLY_INFO[s].name, note: `Tienes ${d.supplies[s]} de ${SUPPLY_MAX}`, verb: 'Comprar', coins: cost, max: Math.max(1, Math.min(room, Math.floor(d.coins / cost))),
-        body: `<p>${SUPPLY_INFO[s].text}.</p><p class="versus">En la partida, con su botón o la tecla ${SUPPLY_INFO[s].key}.</p>`, stop: room ? short(d, cost) : `Ya tienes ${SUPPLY_MAX}, el máximo.`,
+        title: 'Comprar objeto', pic: img(supplyIcon(s, who)), name: SUPPLY_INFO[s].name, note: `Tienes ${d.supplies[s]} de ${SUPPLY_MAX}`, verb: 'Comprar', coins: cost, max: Math.max(1, Math.min(room, Math.floor(d.coins / cost))),
+        body: `<p>${SUPPLY_INFO[s].text}.</p><p class="versus">${SUPPLY_INFO[s].key ? `En la partida, con su botón o la tecla ${SUPPLY_INFO[s].key}.` : 'En la partida, desde el botón Objetos.'}</p>`, stop: room ? short(d, cost) : `Ya tienes ${SUPPLY_MAX}, el máximo.`,
         done: `${SUPPLY_INFO[s].name}: compra hecha.`, go: (x, n) => { for (let i = 0; i < n; i++) x = buySupply(x, s); return x; },
       };
     }
@@ -133,8 +134,8 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
       + `<div class="wares">${d.stock.map(({ item, sold }, k) => card(`item=${k}`, itemTile(item, who), itemName(item, who), RARITIES[item.rarity].name, sold ? 'Comprado' : coins(price(item)), { color: rarityColor(item), off: sold, dim: d.coins < price(item) })).join('')}</div>`;
     if (tab === 'objetos') {
       const cost = BAG_PRICES[d.bag];
-      return title('Para el combate', 'Se guardan y los usas cuando quieras durante la partida.')
-        + `<div class="wares">${SUPPLIES.map((s) => card(`supply=${s}`, img(supplyIcon(s)), SUPPLY_INFO[s].name, `Tienes ${d.supplies[s]} de ${SUPPLY_MAX}`, coins(SUPPLY_PRICE[s]), { dim: d.coins < SUPPLY_PRICE[s] })).join('')}
+      return title('Para el combate', 'Los usas durante la partida con el botón Objetos. Los que duran toda la partida se gastan una vez.')
+        + `<div class="wares">${SUPPLIES.map((s) => card(`supply=${s}`, img(supplyIcon(s, who)), SUPPLY_INFO[s].name, `Tienes ${d.supplies[s]} de ${SUPPLY_MAX}`, coins(SUPPLY_PRICE[s]), { dim: d.coins < SUPPLY_PRICE[s] })).join('')}
         ${card('bag', img(assetUrl('interfaz/morral') ?? supplyIcon('iman')), cost === undefined ? 'Mochila al máximo' : 'Ampliar mochila', `Usas ${Math.min(used, size)} de ${size}`, cost === undefined ? 'Completa' : coins(cost), { off: cost === undefined, dim: d.coins < (cost ?? 0) })}</div>`;
     }
     if (tab === 'recuperar') return title('Tus últimas ventas', d.sold.length ? 'Vuelven por lo mismo que te pagaron.' : 'Todavía no has vendido nada. Aquí podrás deshacer una venta.')
@@ -179,7 +180,7 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
     const el = repaint('shop', who, `
       <header><button class="plain back">← Volver</button><h2>Tienda</h2><b class="coin purse">${fmt(d.coins)}</b></header>
       <div class="two" ${x ? 'inert' : ''}>
-        <aside><nav aria-label="Personaje">${ELEMENTS.map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" aria-label="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt=""></button>`).join('')}</nav>
+        <aside><nav aria-label="Personaje">${opened(d).map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" aria-label="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt=""></button>`).join('')}</nav>
           <p class="for">${esc(heroName(d, who))}</p>
           <div class="counter" style="--normal:url('${art('boton')}');--lit:url('${art('boton_lleno')}')">${TABS.map(([id, name]) => `<button class="big" data-act="tab:${id}" aria-pressed="${tab === id}"><span>${name}</span></button>`).join('')}</div></aside>
         <div class="framed-box ${tab === 'vender' && picks ? 'picking' : ''}"><div class="scroll">${shelf(d)}</div>${till(d)}<p class="said" role="status">${said}</p></div>

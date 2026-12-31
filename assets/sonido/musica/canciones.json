@@ -30,5 +30,8 @@
   {"id":"el_mercader_errante","titulo":"El Mercader Errante","uso":"tienda","animo":"Vals de feria","bpm":150,"tono":"A menor","segundos":106,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
   {"id":"noche_de_cenizas","titulo":"Noche de Cenizas","uso":"combate","animo":"Oscura y veloz","bpm":174,"tono":"F menor","segundos":94,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
   {"id":"pulso_de_batalla","titulo":"Pulso de Batalla","uso":"combate","animo":"Electrizante y optimista","bpm":170,"tono":"E mayor","segundos":96,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
-  {"id":"trono_de_sombras","titulo":"Trono de Sombras","uso":"jefe","animo":"Solemne y amenazante","bpm":148,"tono":"G# menor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]}
+  {"id":"trono_de_sombras","titulo":"Trono de Sombras","uso":"jefe","animo":"Solemne y amenazante","bpm":148,"tono":"G# menor","segundos":110,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"polo_magnetico","titulo":"Polo Magnético","uso":"metal","animo":"Industrial y magnética","bpm":162,"tono":"E menor","segundos":101,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"bosque_arcoiris","titulo":"Bosque Arcoíris","uso":"flora","animo":"Floreciente y valiente","bpm":158,"tono":"G mayor","segundos":103,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]},
+  {"id":"mas_alla_del_horizonte","titulo":"Más Allá del Horizonte","uso":"astral","animo":"Cósmica y abrumadora","bpm":166,"tono":"B menor","segundos":98,"instrumentos":["Guitarra eléctrica","Violín","Batería","Piano"]}
 ]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_SET, RARITIES, SET_EFFECTS, SET_SALE, SET_SLOTS, SLOTS, applyGear, itemBonus, price, rollHoard, rollItem, sameItem, sellPrice, setBonus, setProgress, type ItemRoll } from '../src/core/gear';
+import { FULL_SET, RARITIES, SET_EFFECTS, SET_SALE, SET_SLOTS, SLOTS, XG, applyGear, itemBonus, price, rollHoard, rollItem, sameItem, sellPrice, setBonus, setProgress, type ItemRoll } from '../src/core/gear';
 import { BAG_BASE, BAG_PRICES, BAG_STEP, NAME_MAX, SOLD_MAX, STACK_MAX, STOCK_SIZE, addItems, bagSize, buyBag, buyItem, buySupply, SUPPLY_PRICE, cleanName, equip, equipAll, heroName, lend, ownedBy, payRestock, readySets, rebuy, restock, sanitize, sell, sellBulk, sellPicked, sellSet, setWorth, spendSupply, stackOf, waiting, unequip, wearerOf, wornBy } from '../src/core/save';
 import { World } from '../src/core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
@@ -8,13 +8,14 @@ import { seeded } from './bot';
 
 const helm: ItemRoll = { slot: 'cabeza', family: 'guardian', rarity: 1 };
 const armor = (rarity: number): ItemRoll[] => SET_SLOTS.map((slot) => ({ slot, family: 'cazador', rarity }));
-const every: ItemRoll[] = RARITIES.flatMap((_, rarity) => (['guardian', 'cazador', 'arcano'] as const).flatMap((family) => SLOTS.map((slot) => ({ slot, family, rarity }))));
+const COMMON = RARITIES.slice(0, XG);
+const every: ItemRoll[] = COMMON.flatMap((_, rarity) => (['guardian', 'cazador', 'arcano'] as const).flatMap((family) => SLOTS.map((slot) => ({ slot, family, rarity }))));
 const pieces = (d: { items: { n: number }[] }) => d.items.reduce((t, i) => t + i.n, 0);
 const rich = () => ({ ...restock(sanitize(null), seeded(1)), coins: 100000 });
 
 describe('estadísticas', () => {
   it('cada rango es mejor que el anterior', () => {
-    const atk = RARITIES.map((_, rarity) => itemBonus({ slot: 'arma', family: 'guardian', rarity }, 'luz').attack!);
+    const atk = COMMON.map((_, rarity) => itemBonus({ slot: 'arma', family: 'guardian', rarity }, 'luz').attack!);
     expect([...atk].sort((a, b) => a - b)).toEqual(atk);
     expect(new Set(atk).size).toBe(6);
   });
@@ -133,7 +134,11 @@ describe('botín', () => {
   });
   it('los jefes tardíos dan mejores rangos y siempre piezas válidas', () => {
     const mean = (luck: number) => { const r = seeded(9); let s = 0; for (let i = 0; i < 4000; i++) s += rollItem(r, luck).rarity; return s / 4000; };
-    expect(mean(6)).toBeGreaterThan(mean(0) + 0.5);
+    expect(mean(6)).toBeGreaterThan(mean(0) * 1.3);
+    // Con tan poca suerte como en una partida, un divino es una rareza y el XG no sale nunca.
+    const r = seeded(4), many = Array.from({ length: 20000 }, () => rollItem(r, 0).rarity);
+    expect(many.filter((q) => q >= 3).length / many.length).toBeLessThan(0.03);
+    expect(many).not.toContain(XG);
     expect(mean(1e6)).toBeLessThan(5);
   });
 });
@@ -198,7 +203,8 @@ describe('inventario', () => {
     d = buyBag({ ...d, coins: BAG_PRICES[0] });
     expect([d.coins, bagSize(d)]).toEqual([0, BAG_BASE + BAG_STEP]);
     for (let i = 0; i < 20; i++) d = buyBag({ ...d, coins: 1e6 });
-    expect(bagSize(d)).toBe(every.length);
+    // Caben todas las suyas y, en Tiempo, también las ocho de Chronos.
+    expect(bagSize(d)).toBeGreaterThanOrEqual(every.length + SLOTS.length);
     expect(waiting(addItems(d, every, 'hielo'), 'hielo')).toEqual([]);
   });
   it('se venden varias de una vez, nunca la puesta', () => {
@@ -307,7 +313,7 @@ describe('guardado', () => {
     expect(d.items).toEqual([{ id: 3, ...helm, who: 'luz', n: 1 }]);
     expect(d.equipped.luz).toEqual({ cabeza: 3 });
     expect(d.equipped.rayo).toEqual({});
-    expect(d.supplies).toEqual({ pocion: 9, iman: 0, bomba: 0 });
+    expect(d.supplies).toMatchObject({ pocion: 9, iman: 0, bomba: 0, tomo: 0, escudo: 0 });
     expect(d.stock).toEqual([]);
     expect(d.nextId).toBe(4);
   });
@@ -338,8 +344,18 @@ describe('nombres', () => {
 it('la prueba presta todas las piezas, caben y no toca la partida', () => {
   const d = addItems(sanitize({}), [{ slot: 'arma', family: 'arcano', rarity: 2 }], 'agua');
   const mine = equip(d, 'agua', ownedBy(d, 'agua')[0].id), before = JSON.stringify(mine), lent = { ...mine, ...lend(mine, 'agua') };
-  expect(ownedBy(lent, 'agua')).toHaveLength(SLOTS.length * 3 * RARITIES.length);
+  expect(ownedBy(lent, 'agua')).toHaveLength(every.length);
   expect(waiting(lent, 'agua')).toHaveLength(0);
   expect(wornBy(lent, 'agua').map(sameItem)).toEqual(['arma:arcano:2']);
   expect(JSON.stringify(mine)).toBe(before);
+});
+
+it('el equipo XG de Chronos es solo de Tiempo y triplica sus atributos al completarlo', () => {
+  const roll = (slot: (typeof SLOTS)[number]): ItemRoll => ({ slot, family: 'chronos', rarity: XG }), set = SET_SLOTS.map(roll);
+  expect(ownedBy({ ...sanitize(null), ...lend(sanitize(null), 'tiempo') }, 'tiempo').filter((i) => i.rarity === XG)).toHaveLength(SLOTS.length);
+  expect(ownedBy({ ...sanitize(null), ...lend(sanitize(null), 'agua') }, 'agua').some((i) => i.rarity === XG)).toBe(false);
+  const base = CHARACTERS.tiempo.stats, bare = applyGear(base, set.slice(1), 'tiempo'), full = applyGear(base, set, 'tiempo');
+  expect(full.critChance).toBe(1);
+  expect(bare.critChance).toBeLessThan(1);
+  for (const k of ['maxHp', 'attack', 'defense', 'attackSpeed', 'moveSpeed'] as const) expect(full[k]).toBeGreaterThanOrEqual(base[k] * 3);
 });

@@ -26,9 +26,12 @@ nombra a cada voz donde se pueda encontrar. En el juego está en el menú, en **
 | Viento | VOICEVOX:冥鳴ひまり | 永遠の大嵐 (Eien no Ōarashi) |
 | Tierra | VOICEVOX:玄野武宏 | 巨神の怒り (Kyoshin no Ikari) |
 | Tiempo | VOICEVOX:玄野武宏 | 時の終焉 (Toki no Shūen) |
+| Metal | VOICEVOX:玄野武宏 | 砕け散れ、磁極崩壊 (Kudakechire, Jikyoku Hōkai) |
+| Flora | VOICEVOX:雨晴はう | 古代樹の目覚め (Kodaiju no Mezame) |
+| Astral | VOICEVOX:玄野武宏 | 銀河終焉 (Ginga Shūen), 超新星爆発 (Chōshinsei Bakuhatsu) |
 
 **Hechos para este juego:** limo, murciélago, esqueleto, lobo, gólem, Rey Limo, Caballero Maldito, Coloso, objetos y efectos de ataque (dibujados por programa),
-los 44 efectos de sonido (sintetizados) y las 20 canciones (composición propia). Los programas que los
+los 80 efectos de sonido (sintetizados) y las 35 canciones (composición propia). Los programas que los
 generan están en `herramientas/`.
 
 La lanza de Luz de las cartas (`interfaz/cartas/luz`) es un dibujo propio. El equipo, las barras, las pociones, el imán,
@@ -37,7 +40,7 @@ Los sprites de la web que se usaron antes (Pipoya, PVFX Foundry de nerijs y el m
 `sprites_provisionales/`, fuera del juego y del repositorio: la licencia de Pipoya no permite repartir los archivos sueltos.
 El fondo de los menús (`interfaz/fondo.webp`) sale de uno de los biomas del proyecto.
 
-**Láminas aportadas por el autor del juego:** los otros 9 monstruos, Orco, Vampiro, Demonio y los 7 biomas. Los originales no se incluyen en el repositorio.
+**Láminas aportadas por el autor del juego:** el lobo, los otros 9 monstruos, los 19 jefes y los 7 biomas. Se recortan y animan con `herramientas/monstruos/laminas.py`, y el paso de lado se genera con `herramientas/monstruos/paso.py`. Los originales no se incluyen en el repositorio.
 
 Los cuadros intermedios de Tiempo se calcularon con [RIFE](https://github.com/TNTwise/rife-ncnn-vulkan) (licencia MIT) a partir de las láminas del autor. El programa no va en el juego.
 El equipo, los marcos de las cartas, las barras y las viñetas de Agua, Viento, Tierra y Tiempo salen de sus láminas.

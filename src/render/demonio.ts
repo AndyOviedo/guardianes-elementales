@@ -1,3 +1,4 @@
+import { lang, tr } from '../i18n/idioma';
 import * as Phaser from 'phaser';
 import { DEMON, RAGE, type World } from '../core/world';
 import { HERO_HEIGHT, spriteConfig } from './assets';
@@ -224,7 +225,7 @@ export class Demon {
     }
     for (let i = 0; i < 10; i++) this.feather(w.x + rnd(-80, 80), w.y - rnd(20, 70), rnd(-60, 60), rnd(0, 0.5));
     // Lo que dice, para quien no entienda japonés o juegue sin sonido.
-    const t = this.scene.add.text(w.x, w.y - 88, 'もう、限界…\n¡Estoy agotada!', { fontFamily: 'Bahnschrift, "Yu Gothic UI", sans-serif', fontSize: '17px', align: 'center', color: '#ffe3f0', stroke: '#1c0a28', strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(OVER + 3).setAlpha(0);
+    const t = this.scene.add.text(w.x, w.y - 88, lang() === 'ja' ? 'もう、限界…' : `もう、限界…\n${tr('¡Estoy agotada!')}`, { fontFamily: 'Bahnschrift, "Yu Gothic UI", sans-serif', fontSize: '17px', align: 'center', color: '#ffe3f0', stroke: '#1c0a28', strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(OVER + 3).setAlpha(0);
     remains.add(t, 0.35, 1.9, (k) => t.setAlpha(Math.min(1, k * 9, (1 - k) * 7)));
   }
 }

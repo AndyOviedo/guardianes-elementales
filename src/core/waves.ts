@@ -1,5 +1,5 @@
 import type { Biome } from '../data/biomes';
-import { BOSSES, ENEMIES, type EnemyType } from '../data/enemies';
+import { BOSSES, ENEMIES, LORDS, type EnemyType } from '../data/enemies';
 
 export const BOSS_EVERY = 120;
 export const MAX_ENEMIES = 320;
@@ -51,5 +51,26 @@ export function pickEnemy(t: number, rng: () => number, biome?: Biome): EnemyTyp
   return pool.find((e) => (r -= weight(e)) < 0) ?? pool[0];
 }
 
-/** `n` empieza en 0: el primer jefe sale a los 2 minutos. */
-export const bossFor = (n: number): EnemyType => BOSSES[n % BOSSES.length];
+/** Lo que multiplica la ficha de un jefe según el puesto en que sale; desde el séptimo ya solo crece con el tiempo. */
+const RANKS = [
+  { hp: 0.75, damage: 0.8, xp: 0.4 }, { hp: 0.85, damage: 0.96, xp: 0.67 }, { hp: 1.05, damage: 1, xp: 1 },
+  { hp: 1.4, damage: 1.12, xp: 1.4 }, { hp: 1.4, damage: 1.08, xp: 1.47 }, { hp: 1.45, damage: 1.12, xp: 1.53 },
+  { hp: 1.15, damage: 1.02, xp: 1.08 },
+];
+/** En qué orden salen los jefes de una partida. */
+export interface BossPlan { bosses: EnemyType[]; lords: EnemyType[] }
+export const PLAN: BossPlan = { bosses: BOSSES, lords: LORDS };
+const mixed = <T>(list: T[], rng: () => number): T[] => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+};
+export const mixPlan = (rng: () => number): BossPlan => ({ bosses: mixed(BOSSES, rng), lords: mixed(LORDS, rng) });
+
+/** `n` empieza en 0: el primer jefe sale a los 2 minutos y cada tercero es de dominio. */
+export const isLord = (n: number): boolean => (n + 1) % LORD_EVERY === 0;
+export function bossFor(n: number, plan = PLAN): EnemyType {
+  const before = Math.floor(n / LORD_EVERY), list = isLord(n) ? plan.lords : plan.bosses;
+  const type = list[(isLord(n) ? before : n - before) % list.length], rank = RANKS[Math.min(n, RANKS.length - 1)];
+  return { ...type, hp: type.hp * rank.hp, damage: type.damage * rank.damage, xp: type.xp * rank.xp };
+}

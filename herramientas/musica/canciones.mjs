@@ -1,4 +1,4 @@
-// Las 32 canciones, compuestas para el juego. Solo guitarra eléctrica, violín, batería y piano.
+// Las 35 canciones, compuestas para el juego. Solo guitarra eléctrica, violín, batería y piano.
 // Melodía: grado.duración (en corcheas); 0 es silencio, 8 es la octava y # sube un semitono. Cada | es un compás.
 // Acordes: un grado por compás; M lo hace mayor. `lider`: quién canta en estrofa, estribillo y solo.
 const s = (id, titulo, uso, animo, tono, modo, bpm, ritmo, lider, estrofa, V, puente, estribillo, C) => ({ id, titulo, uso, animo, tono, modo, bpm, ritmo, lider, estrofa, V, puente, estribillo, C });
@@ -36,4 +36,8 @@ export const CANCIONES = [
   s('noche_de_cenizas', 'Noche de Cenizas', 'combate', 'Oscura y veloz', 'F', 'menor', 174, 'metal', 'gvg', '1 1 6 5M', '1.1 1.1 5.1 1.1 6.1 1.1 5.2 | 3.1 1.1 3.1 4.1 5.4 | 6.1 6.1 8.1 6.1 10.2 8.2 | #7.2 5.2 2.4', '4 6 7 5M', '1 6 7 3', '12.2 10.1 8.1 10.4 | 10.2 8.1 6.1 8.4 | 11.2 9.1 7.1 9.4 | 10.2 12.2 14.4'),
   s('pulso_de_batalla', 'Pulso de Batalla', 'combate', 'Electrizante y optimista', 'E', 'mayor', 170, 'punk', 'gvg', '1 5 6 4', '5.1 5.1 8.2 5.1 6.1 5.2 | 5.1 7.1 9.2 7.4 | 6.1 6.1 8.2 10.1 8.1 6.2 | 4.2 6.2 8.4', '4 4 5 5', '4 1 5 6', '8.2 11.2 10.1 8.1 6.2 | 10.3 8.1 5.4 | 9.2 12.2 11.1 9.1 7.2 | 10.4 8.4'),
   s('trono_de_sombras', 'Trono de Sombras', 'jefe', 'Solemne y amenazante', 'G#', 'menor', 148, 'galope', 'vgv', '1 6 4 5M', '8.2 8.1 10.1 8.2 5.2 | 8.2 6.1 8.1 10.4 | 11.2 10.1 8.1 6.2 4.2 | 5.2 #7.2 9.4', '6 7 5M 5M', '1 3 6 5M', '12.3 10.1 8.2 12.2 | 14.3 12.1 10.4 | 13.3 12.1 10.2 8.2 | 9.2 #7.2 5.4'),
+  // Metal, Flora y Astral.
+  s('polo_magnetico', 'Polo Magnético', 'metal', 'Industrial y magnética', 'E', 'menor', 162, 'metal', 'gpg', '1 1 7 6', '1.1 0.1 1.1 5.1 4.2 5.2 | 1.1 0.1 1.1 7.1 5.4 | 4.1 0.1 4.1 7.1 9.2 7.2 | 8.2 6.2 3.4', '4 6 7 5M', '1 7 3 6', '8.2 5.1 8.1 9.2 10.2 | 9.3 7.1 4.4 | 10.2 7.1 10.1 12.2 10.2 | 8.2 10.2 6.4'),
+  s('bosque_arcoiris', 'Bosque Arcoíris', 'flora', 'Floreciente y valiente', 'G', 'mayor', 158, 'rock', 'vpv', '1 6 4 5', '3.1 5.1 6.1 8.1 5.4 | 6.2 5.1 3.1 1.4 | 4.1 6.1 8.1 9.1 8.2 6.2 | 7.2 9.2 5.4', '6 3 4 5', '4 5 1 6', '8.3 9.1 10.2 6.2 | 9.3 10.1 11.2 9.2 | 12.2 10.1 8.1 10.4 | 8.2 6.2 10.4'),
+  s('mas_alla_del_horizonte', 'Más Allá del Horizonte', 'astral', 'Cósmica y abrumadora', 'B', 'menor', 166, 'galope', 'pvg', '1 6 4 5M', '1.2 5.1 8.1 9.1 8.1 5.2 | 6.2 8.1 10.1 8.4 | 4.2 8.1 11.1 10.1 8.1 6.2 | #7.2 9.2 12.4', '6 7 4 5M', '1 3 6 7', '12.3 10.1 8.2 10.2 | 12.3 14.1 10.4 | 13.2 12.1 10.1 8.2 10.2 | 11.2 9.2 14.4'),
 ];

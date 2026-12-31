@@ -1,5 +1,5 @@
 import type { World } from '../core/world';
-import { FAMILIES, RARITIES, SET_EFFECTS, SLOTS, type Family } from '../core/gear';
+import { RARITIES, XG, linesFor, SET_EFFECTS, SLOTS, type Family } from '../core/gear';
 import { SPECIAL_MAX } from '../core/progression';
 import { CHARACTERS } from '../data/characters';
 import { EVOLUTION_NAMES, EVOLVE_LEVEL, MAX_ATTACK_LEVEL, SKILLS } from '../data/skills';
@@ -43,7 +43,7 @@ export function showLab(w: World, on: LabActions): void {
     const sets = () => {
       const info = setInfo(w.gear, w.element);
       return `<div class="quick"><button data-act="set:mine">Mi equipo</button><button data-act="set:none">Sin equipo</button><button data-act="pieces">Elegir pieza por pieza</button></div>
-      <div class="sets">${RARITIES.map((r, n) => `<b style="--r:${css(r.color)}">${r.name}</b>${FAMILIES.map((f) => `<button data-act="set:${f}:${n}" aria-pressed="${w.gear.length === SLOTS.length && w.gear.every((i) => i.family === f && i.rarity === n)}" style="--r:${css(r.color)}">${FAMILY_NAME[f]}</button>`).join('')}`).join('')}</div>
+      <div class="sets">${[...RARITIES.keys()].filter((n) => linesFor(w.element).some((l) => l.rarity === n)).map((n) => ({ r: RARITIES[n], n })).map(({ r, n }) => `<b style="--r:${css(r.color)}">${r.name}</b>${linesFor(w.element).filter((l) => l.rarity === n).map((l) => l.family).map((f) => `<button data-act="set:${f}:${n}"${n === XG ? ' class="xg"' : ''} aria-pressed="${w.gear.length === SLOTS.length && w.gear.every((i) => i.family === f && i.rarity === n)}" style="--r:${css(r.color)}">${FAMILY_NAME[f]}</button>`).join('')}`).join('')}</div>
       <div class="set ${info.on ? 'on' : ''}"><strong>${SET_EFFECTS[w.element].name}</strong><small>${info.title}</small>${info.bonus}<p>${info.effect}</p></div>`;
     };
     const el = panel('lab box', `<div class="bench">

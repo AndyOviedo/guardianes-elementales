@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/core/world';
-import { BOSSES, ENEMIES } from '../src/data/enemies';
+import { BOSSES, ENEMIES, LORDS } from '../src/data/enemies';
 import { seeded } from './bot';
 
 const kill = (w: World, x: number, y: number, type = ENEMIES[0], boss = false) => {
@@ -13,11 +13,11 @@ const total = (w: World) => exp(w).reduce((n, p) => n + p.value, 0);
 
 describe('experiencia con el suelo lleno', () => {
   // Lo que pasaba al llegar al tercer jefe: 260 objetos dejados atrás y ninguno nuevo a la vista.
-  it.each([...ENEMIES, ...BOSSES].map((t) => [t.name, t] as const))('%s la suelta donde cae', (_, type) => {
+  it.each([...ENEMIES, ...BOSSES, ...LORDS].map((t) => [t.name, t] as const))('%s la suelta donde cae', (_, type) => {
     const w = new World('fuego', 1, seeded(4));
     for (let i = 0; i < 400; i++) kill(w, i * 3, 0);
     w.x = 9000;
-    const before = total(w), boss = BOSSES.includes(type);
+    const before = total(w), boss = !ENEMIES.includes(type);
     const e = kill(w, 9100, 0, type, boss);
     const near = exp(w).filter((p) => Math.hypot(p.x - 9100, p.y) < 120);
     expect(near.length).toBeGreaterThan(0);

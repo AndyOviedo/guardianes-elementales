@@ -18,7 +18,7 @@ export const unpack = (data: string): SaveData => sanitize(JSON.parse(data));
 
 export const isBlank = (d: SaveData): boolean =>
   !d.coins && !d.bestTime && !d.items.length && !Object.values(d.supplies).some(Boolean)
-  && Object.values(d.characters).every((c) => c.level === 1 && !c.xp);
+  && Object.values(d.characters).every((c) => c.level === 1 && !c.xp) && !Object.keys(d.story.heroes).length;
 
 export type Plan = 'nada' | 'subir' | 'bajar' | 'preguntar';
 
