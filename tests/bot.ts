@@ -13,8 +13,9 @@ export function seeded(seed: number): () => number {
 }
 
 /** Jugador automático: huye de lo cercano, va a por la experiencia y prefiere ataques. */
-export function play(element: Element, seconds: number, seed: number, opts: { immortal?: boolean; perm?: number; gear?: ItemRoll[]; special?: boolean } = {}): World & { evolvedAt: number } {
+export function play(element: Element, seconds: number, seed: number, opts: { immortal?: boolean; perm?: number; gear?: ItemRoll[]; special?: boolean; ascends?: boolean } = {}): World & { evolvedAt: number } {
   const w = new World(element, opts.perm ?? 1, seeded(seed), opts.gear);
+  w.ascends = !!opts.ascends;
   let evolvedAt = 0;
   while (w.time < seconds && w.state !== 'dead') {
     if (w.state === 'cards') {
@@ -34,6 +35,7 @@ export function play(element: Element, seconds: number, seed: number, opts: { im
     let gem, best = 500;
     for (const p of w.pickups) { const d = Math.hypot(p.x - w.x, p.y - w.y); if (d < best) { best = d; gem = p; } }
     if (gem) { x += ((gem.x - w.x) / (best || 1)) * 0.6; y += ((gem.y - w.y) / (best || 1)) * 0.6; }
+    for (const b of w.blasts) { const dx = w.x - b.x, dy = w.y + 17 - b.y, d = Math.hypot(dx, dy) || 1; if (b.t > 0 && d < b.r + 30) { x += (dx / d) * 3; y += (dy / d) * 3; } }
     const l = Math.hypot(x, y);
     w.step(1 / 30, l > 0.1 ? { x: x / l, y: y / l } : { x: 0, y: 0 });
     if (opts.immortal) w.hp = 1e9;

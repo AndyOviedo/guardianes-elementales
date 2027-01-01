@@ -147,14 +147,14 @@ Cataclismo ígneo
 Un mar de fuego arrasa la pantalla y de su aura nace un dragón que embiste a todos antes de volver a ser fuego.
 Espadachina de Hielo
 Dagas dobles
-Cortes en X que acumulan frío hasta congelar.
+Combos de dagas que acumulan frío hasta congelar.
 Cero absoluto
 Detiene el mundo, cruza la pantalla trazando una estrella de tajos y la rompe como un cristal con dos dagas gigantes.
 Lancera de Luz
 Lanza sagrada
 La más veloz. Sus lanzas de luz atraviesan filas enteras.
 Juicio celestial
-Alza la lanza, despliega sus alas y durante 10 segundos embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.
+Alza la lanza, despliega sus alas y durante 7 segundos embiste a la velocidad de la luz por toda la pantalla. En los últimos 3 acelera casi al triple. También te cura.
 Semivampira Oscura
 Guadaña de sombras
 Desgarra el espacio y convierte a sus enemigos en cenizas.
@@ -184,7 +184,7 @@ Guardián del Tiempo
 Dagas atemporales
 Domina el tiempo: encadena tajos de varias formas, y su eco vuelve a golpear.
 Fin del tiempo
-Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 10 segundos más y, en el último, los embiste a la velocidad del tiempo.
+Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 9 segundos más. Después el tiempo vuelve, cuenta hasta tres y, con un chasquido, deshace a todos los que se ven.
 ## enemies
 Limo
 Seta gruñona
@@ -863,3 +863,73 @@ Industrial y magnética
 Floreciente y valiente
 Cósmica y abrumadora
 Magnetismo
+Gráficos
+Calidad
+Baja
+Media
+Alta
+Nitidez
+Luces de noche
+Partículas de luz
+Menú animado
+Ver los FPS
+Sí
+No
+Ahora: {}.
+Se ajusta sola: si tu dispositivo no va fluido, baja la calidad.
+Para celulares sencillos: 30 FPS, menos efectos y sin luces.
+Equilibrada: todos los detalles, con menos nitidez y menos chispas.
+Máxima nitidez, con todos los efectos y las luces.
+Calidad personalizada, a tu gusto.
+Calidad ajustada para que el juego vaya fluido
+¿Hay leña de sobra? ¡Hoy arde todo!
+Si tienes frío, acércate. ¡Pero si te quemas, yo no sé nada!
+Silencio. Se oye crujir el hielo.
+No te acalores. Gana quien mantiene la calma.
+¡Solo el amanecer es más rápido que yo!
+¿Miedo a la oscuridad? ¡Tranquilidad, aquí estoy yo!
+Vaya, ¿me eliges a mí? Qué buen gusto.
+Ven, entra en mi sombra.
+No parpadees. ¡Que ya he terminado!
+Izquierda o derecha: ¿qué pistola prefieres?
+La marea no espera. Vamos.
+Respira hondo. ¡Nos sumergimos!
+El viento me trajo tu nombre.
+No hace falta mapa. Basta con preguntarle al viento.
+¿Que las montañas no se mueven? ¡Pues las muevo yo!
+¿Ya comiste? ¡Con hambre no se pelea!
+Es la tercera vez que tenemos esta conversación.
+Sin prisa. Tiempo hay de sobra. Al menos para mí.
+No te preocupes. Atraer problemas es lo mío.
+El acero nunca se rompe. Yo tampoco.
+Si pisas mis flores, me enfado, ¿eh?
+¡Creo que mis plantitas tienen hambre!
+Mira arriba. Esa estrella también es mía.
+¿Aún tienes los pies en el suelo?
+Uno…
+Dos…
+¡¡Tres!!
+¡¡Subamos la velocidad!!
+¡Qué divertido!
+El tiempo vuelve a correr
+Vista previa de los gráficos
+Clima
+Pueblos
+Caminos
+¡Emperatriz glacial!
+Emperatriz glacial: {} s
+Emperatriz glacial
+Transformación
+Transformaciones
+Comprar transformación
+Se compran una sola vez y solo sirven en Hordas.
+Tras Cero absoluto, durante 9 segundos
+Alas y corona de hielo: nada la hiere
+Corre y encadena tajos mucho más rápido
+Lanza cruces que congelan a su paso
+Al terminar, sus alas estallan
+Solo en Hordas. En Historia no se transforma.
+Primero consigue a este personaje.
+{}: ya es tuya para siempre.
+Comprada
+Para {}

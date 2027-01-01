@@ -1,13 +1,15 @@
 import * as Phaser from 'phaser';
 import type { Boon } from '../core/boons';
 import { RARITIES, XG } from '../core/gear';
-import { ICICLES, crossOf, type Fx, type Shot, type World } from '../core/world';
+import { ICICLES, type Fx, type Shot, type World } from '../core/world';
 import { SKILLS, skillAt } from '../data/skills';
+import { iceCombo } from './emperatriz';
 import { claw, cocoon, dance, popBubble } from './demonio';
 import { Aura, Clock, DAGGER, Dust, OVER, Rainbow, Vfx, Ward, hue, arc, beam, bombBlast, bombHit, glacier, icicleHit, icicles, inferno, meteor, overload, rnd, sparks, special, thunder } from './vfx';
 import { Dragon } from './dragon';
 import { chain, discharge, gather } from './rayos';
-import { blitz, echo, isLate, lateFan, lateImpact, lateMuzzle, lateNova, lateSlash, lateStrike, lateTrail, quake, resume, rift, slam } from './cuatro';
+import { collapse, feed, rite, skyfall, stomp } from './retos';
+import { count, blitz, echo, isLate, lateFan, lateImpact, lateMuzzle, lateNova, lateSlash, lateStrike, lateTrail, quake, resume, rift, slam } from './cuatro';
 import { dusk, grove, implode, isTrio, lash, planet, press, pulse, trioBlast, trioFan, trioImpact, trioMuzzle, trioOrbit, trioSlash, trioStrike, trioTrail, trioWarn, well } from './tres';
 
 const WASH = { fuego: 0x5c1004, hielo: 0x071a40, luz: 0x4a3a10, oscuridad: 0x06020c, rayo: 0x0b1436, agua: 0x04163c, viento: 0x052a1c, tierra: 0x2a1408, tiempo: 0x140a38, metal: 0x101430, flora: 0x0a2408, astral: 0x07031c } as const;
@@ -89,6 +91,12 @@ export class FxLayer {
         v.add('brillo', f.x, f.y, { size: f.r * 2.4, life: 0.4, add: true, tint: 0xffb060, fade: [0, 1] });
         sparks(v, f.x, f.y, 34, 0xff9a40, f.r * 2.2, 26); sparks(v, f.x, f.y, 20, 0x6b5a58, f.r * 1.6, 34);
         break;
+      case 'cloud': gather(v, f.x, f.y, f.delay, 0, w); break;
+      case 'thunder': skyfall(v, f.x, f.y); break;
+      case 'pillar': collapse(v, f.x, f.y); break;
+      case 'stomp': case 'brinco': stomp(v, f.x, f.y); break;
+      case 'caida': stomp(v, f.x, f.y); stomp(v, f.x - 46, f.y + 12); stomp(v, f.x + 46, f.y + 12); break;
+      case 'feed': if (v.count < 700) feed(v, f, f.to); break;
       case 'bomb': bombBlast(v, w, f.x, f.y, this.color); break;
       case 'bombed': if (v.count < 900) bombHit(v, w, f.x, f.y, f.r); break;
       case 'pop': if (v.count < 800) popBubble(v, f.x, f.y, f.r); break;
@@ -135,6 +143,7 @@ export class FxLayer {
         v.add(v.has(`estallido_${el}`) ? `estallido_${el}` : `impacto_${el}`, f.x, f.y, { size: 190, life: 0.55, delay: at });
         v.add('brillo', f.x, f.y, { size: 420, life: 0.8, delay: at, add: true, tint: this.color, alpha: 0.9, fade: [0, 1] });
         for (let i = 0; i < 22; i++) { const a = rnd(0, Math.PI * 2), s = rnd(60, 210); v.add('chispa', f.x, f.y, { size: rnd(14, 30), life: rnd(0.5, 1), delay: at, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 90, gravity: 190, tint: this.color, add: true, fade: [0, 1] }); }
+        rite(v, el, f.x, f.y, at);
         if (el === 'fuego') for (let i = 0; i < 5; i++) v.add('llama_fuego', f.x + (i - 2) * 17, f.y + 26, { size: 74 - Math.abs(i - 2) * 12, life: 1.6, delay: at + i * 0.03, fade: [0.1, 0.4] });
         break;
       }
@@ -178,6 +187,7 @@ export class FxLayer {
       case 'ward': case 'warded': case 'wardEnd': this.shell(w).add(f.t, w, f.t === 'warded' ? f.angle : 0); break;
       case 'stasis': case 'stasisEnd': this.clock.add(f.t === 'stasis', w); if (f.t === 'stasisEnd') resume(v, w); break;
       case 'blitz': blitz(v, w); break;
+      case 'count': count(v, w, f.n); break;
       case 'press': press(v, w); break;
       case 'planet': planet(v, w, f.x, f.y, f.r, f.delay, f.n); break;
       case 'dusk': dusk(v, w); break;
@@ -230,18 +240,6 @@ export class FxLayer {
   fuse(x: number, y: number): void {
     if (this.v.count > 600 || Math.random() > 0.3) return;
     this.v.add('chispa', x + rnd(-6, 10), y + rnd(-6, 4), { size: rnd(9, 17), life: rnd(0.3, 0.55), add: true, tint: this.color, vx: rnd(-50, 50), vy: rnd(-90, -30), gravity: 160, fade: [0, 0.5] });
-  }
-
-  /** Una diagonal de la X de Hielo; la otra daga traza la contraria. En pantalla siempre se ve como una X. */
-  private cut(f: Extract<Fx, { t: 'slash' }>): void {
-    const { v } = this, c = crossOf(f.r, f.arc), x = f.x + Math.cos(f.angle) * c.ahead, y = f.y + Math.sin(f.angle) * c.ahead;
-    const angle = f.mirrored ? Math.PI * 0.75 : Math.PI / 4, size = c.r * 2.25;
-    v.add('tajo_cruz_hielo', x, y, { size, life: f.mirrored ? 0.27 : 0.34, angle });
-    v.add('brillo', x, y, { size: size * 0.32, w: size * 1.05, life: 0.22, angle, add: true, tint: 0x4db4ff, alpha: 0.5, fade: [0.1, 0.8] });
-    for (let i = 0; i < 5; i++) {
-      const u = (i / 4 - 0.5) * 1.7 * c.r, side = i % 2 ? 1 : -1;
-      v.add('trozo_hielo', x + Math.cos(angle) * u, y + Math.sin(angle) * u, { size: rnd(9, 17), life: 0.35, delay: i * 0.02, frame: i, vx: -Math.sin(angle) * side * 130, vy: Math.cos(angle) * side * 130, spin: 9, fade: [0, 0.5] });
-    }
   }
 
   /** Estela corta y recta de las balas sin evolucionar y de las del giro del especial. Las evolucionadas no llevan: se ve solo cómo se entrelazan. */
@@ -310,7 +308,7 @@ export class FxLayer {
   }
 
   private slash(f: Extract<Fx, { t: 'slash' }>, el: World['element']): void {
-    if (el === 'hielo') { this.cut(f); return; }
+    if (el === 'hielo') { iceCombo(this.v, f); return; }
     if (isLate(el)) { lateSlash(this.v, el, f); return; }
     if (isTrio(el)) { trioSlash(this.v, f); return; }
     const { v } = this, size = (f.r * 2.05) / 0.86, d = (LEAD[el] * size) / 2, dir = f.mirrored ? -1 : 1;

@@ -1,6 +1,6 @@
 """Piezas en 3D de Tiempo, Agua y Tierra: engranajes, dagas, aros, tajos, portal, burbujas y rocas.
    PYLIB=<carpeta con PIL, numpy y scipy> python -I tiempo3d.py <assets> <pieza>
-   piezas: engranaje, daga, aro, tajos, portal, burbuja, roca"""
+   piezas: engranaje, daga, aro, tajos, tajos_hielo, portal, burbuja, roca"""
 import os, sys
 WHICH = sys.argv[2]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'objetos3d.py'), encoding='utf8').read().split('# Primitivas')[0])
@@ -74,8 +74,10 @@ def hoop():
     save('aro_delante_tiempo', front); save('aro_detras_tiempo', back)
 
 def slashes():
-    """Cintas de luz en 3D: un corte barrido sobre un plano inclinado, con canto y grosor."""
+    """Cintas de luz en 3D: un corte barrido sobre un plano inclinado, con canto y grosor. `tajos_hielo` las talla en cristal."""
+    ICE = WHICH == 'tajos_hielo'
     n = 256; M = n * 2; v, u = np.mgrid[0:M, 0:M]; u = (u + .5) / M * 2 - 1; v = -((v + .5) / M * 2 - 1); FR = 9
+    e0 = lambda r: np.clip(1 - r, -.2, 1)
     def ribbon(img, k, tilt, roll, a0, a1, R, W, shift=(0, 0), h0=0., thick=.045, flat=1.):
         c, s = np.cos(roll), np.sin(roll); x = (u - shift[0]) * c + (v - shift[1]) * s; y = (v - shift[1]) * c - (u - shift[0]) * s
         head = a0 + (a1 - a0) * (1 - (1 - min(1, k * 1.75)) ** 2.2); tail = a0 + (a1 - a0) * np.clip((k - .3) / .7, 0, 1) ** 1.3; span = (head - tail) or 1e-3; sg = np.sign(a1 - a0)
@@ -83,9 +85,16 @@ def slashes():
             top = j / 5; Y = (y - z * np.sin(tilt)) / np.cos(tilt); X = x / flat; r = np.hypot(X, Y); a = np.arctan2(Y, X)
             best = np.zeros(x.shape + (4,))
             for turn in ((-1, 0, 1) if abs(a1 - a0) > 4 else (0,)):
-                p = (a + turn * TAU - tail) / span; ins = (p > 0) & (p < 1); q = np.clip(p, 0, 1); w = W * np.clip(np.sin(np.pi * q ** 1.45), 0, 1) ** 1.15 * (1 - .6 * max(0, k - .45) / .55) + 1e-4
+                p = (a + turn * TAU - tail) / span; ins = (p > 0) & (p < 1); q = np.clip(p, 0, 1)
+                # El hielo acaba en dientes de cristal por dentro del filo, cada uno con su cara clara y su cara oscura.
+                g = a * 1.9 + .55 * np.sin(a * 2.7 + 1) + .3 * np.sin(a * 6.1) - e0(r) * 1.5; tooth = g % 1 if ICE else 0; w = W * ((.5 + .5 * (1 - tooth) + .2 * np.sin(np.floor(g) * 2.4)) if ICE else 1) * np.clip(np.sin(np.pi * q ** 1.45), 0, 1) ** 1.15 * (1 - .6 * max(0, k - .45) / .55) + 1e-4
                 e = (R + .12 - r) / w; body = ins & (e > 0) & (e < 1); al = body * np.clip(e * w * 90, 0, 1) * np.clip((1 - e) * 2.4, 0, 1) * (.25 + .75 * q ** .6)
-                col = candy(.02 + q * .85 + a / TAU * .25); wisp = .5 + .5 * np.sin(e * 15 + a * 5); col = mix(col, V(104, 52, 214), np.clip(e * 1.3 - .35, 0, 1) * (.45 + .4 * wisp)); col = mix(col, V(255, 255, 255), np.exp(-(e / .2) ** 2) * (.6 + .4 * q))
+                wisp = .5 + .5 * np.sin(e * 15 + a * 5)
+                if ICE:
+                    face = np.clip((.5 - tooth) * 9, -1, 1) * .5 + .5; col = mix(np.broadcast_to(V(96, 190, 255), x.shape + (3,)), V(196, 244, 255), np.clip(face * .45 + q * .35, 0, 1)); col = mix(col, V(28, 92, 224), np.clip(e * 1.5 - .35, 0, 1) * (.55 + .3 * (1 - face)))
+                    col = mix(col, V(240, 253, 255), np.exp(-((tooth - .5) / .03) ** 2) * .6)
+                else: col = mix(candy(.02 + q * .85 + a / TAU * .25), V(104, 52, 214), np.clip(e * 1.3 - .35, 0, 1) * (.45 + .4 * wisp))
+                col = mix(col, V(255, 255, 255), np.exp(-(e / .2) ** 2) * (.6 + .4 * q))
                 col = col * (.42 + .58 * top); col = mix(col, V(255, 255, 255), (top > .95) * np.clip(q - .8, 0, .2) * 4)
                 g = np.concatenate([col, (al * (.62 + .38 * top))[..., None]], -1); best = np.where((al > best[..., 3])[..., None], g, best)
             img = over(img, best)
@@ -96,18 +105,22 @@ def slashes():
              'c': [dict(tilt=1.2, roll=.1, a0=-1.75, a1=1.75, R=.86, W=.6, shift=(-.02, .12)), dict(tilt=1.2, roll=-.1, a0=1.75, a1=-1.75, R=.86, W=.6, shift=(-.02, -.12))],
              'd': [dict(tilt=.98, roll=-.12, a0=-pi, a1=pi, R=.82, W=.46, thick=.06)],
              'e': [dict(tilt=1.25, roll=.78, a0=-1.9, a1=1.9, R=.84, W=.6, shift=(.05, 0)), dict(tilt=1.25, roll=-.78, a0=1.9, a1=-1.9, R=.84, W=.6, shift=(.05, 0))]}
+    if ICE:
+        # Las diagonales cruzan el cuadro de punta a punta: dos forman la X.
+        line = dict(tilt=1.22, a0=pi * .97, a1=pi * .03, R=.9, W=.72, thick=.06)
+        forms['b'] = [dict(line, roll=-.785, shift=(-.1, -.1))]; forms['e'] = [dict(line, roll=-.785, shift=(-.1, -.1)), dict(line, roll=.785, shift=(.1, -.1))]
     for name, rs in forms.items():
         if len(sys.argv) > 3 and name not in sys.argv[3]: continue
         out = []
         for f in range(FR):
             k = (f + .7) / FR; img = np.zeros((M, M, 4))
             for i, o in enumerate(rs): img = ribbon(img, max(.02, k * 1.12 - i * .12) if len(rs) > 1 else k, **o)
-            a = img[..., 3]; g = np.zeros_like(img); g[..., :3] = V(196, 150, 255); g[..., 3] = np.clip(nd.gaussian_filter(a, 13) * .75, 0, 1)
+            a = img[..., 3]; g = np.zeros_like(img); g[..., :3] = V(70, 160, 255) if ICE else V(196, 150, 255); g[..., 3] = np.clip(nd.gaussian_filter(a, 13) * .75, 0, 1)
             img = over(g, img); rng = np.random.default_rng(f + ord(name))
             ys, xs = np.nonzero(a > .5)
             for _ in range(5 if len(xs) else 0): i = rng.integers(len(xs)); img = star4(img, (xs[i] + .5) / M * 2 - 1, -((ys[i] + .5) / M * 2 - 1), rng.uniform(.04, .1) * (1.2 - k))
             edge = np.clip((1 - np.maximum(np.abs(u), np.abs(v))) / .06, 0, 1); img[..., 3] *= edge * (1 - max(0, k - .72) / .34); out.append(down(img, n))
-        save(f'tajo3d_tiempo_{name}', out)
+        save(f'tajo3d_{"hielo" if ICE else "tiempo"}_{name}', out)
 
 def portal():
     """Grieta: borde roto de luz dorada e interior que gira en varias profundidades."""
@@ -166,5 +179,5 @@ def rock(seed, name):
         im, hit = render(sdf, shade, steps=60); out.append(finish(im, hit, (40, 22, 16), (255, 150, 50), .45, 2))
     save(name, out)
 
-{'engranaje_a': lambda: gear(.95, .28, 'engranaje_a_tiempo'), 'engranaje_b': lambda: gear(.5, -.45, 'engranaje_b_tiempo'), 'daga': dagger, 'aro': hoop, 'tajos': slashes, 'portal': portal, 'burbuja': bubble,
+{'engranaje_a': lambda: gear(.95, .28, 'engranaje_a_tiempo'), 'engranaje_b': lambda: gear(.5, -.45, 'engranaje_b_tiempo'), 'daga': dagger, 'aro': hoop, 'tajos': slashes, 'tajos_hielo': slashes, 'portal': portal, 'burbuja': bubble,
  'roca_a': lambda: rock(3, 'roca3d_a_tierra'), 'roca_b': lambda: rock(8, 'roca3d_b_tierra')}[WHICH]()

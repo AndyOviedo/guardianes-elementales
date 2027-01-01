@@ -69,12 +69,14 @@ export function sizeOf(key: string): number {
 export const isAnim = (key: string): boolean =>
   (/^(personajes|monstruos|jefes)\//.test(key) && ANIMS.some((a) => key.endsWith(`/${a}`))) || isFx(key);
 /** Efectos con varios cuadros: tiras de cuadros cuadrados, salvo lo que diga su sprite.json. */
-const isFx = (key: string) => /^efectos\/(copa|huella|camino|desgarro3d|halo|cristal|puno|haz3d|daga_gigante|guadana3d|proyectil3d|garra|cupula|cupula_nace|chakram|tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|cofre3d|bombazo|escudo|bala|ala|aura|estela|pluma3d|dragon|ola|tornado|engranaje_[ab]|daga3d|aro|tajo3d|portal|burbuja|burbuja3d|roca3d|rayo3d|centella3d|nube3d|placa3d|esquirla3d|polo|hoja3d|planta|rama|flor|liana|arbol|estrella3d|agujero|implosion|planeta3d)(_\w+)?$/.test(key);
+const isFx = (key: string) => /^efectos\/(copa|huella|camino|desgarro3d|halo|cristal|puno|haz3d|daga_gigante|guadana3d|proyectil3d|garra|cupula|cupula_nace|chakram|tajo|nova|golpe|estallido|zona|impacto|muerte|nivel|pilar|llama|vortice|luna|haz|arco|trueno|grieta|copo|niebla|pluma|picos|trozo|carambano|orbe|onda|vidrio|meteorito|roca|penasco3d|coloso|esfera|moneda3d|pocion3d|iman3d|bomba3d|cofre3d|bombazo|erupcion|escudo|bala|ala|aura|estela|pluma3d|dragon|ola|tornado|engranaje_[ab]|daga3d|aro|tajo3d|portal|burbuja|burbuja3d|roca3d|rayo3d|centella3d|nube3d|placa3d|esquirla3d|polo|hoja3d|planta|rama|flor|liana|arbol|estrella3d|agujero|implosion|planeta3d)(_\w+)?$/.test(key);
 
 // --- Carga por partes ----------------------------------------------------------
 
 /** `base` y `enemigos` se quedan siempre; de personajes y biomas solo está en memoria lo de la partida, y de los jefes, los que están y el que viene. */
-export type Pack = 'base' | 'enemigos' | `jefe/${string}` | `heroe/${string}` | `bioma/${string}`;
+export type Pack = 'base' | 'enemigos' | `jefe/${string}` | `heroe/${string}` | `bioma/${string}` | 'tormenta';
+/** Lo que usan los retos de Historia: la tormenta (los de Tormenta, el ataque de Rayo) y el Minotauro que embiste pilares. */
+const STORM = ['nube3d_a_rayo', 'centella3d_a_rayo', 'golpe_rayo', 'circulo_rayo', 'onda_rayo', 'rayo3d_a_rayo', 'impacto_rayo', 'bombazo_rayo', 'onda_tierra', 'trozo_tierra', 'bombazo_tierra', 'circulo_tierra', 'estrella3d_astral', 'arco_rayo', 'embestida', 'quemadura', 'quemadura_luz'].map((k) => `efectos/${k}`);
 
 /** Efectos de otro elemento que también usa cada personaje. */
 const BORROWED: Record<string, string[]> = {
@@ -87,7 +89,7 @@ const BORROWED: Record<string, string[]> = {
 /** Lo que falta aquí (menús, equipo, ilustraciones) lo carga la página cuando lo muestra. */
 export function packOf(key: string): Pack | undefined {
   // En el suelo se ven sus modelos animados de `efectos/`; estos dibujos son para los menús.
-  if (/^(interfaz|equipo)\//.test(key) || /^objetos\/(moneda|iman|pocion|bomba|cofre|vida\w*)$/.test(key) || /\/(retrato|seleccion|especial(_b|_demonio)?)$/.test(key)) return undefined;
+  if (/^(interfaz|equipo)\//.test(key) || /^objetos\/(moneda|iman|pocion|bomba|cofre|vida\w*)$/.test(key) || /\/(retrato|seleccion|frente(_alas)?|especial(_b|_demonio)?)$/.test(key)) return undefined;
   const [group, name] = key.split('/');
   if (group === 'personajes') return `heroe/${name}`;
   if (group === 'monstruos') return 'enemigos';
@@ -97,7 +99,7 @@ export function packOf(key: string): Pack | undefined {
   const element = group === 'efectos' && /_(fuego|hielo|luz|oscuridad|rayo|agua|viento|tierra|tiempo|metal|flora|astral)(_|$)/.exec(name)?.[1];
   return element ? `heroe/${element}` : 'base';
 }
-export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) => packOf(k) === pack
+export const keysOf = (pack: Pack): string[] => [...images.keys()].filter((k) => packOf(k) === pack || (pack === 'tormenta' && STORM.includes(k))
   || (pack.startsWith('heroe/') && !!BORROWED[pack.slice(6)]?.some((b) => k === `efectos/${b}`)));
 
 /** En un móvil casi todo se dibuja a menos de la mitad. Personajes y jefes se ven más grandes y necesitan más detalle. */

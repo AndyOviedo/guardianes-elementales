@@ -83,7 +83,7 @@ export const CHARACTERS: Record<Element, Character> = {
   },
   hielo: {
     id: 'hielo', title: 'Espadachina de Hielo', weaponName: 'Dagas dobles', color: 0x6fd6ff,
-    blurb: 'Cortes en X que acumulan frío hasta congelar.',
+    blurb: 'Combos de dagas que acumulan frío hasta congelar.',
     stats: { maxHp: 115, attack: 14, defense: 4, moveSpeed: 200, attackSpeed: 1, critChance: 0.12, critDamage: 1.6, pickupRadius: 85 },
     weapon: { kind: 'slash', interval: 0.42, range: 135, power: 0.6, arc: 2.1 },
     special: { name: 'Cero absoluto', japanese: '絶対零度', text: 'Detiene el mundo, cruza la pantalla trazando una estrella de tajos y la rompe como un cristal con dos dagas gigantes.', power: 42, waves: 2, first: 0.1, time: 2.7, start: 0.12, span: 4.06, busy: true, freeze: 4 },
@@ -93,7 +93,7 @@ export const CHARACTERS: Record<Element, Character> = {
     blurb: 'La más veloz. Sus lanzas de luz atraviesan filas enteras.',
     stats: { maxHp: 116, attack: 12, defense: 4, moveSpeed: 230, attackSpeed: 1, critChance: 0.1, critDamage: 1.5, pickupRadius: 85 },
     weapon: { kind: 'shot', interval: 0.28, range: 620, power: 1, speed: 950, pierce: 4 },
-    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y durante 10 segundos embiste a la velocidad de la luz por toda la pantalla, dejando plumas que se vuelven polvo dorado. También te cura.', power: 150, waves: 60, time: 10, start: 1.136, span: 8.4, finale: { at: 9.55, share: 0.2 }, busy: true, heal: 0.25 },
+    special: { name: 'Juicio celestial', japanese: '天界の審判', text: 'Alza la lanza, despliega sus alas y durante 7 segundos embiste a la velocidad de la luz por toda la pantalla. En los últimos 3 acelera casi al triple. También te cura.', power: 150, waves: 77, time: 7.06, start: 1.136, span: 5.3, finale: { at: 6.61, share: 0.2 }, busy: true, heal: 0.25 },
   },
   oscuridad: {
     id: 'oscuridad', title: 'Semivampira Oscura', weaponName: 'Guadaña de sombras', color: 0xa35bff,
@@ -136,7 +136,7 @@ export const CHARACTERS: Record<Element, Character> = {
     blurb: 'Domina el tiempo: encadena tajos de varias formas, y su eco vuelve a golpear.',
     stats: { maxHp: 185, attack: 32, defense: 10, moveSpeed: 240, attackSpeed: 1.6, critChance: 0.18, critDamage: 2, pickupRadius: 100 },
     weapon: { kind: 'slash', interval: 0.44, range: 138, power: 0.6, arc: 2.3, reach: { level: 0, evo: 1 }, steady: true },
-    special: { name: 'Fin del tiempo', japanese: '時の終焉', text: 'Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 10 segundos más y, en el último, los embiste a la velocidad del tiempo.', power: 80, waves: 1, time: 3, start: 0.12, span: 0.1, finale: { at: 2.5, share: 0.92 }, busy: true, freeze: 2.8 },
+    special: { name: 'Fin del tiempo', japanese: '時の終焉', text: 'Detiene el tiempo y salta de grieta en grieta dejando tajos y dagas suspendidos en el aire. Cuando el reloj vuelve a andar, la realidad se rompe y todo golpea a la vez. Los enemigos siguen detenidos 9 segundos más. Después el tiempo vuelve, cuenta hasta tres y, con un chasquido, deshace a todos los que se ven.', power: 80, waves: 1, time: 3, start: 0.12, span: 0.1, finale: { at: 2.5, share: 0.92 }, busy: true, freeze: 2.8 },
   },
   metal: {
     id: 'metal', title: 'Artillero del Magnetismo', weaponName: 'Cañón de pulsos', color: 0x9db8ff,

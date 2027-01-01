@@ -18,7 +18,7 @@ nombra a cada voz donde se pueda encontrar. En el juego está en el menú, en **
 | Personaje | Crédito | Dice |
 |---|---|---|
 | Fuego | VOICEVOX:四国めたん | 紅蓮大災厄 (Guren Daisaiyaku) |
-| Hielo | VOICEVOX:冥鳴ひまり | 絶対零度 (Zettai Reido) |
+| Hielo | VOICEVOX:冥鳴ひまり | 絶対零度 (Zettai Reido); 氷の女帝、ここに (Kōri no jotei, koko ni) |
 | Luz | VOICEVOX:春日部つむぎ | 天界の審判 (Tenkai no Shinpan) |
 | Oscuridad | VOICEVOX:九州そら | 深紅の月蝕 (Shinku no Gesshoku) |
 | Rayo | VOICEVOX:玄野武宏 | 終焉の嵐 (Shūen no Arashi) |
@@ -30,8 +30,10 @@ nombra a cada voz donde se pueda encontrar. En el juego está en el menú, en **
 | Flora | VOICEVOX:雨晴はう | 古代樹の目覚め (Kodaiju no Mezame) |
 | Astral | VOICEVOX:玄野武宏 | 銀河終焉 (Ginga Shūen), 超新星爆発 (Chōshinsei Bakuhatsu) |
 
+Cada personaje dice además dos frases al elegirlo (`elige_` y `elige2_`), con la misma voz. Los textos están en `src/data/frases.ts` y en el generador. Tiempo cuenta hasta tres (`uno_`, `dos_`, `tres_`) y Luz habla dos veces en su especial (`prisa_`, `fin_`), también con su misma voz.
+
 **Hechos para este juego:** limo, murciélago, esqueleto, lobo, gólem, Rey Limo, Caballero Maldito, Coloso, objetos y efectos de ataque (dibujados por programa),
-los 80 efectos de sonido (sintetizados) y las 35 canciones (composición propia). Los programas que los
+los 105 efectos de sonido (sintetizados) y las 47 canciones (composición propia). Los programas que los
 generan están en `herramientas/`.
 
 La lanza de Luz de las cartas (`interfaz/cartas/luz`) es un dibujo propio. El equipo, las barras, las pociones, el imán,
@@ -49,8 +51,16 @@ El equipo, los marcos de las cartas, las barras y las viñetas de Agua, Viento, 
 
 - **Limo, golem, murciélago y esqueleto**, y parte de los iconos de las cartas: ilustraciones generadas con la IA de Canva, recortadas y animadas con `herramientas/monstruos/` y `herramientas/iconos/`.
 - **Resto de iconos:** hechos con el equipo y los efectos del propio juego (`herramientas/iconos/iconos.py`).
+- **Globos de emoción, iconos del clima y corcho de pesca:** dibujados por programa (`herramientas/iconos/globos.py`). La lluvia, el viento y el trueno, también (`herramientas/sonidos/clima.py`).
 - **12 canciones nuevas** (32 en total): originales, compuestas con `herramientas/musica/`.
 
 ## Ilustraciones del menú
 
 Dibujos y logotipo de quien hace el juego. Las reglas de movimiento siguen la guía [rossark-motion-skill](https://github.com/rossark0/rossark-motion-skill) (MIT); el código es propio.
+- **Música de pueblos y caminos (12 canciones):** composición propia, con `herramientas/musica/pueblos.mjs` y el banco MuseScore General.
+- **Sonidos de dash, ambiente y campana:** sintetizados con `herramientas/sonidos/ambiente.py`.
+
+## Campanas elementales y efectos de Historia
+
+- `interfaz/campanas/` e `historia/campana_*`: dibujos propios del proyecto.
+- `historia/pilar_trueno`, `historia/pilar_roto`, `efectos/embestida`, `efectos/quemadura` y `efectos/quemadura_luz`: hechos para el juego con `herramientas/efectos/historia3d.py`.

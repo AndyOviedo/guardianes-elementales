@@ -9,7 +9,8 @@ import { CHARACTERS, type Element, type Stats } from '../data/characters';
 import { opened } from '../story/roster';
 import { assetUrl } from '../render/assets';
 import { canvas, drawGear, drawSupply } from '../render/placeholders';
-import { css, esc, fmt, panel, portraits, tint } from './common';
+import { css, esc, fmt, panel, tint } from './common';
+import { enter, figure, shine } from './figura';
 
 const SLOT_NAME: Record<Slot, string> = {
   arma: 'Arma', cabeza: 'Casco', torso: 'Peto', brazos: 'Guanteletes', piernas: 'Cintura', zapatos: 'Botas', anillo: 'Anillo', brazalete: 'Brazalete',
@@ -83,14 +84,16 @@ export function setInfo(worn: ItemRoll[], who: Element): { on: boolean; title: s
 
 export interface Shell {
   /** Atributos sin equipo, si no son los de Hordas. */
-  bare?: () => Stats;
+  bare?: (who: Element) => Stats;
+  /** Entre quiénes se puede pasar. Sin esto, todos los disponibles. */
+  heroes?: readonly Element[];
   get: () => SaveData;
   set: (d: SaveData) => void;
   back: () => void;
 }
 
 const heroNav = (d: SaveData, who: Element, list: readonly Element[]) =>
-  `<nav>${list.map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt=""><span>${esc(heroName(d, e))}</span></button>`).join('')}</nav>`;
+  `<nav>${list.map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><i class="face">${figure(e)}</i><span>${esc(heroName(d, e))}</span></button>`).join('')}</nav>`;
 const head = (title: string, coins: number) =>
   `<header><button class="plain back">← Volver</button><h2>${title}</h2><b class="coin">${fmt(coins)}</b></header>`;
 
@@ -138,11 +141,14 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
   /** Venta que espera la segunda pulsación, y cuántas piezas se van a vender. */
   let sure: string | undefined;
   let amount = 1;
+  /** Lo que se acaba de tocar: decide qué se mueve al repintar. */
+  let did = 'abrir', dir = 1;
+  const list = () => (onHero ? shell.heroes ?? opened(shell.get()) : [who]);
 
   const draw = () => {
     const d = shell.get();
     const worn = wornBy(d, who);
-    const base = (shell.bare?.() ?? baseStats(CHARACTERS[who], d.characters[who].level));
+    const base = (shell.bare?.(who) ?? baseStats(CHARACTERS[who], d.characters[who].level));
     const set = setInfo(worn, who);
     const mine = ownedBy(d, who);
     // Las piezas del mismo conjunto quedan juntas.
@@ -160,9 +166,10 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
     const tiles = (l: typeof items) => l.map((i) => `<button class="tile" data-act="item:${i.id}" aria-pressed="${i.id === chosen}" aria-label="${itemName(i, who)}, ${RARITIES[i.rarity].name}${i.n > 1 ? `, tienes ${i.n}` : ''}" style="--r:${rarityColor(i)}">${itemTile(i, who)}${worn.includes(i) ? '<i class="worn" title="Puesta"></i>' : ''}${count(i.n)}</button>`).join('');
 
     const el = repaint('gear', who, `${head('Equipo', d.coins)}
-      ${note ? `<p class="run">${note}</p>` : ''}${heroNav(d, who, onHero ? opened(d) : [who])}
+      ${note ? `<p class="run">${note}</p>` : ''}${heroNav(d, who, onHero ? shell.heroes ?? opened(d) : [who])}
       <div class="cols">
         <section class="doll">
+          <div class="stand"><div class="pose"><i class="aura"></i>${figure(who)}</div><strong>${esc(heroName(d, who))}</strong></div>
           <div class="slots">${SLOTS.map((s) => {
             const i = worn.find((x) => x.slot === s);
             return `<button class="tile" data-act="slot:${s}" aria-pressed="${filter === s}" ${i ? `style="--r:${rarityColor(i)}"` : ''}>${i ? itemTile(i, who) : emptyTile(s, who)}<span>${SLOT_NAME[s]}</span></button>`;
@@ -172,7 +179,7 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
             ${set.bonus}<p>${set.effect}</p></div>
         </section>
         <section class="bag">
-          <p>${filter ? `${SLOT_NAME[filter]}: ${items.length} <button class="link" data-act="all">Ver todo</button>` : lent ? `Las ${mine.length} piezas de ${esc(heroName(d, who))}, prestadas para la prueba` : `Equipo de ${esc(heroName(d, who))}: ${mine.length - out.length} de ${bagSize(d)} casillas${!onHero || d.bag >= BAG_PRICES.length ? '' : '. Amplíala en la Tienda'}`}</p>
+          <p>${filter ? `${SLOT_NAME[filter]}: ${items.length} <button class="link" data-act="all">Ver todo</button>` : lent ? `Las ${mine.length} piezas de ${esc(heroName(d, who))}, prestadas para la prueba` : `Equipo de ${esc(heroName(d, who))}: ${mine.length - out.length} de ${bagSize(d)} casillas${!onHero || shell.heroes || d.bag >= BAG_PRICES.length ? '' : '. Amplíala en la Tienda'}`}</p>
           ${ready.length ? `<div class="complete scroll">${setRows(d, ready, sure, true, lent)}</div>` : ''}
           <div class="scroll grid list">${tiles(items.filter((i) => !out.includes(i)))
             + (items.some((i) => out.includes(i)) ? `<p class="outside">En espera, no caben en la mochila. Puedes venderlas, o entran solas al hacer sitio.</p>${tiles(items.filter((i) => out.includes(i)))}` : '') || `<p class="empty">${filter ? 'No tienes piezas para este hueco.' : 'Aún no tienes equipo. Lo sueltan los jefes, a veces los monstruos, y lo vende la tienda.'}</p>`}</div>
@@ -190,6 +197,16 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
           ` : '<p class="empty">Elige una pieza para ver qué hace.</p>'}</section>
       </div>`);
 
+    // Cada gesto mueve solo lo que cambia.
+    const q = (s: string) => el.querySelectorAll(s), slot = item && el.querySelector(`[data-act="slot:${item.slot}"]`);
+    if (did === 'abrir') { enter(q('.cols > section'), { y: 26 }, 340, 60); enter(q('.grid .tile'), { scale: 0.8 }, 220, 18); }
+    else if (did === 'hero') { enter(q('.stand .fig'), { x: 54 * dir, scale: 0.94 }, 340); enter(q('.doll .slots .tile, .doll dl'), { x: 22 * dir }, 260, 16); enter(q('.grid .tile, .setline'), { x: 22 * dir }, 240, 14); }
+    else if (did === 'slot' || did === 'all') { enter(q('.grid .tile'), { scale: 0.86 }, 200, 14); if (chosen) enter(q('.cols > .detail > *'), { x: 20 }, 220, 20); }
+    else if (did === 'item') enter(q('.cols > .detail > *'), { x: 20 }, 220, 20);
+    else if (did === 'on' || did === 'off') { shine(slot ?? null); enter(q('.doll dd.up'), { y: -6 }, 260, 24); }
+    else if (did === 'set') { q('.doll .slots .tile').forEach((t) => shine(t)); enter(q('.doll .set'), { scale: 0.96 }, 320); }
+    did = '';
+
     el.onclick = (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('button');
       if (!t) return;
@@ -197,7 +214,8 @@ export function showGear(shell: Shell, start: Element, onHero?: (e: Element) => 
       const full = t.dataset.act ?? '', [act, arg, times] = full.split(':');
       const asked = sure;
       sure = undefined;
-      if (act === 'hero') { onHero?.(who = arg as Element); chosen = undefined; }
+      did = act;
+      if (act === 'hero') { dir = list().indexOf(arg as Element) >= list().indexOf(who) ? 1 : -1; onHero?.(who = arg as Element); chosen = undefined; }
       else if (act === 'set') shell.set(equipAll(shell.get(), who, findSet(ready, arg).ids));
       else if (act === 'sellset') {
         if (asked !== full) sure = full;

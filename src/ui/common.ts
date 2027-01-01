@@ -35,6 +35,8 @@ export function fitRow(row: HTMLElement): void {
 export const art = (name: string) => assetUrl(`interfaz/menu/${name}`) ?? '';
 root.style.setProperty('--paisaje', `url("${art('fondo')}")`);
 root.style.setProperty('--marco', `url("${art('panel')}")`);
+root.style.setProperty('--globo', `url("${assetUrl('interfaz/globos/globo') ?? ''}")`);
+root.style.setProperty('--corcho', `url("${assetUrl('interfaz/corcho') ?? ''}")`);
 /** Las pantallas del menú comparten el paisaje de la portada. */
 export const backdrop = (el: HTMLElement): void => { el.classList.add('scenic'); };
 export const fmt = (n: number) => Math.floor(n).toLocaleString(lang());

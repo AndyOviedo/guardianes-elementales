@@ -2,7 +2,7 @@ import { DASH_MAX, SLOW_SECONDS, availableCards } from '../src/core/cards';
 import { BOON, BOONS, SHIELD_TIME, SHIELD_WAIT } from '../src/core/boons';
 import { SPECIAL_CARDS, runXpToNext, specialLevel, specialPower } from '../src/core/progression';
 import { describe, expect, it } from 'vitest';
-import { DASH_COOLDOWN, LINGER, World } from '../src/core/world';
+import { DASH_COOLDOWN, ICE_COMBOS, LIGHT, LINGER, World } from '../src/core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../src/data/characters';
 import { ENEMIES } from '../src/data/enemies';
 import { SKILLS, skillAt, weaponAt } from '../src/data/skills';
@@ -53,15 +53,33 @@ describe('ataques básicos', () => {
 });
 
 describe('ataques dobles', () => {
-  it('Hielo da dos cortes por ataque, el segundo al revés', () => {
-    const w = world('hielo');
-    const e = foe(w, 80);
-    run(w, 0.55);
-    const cuts = w.fx.filter((f) => f.t === 'slash');
-    expect(w.fx.filter((f) => f.t === 'attack')).toHaveLength(1);
-    expect(cuts.map((f) => f.t === 'slash' && f.mirrored)).toEqual([false, true]);
-    expect(w.fx.filter((f) => f.t === 'hit')).toHaveLength(2);
-    expect(e.hp).toBeLessThan(e.maxHp);
+  it('Hielo encadena un combo de tajos que alternan de daga, más largo con cada evolución, y lo cierra la cruz', () => {
+    const made = [0, 10, 11, 12].map((mastery) => {
+      const w = world('hielo'), e = foe(w, 80);
+      w.mastery = mastery;
+      e.hp = e.maxHp = 1e9;
+      const made = () => w.fx.filter((f) => f.t === 'attack').length;
+      while (made() < 2) w.step(1 / 60, still);
+      // Lo que hay hasta el segundo ataque: un combo entero.
+      const second = w.fx.findIndex((f, i) => f.t === 'attack' && w.fx.slice(0, i).some((g) => g.t === 'attack'));
+      w.fx.length = second;
+      const cuts = w.fx.flatMap((f) => (f.t === 'slash' ? [f] : []));
+      expect(cuts.slice(0, 2).map((f) => f.mirrored)).toEqual([false, true]);
+      expect(cuts.map((f) => !!f.last)).toEqual(cuts.map((_, k) => k === cuts.length - 1));
+      expect(cuts[cuts.length - 1].form).toBe('e');
+      expect(w.fx.filter((f) => f.t === 'hit')).toHaveLength(cuts.length);
+      return cuts.length;
+    });
+    expect(made).toEqual([4, 5, 6, 8]);
+  });
+  it('los combos de Hielo suman lo mismo que sus dos cortes de antes', () => {
+    for (const set of ICE_COMBOS) for (const forms of set) expect(forms[forms.length - 1]).toBe('e');
+    const w = world('hielo'), e = foe(w, 80), from = (e.hp = e.maxHp = 1e9);
+    w.stats.critChance = 0;
+    run(w, 0.66);
+    const v = weaponAt(CHARACTERS.hielo.weapon, 1).power * w.stats.attack;
+    expect((from - e.hp) / v).toBeGreaterThan(2 * 0.9);
+    expect((from - e.hp) / v).toBeLessThan(2 * 1.1);
   });
   it('Tiempo encadena un combo de tajos distintos, más largo al evolucionar, y lo cierra un eco', () => {
     const seen = [0, 12].map((mastery) => {
@@ -206,11 +224,15 @@ describe('especial', () => {
     }
     expect([w.x, w.y]).toEqual([at.x, at.y]);
     expect(first).toBeGreaterThan(0.8);
-    expect(legs.size).toBe(60);
+    expect(legs.size).toBe(77);
     expect(Math.min(-left, right)).toBeGreaterThan(w.view.w * 0.9);
     expect(Math.min(-up, down)).toBeGreaterThan(w.view.h * 0.85);
     // Una sacudida en cada borde y otra al volver al centro.
-    expect(seen.filter((t) => t === 'edge').length).toBe(60);
+    expect(seen.filter((t) => t === 'edge').length).toBe(77);
+    // Avisa, acelera durante tres segundos y al acabar dice que se ha divertido.
+    expect(seen.filter((t) => t === 'hasten' || t === 'swift' || t === 'cheer')).toEqual(['hasten', 'swift', 'cheer']);
+    expect((LIGHT.legs - LIGHT.calm) * LIGHT.fast).toBeCloseTo(3);
+    expect(LIGHT.leg / LIGHT.fast).toBeGreaterThan(2);
     expect(seen.filter((t) => t === 'finale').length).toBe(1);
     expect(w.phantom).toBeUndefined();
   });

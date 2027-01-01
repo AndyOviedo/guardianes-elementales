@@ -1,6 +1,6 @@
 import { RARITIES, SET_SLOTS, SLOTS, itemBonus, price, sellPrice, type ItemRoll } from '../core/gear';
 import {
-  BAG_PRICES, BAG_STEP, RESTOCK_PRICE, STACK_MAX, SUPPLIES, SUPPLY_MAX, SUPPLY_PRICE, bagSize, bulkLots, buyBag, buyItem, buySupply, canHold, heroName, lotsWorth, ownedBy, payRestock,
+  BAG_PRICES, BAG_STEP, FORM_PRICE, RESTOCK_PRICE, STACK_MAX, SUPPLIES, SUPPLY_MAX, SUPPLY_PRICE, bagSize, bulkLots, buyBag, buyForm, buyItem, buySupply, canHold, heroName, lotsWorth, ownedBy, payRestock,
   pickedLots, readySets, rebuy, sell, sellBulk, sellPicked, sellSet, setWorth, spareOf, stackOf, wornBy, type ReadySet, type SaveData, type Supply,
 } from '../core/save';
 import { CHARACTERS, type Element } from '../data/characters';
@@ -10,8 +10,14 @@ import { sfx } from '../audio/audio';
 import { art, backdrop, css, esc, fmt, portraits } from './common';
 import { SUPPLY_INFO, bonusLines, itemName, itemTile, rarityColor, repaint, setName, supplyIcon, type Shell } from './gear';
 
-const TABS = [['equipo', 'Equipo'], ['objetos', 'Objetos'], ['vender', 'Vender'], ['recuperar', 'Recuperar']] as const;
+const TABS = [['equipo', 'Equipo'], ['objetos', 'Objetos'], ['formas', 'Transformación'], ['vender', 'Vender'], ['recuperar', 'Recuperar']] as const;
 type Tab = typeof TABS[number][0];
+const FORM_INFO: Partial<Record<Element, { name: string; art: string; when: string; gives: string[] }>> = {
+  hielo: {
+    name: 'Emperatriz glacial', art: 'interfaz/emperatriz', when: 'Tras Cero absoluto, durante 9 segundos',
+    gives: ['Alas y corona de hielo: nada la hiere', 'Corre y encadena tajos mucho más rápido', 'Lanza cruces que congelan a su paso', 'Al terminar, sus alas estallan'],
+  },
+};
 
 /** Lo que muestra la ventana de compra o venta, y lo que hace al confirmar. */
 interface Deal {
@@ -84,6 +90,15 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
         body: `<p>Las piezas iguales comparten casilla, hasta ${STACK_MAX}.</p>`, stop: short(d, cost), done: 'Mochila ampliada.', go: buyBag,
       };
     }
+    if (kind === 'form') {
+      const e = arg as Element, cost = FORM_PRICE[e], f = FORM_INFO[e];
+      if (!cost || !f || d.forms.includes(e)) return;
+      return {
+        title: 'Comprar transformación', pic: img(assetUrl(f.art)!), name: f.name, color: css(CHARACTERS[e].color), note: f.when, verb: 'Comprar', coins: cost, max: 1,
+        body: `<ul class="gives">${f.gives.map((g) => `<li>${g}</li>`).join('')}</ul><p class="versus">Solo en Hordas. En Historia no se transforma.</p>`,
+        stop: opened(d).includes(e) ? short(d, cost) : 'Primero consigue a este personaje.', done: `${f.name}: ya es tuya para siempre.`, go: (x) => buyForm(x, e),
+      };
+    }
     if (kind === 'sell') {
       const i = d.items.find((x) => x.id === Number(arg)), n = i ? spareOf(d, i) : 0;
       if (!i || !n) return;
@@ -138,6 +153,9 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
         + `<div class="wares">${SUPPLIES.map((s) => card(`supply=${s}`, img(supplyIcon(s, who)), SUPPLY_INFO[s].name, `Tienes ${d.supplies[s]} de ${SUPPLY_MAX}`, coins(SUPPLY_PRICE[s]), { dim: d.coins < SUPPLY_PRICE[s] })).join('')}
         ${card('bag', img(assetUrl('interfaz/morral') ?? supplyIcon('iman')), cost === undefined ? 'Mochila al máximo' : 'Ampliar mochila', `Usas ${Math.min(used, size)} de ${size}`, cost === undefined ? 'Completa' : coins(cost), { off: cost === undefined, dim: d.coins < (cost ?? 0) })}</div>`;
     }
+    // Solo la ve quien tiene una: con los demás, ni siquiera sale el botón.
+    if (tab === 'formas') return title('Transformaciones', 'Se compran una sola vez y solo sirven en Hordas.')
+      + `<div class="wares forms">${[who].map((e) => { const f = FORM_INFO[e]!, has = d.forms.includes(e), cost = FORM_PRICE[e]!; return card(`form=${e}`, img(assetUrl(f.art)!), f.name, `Para ${esc(heroName(d, e))}`, has ? 'Comprada' : coins(cost), { color: css(CHARACTERS[e].color), off: has, dim: d.coins < cost }); }).join('')}</div>`;
     if (tab === 'recuperar') return title('Tus últimas ventas', d.sold.length ? 'Vuelven por lo mismo que te pagaron.' : 'Todavía no has vendido nada. Aquí podrás deshacer una venta.')
       + `<div class="wares">${d.sold.map((l, k) => { const x = deal(d, `back=${k}`)!, n = l.items.reduce((t, i) => t + i.n, 0); return card(`back=${k}`, x.pic, x.name, x.note!, coins(l.coins), { color: x.color, n, dim: d.coins < l.coins }); }).join('')}</div>`;
     const free = loose(d), sets = readySets(d, who).filter((r) => r.spare), total = free.reduce((t, x) => t + x.n, 0);
@@ -182,7 +200,7 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
       <div class="two" ${x ? 'inert' : ''}>
         <aside><nav aria-label="Personaje">${opened(d).map((e) => `<button data-act="hero:${e}" aria-pressed="${e === who}" title="${esc(heroName(d, e))}" aria-label="${esc(heroName(d, e))}" style="--c:${css(CHARACTERS[e].color)}"><img src="${portraits[e]}" alt=""></button>`).join('')}</nav>
           <p class="for">${esc(heroName(d, who))}</p>
-          <div class="counter" style="--normal:url('${art('boton')}');--lit:url('${art('boton_lleno')}')">${TABS.map(([id, name]) => `<button class="big" data-act="tab:${id}" aria-pressed="${tab === id}"><span>${name}</span></button>`).join('')}</div></aside>
+          <div class="counter" style="--normal:url('${art('boton')}');--lit:url('${art('boton_lleno')}')">${TABS.filter(([id]) => id !== 'formas' || FORM_PRICE[who]).map(([id, name]) => `<button class="big" data-act="tab:${id}" aria-pressed="${tab === id}"><span>${name}</span></button>`).join('')}</div></aside>
         <div class="framed-box ${tab === 'vender' && picks ? 'picking' : ''}"><div class="scroll">${shelf(d)}</div>${till(d)}<p class="said" role="status">${said}</p></div>
       </div>${x ? window_(d, x) : ''}`);
     backdrop(el);
@@ -220,7 +238,7 @@ export function showShop(shell: Shell, who: Element, onHero?: (e: Element) => vo
         }
       }
       if (act === 'tab') { picks = undefined; tab = arg as Tab; said = ''; el.querySelector('.scroll')!.scrollTop = 0; }
-      if (act === 'hero') { picks &&= new Map(); onHero?.(who = arg as Element); said = ''; el.querySelector('.scroll')!.scrollTop = 0; }
+      if (act === 'hero') { picks &&= new Map(); onHero?.(who = arg as Element); if (tab === 'formas' && !FORM_PRICE[who]) tab = 'equipo'; said = ''; el.querySelector('.scroll')!.scrollTop = 0; }
       if (act === 'restock') { shell.set(payRestock(now, Math.random)); said = 'Hay equipo nuevo.'; }
       draw();
     };

@@ -147,14 +147,14 @@ Glutkataklysmus
 Ein Feuermeer fegt über den Bildschirm, und aus ihrer Aura entsteht ein Drache, der alle rammt, bevor er wieder zu Feuer wird.
 Eis-Schwertkämpferin
 Doppeldolche
-X-Schnitte, die Kälte sammeln, bis alles gefriert.
+Dolchkombos, die Kälte aufbauen, bis Gegner gefrieren.
 Absoluter Nullpunkt
 Sie hält die Welt an, durchquert den Bildschirm in einem Stern aus Hieben und zerschlägt ihn mit zwei Riesendolchen wie Glas.
 Licht-Lanzenträgerin
 Heilige Lanze
 Die Schnellste. Ihre Lichtlanzen durchdringen ganze Reihen.
 Himmlisches Urteil
-Sie hebt die Lanze, breitet die Flügel aus und stürmt 10 Sekunden lang mit Lichtgeschwindigkeit über den ganzen Bildschirm; zurück bleiben Federn, die zu Goldstaub werden. Es heilt dich auch.
+Sie hebt die Lanze, breitet die Flügel aus und stürmt 7 Sekunden lang mit Lichtgeschwindigkeit über den ganzen Bildschirm. In den letzten 3 wird sie fast dreimal so schnell. Es heilt dich auch.
 Dunkle Halbvampirin
 Schattensense
 Sie zerreißt den Raum und verwandelt ihre Gegner in Asche.
@@ -184,7 +184,7 @@ Hüter der Zeit
 Zeitlose Dolche
 Meister der Zeit: Er verkettet Hiebe in vielen Formen, und ihr Echo trifft noch einmal.
 Ende der Zeit
-Er hält die Zeit an und springt von Riss zu Riss, wobei Hiebe und Dolche in der Luft hängen bleiben. Läuft die Uhr weiter, zerbricht die Wirklichkeit und alles trifft auf einmal. Die Gegner bleiben 10 Sekunden länger stehen und in der letzten rammt er sie mit der Geschwindigkeit der Zeit.
+Er hält die Zeit an und springt von Riss zu Riss, wobei Hiebe und Dolche in der Luft hängen bleiben. Läuft die Uhr weiter, zerbricht die Wirklichkeit und alles trifft auf einmal. Die Gegner bleiben 9 Sekunden länger stehen. Dann kehrt die Zeit zurück, er zählt bis drei und lässt mit einem Fingerschnippen alle Sichtbaren zu Staub zerfallen.
 ## enemies
 Schleim
 Mürrischer Pilz
@@ -863,3 +863,73 @@ Industriell und magnetisch
 Blühend und tapfer
 Kosmisch und überwältigend
 Magnetismus
+Grafik
+Qualität
+Niedrig
+Mittel
+Hoch
+Schärfe
+Nachtlichter
+Lichtpartikel
+Animiertes Menü
+FPS anzeigen
+Ja
+Nein
+Aktuell: {}.
+Passt sich selbst an: Läuft dein Gerät nicht flüssig, sinkt die Qualität.
+Für einfache Handys: 30 FPS, weniger Effekte und keine Lichter.
+Ausgewogen: alle Details, mit weniger Schärfe und weniger Funken.
+Maximale Schärfe, mit allen Effekten und Lichtern.
+Eigene Qualität, ganz nach deinem Geschmack.
+Qualität angepasst, damit das Spiel flüssig läuft
+Genug Brennholz da? Heute brennt alles!
+Wenn dir kalt ist, komm näher. Aber wenn du dich verbrennst, weiß ich von nichts!
+Still. Man hört das Eis knacken.
+Reg dich nicht auf. Wer ruhig bleibt, gewinnt.
+Nur der Sonnenaufgang ist schneller als ich!
+Angst im Dunkeln? Keine Sorge, ich bin da!
+Oh, du wählst mich? Was für ein guter Geschmack.
+Komm, tritt in meinen Schatten.
+Nicht blinzeln. Ich bin schon fertig!
+Links oder rechts: Welche Pistole ist dir lieber?
+Die Flut wartet nicht. Gehen wir.
+Tief einatmen. Wir tauchen!
+Der Wind hat mir deinen Namen zugetragen.
+Eine Karte ist unnötig. Frag einfach den Wind.
+Berge bewegen sich nicht? Dann bewege ich sie!
+Schon gegessen? Mit leerem Magen kämpft man nicht!
+Dieses Gespräch führen wir schon zum dritten Mal.
+Keine Eile. Zeit gibt es genug. Für mich jedenfalls.
+Keine Sorge. Ärger anzuziehen ist meine Spezialität.
+Stahl bricht nie. Ich auch nicht.
+Wenn du auf meine Blumen trittst, werde ich böse, ja?
+Ich glaube, meine Pflänzchen haben Hunger!
+Sieh nach oben. Auch dieser Stern gehört mir.
+Stehst du noch mit beiden Füßen auf dem Boden?
+Eins…
+Zwei…
+Drei!!
+Jetzt wird’s schneller!!
+Das hat Spaß gemacht!
+Die Zeit läuft wieder
+Grafikvorschau
+Wetter
+Dörfer
+Wege
+Gletscherkaiserin!
+Gletscherkaiserin: {} s
+Gletscherkaiserin
+Verwandlung
+Verwandlungen
+Verwandlung kaufen
+Werden nur einmal gekauft und wirken nur in Horden.
+Nach Absoluter Nullpunkt, 9 Sekunden lang
+Flügel und Krone aus Eis: nichts verletzt sie
+Läuft und verkettet Hiebe viel schneller
+Wirft Kreuze, die alles auf ihrem Weg einfrieren
+Am Ende zerspringen ihre Flügel
+Nur in Horden. In der Geschichte verwandelt sie sich nicht.
+Hol dir zuerst diese Figur.
+{}: gehört dir für immer.
+Gekauft
+Für {}

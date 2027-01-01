@@ -1,7 +1,7 @@
 import songs from '../../assets/sonido/musica/canciones.json';
 
 /** Lugares donde se puede elegir la música. */
-export const PLACES = [['menu', 'Menú'], ['tienda', 'Tienda'], ['partida', 'Partida'], ['jefe', 'Jefes'], ['resultado', 'Fin de partida']] as const;
+export const PLACES = [['menu', 'Menú'], ['tienda', 'Tienda'], ['partida', 'Partida'], ['pueblo', 'Pueblos'], ['campo', 'Caminos'], ['jefe', 'Jefes'], ['resultado', 'Fin de partida']] as const;
 export type Place = typeof PLACES[number][0];
 
 /** Lee lo guardado y descarta lo que no sea una canción del juego. */

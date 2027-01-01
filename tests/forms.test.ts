@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE, DEMON, HALO, RAGE, SLAMS, STASIS, World, type Fx } from '../src/core/world';
+import { BUBBLE, COUNT, DEMON, FROST, HALO, RAGE, SLAMS, STASIS, World, type Fx } from '../src/core/world';
 import { CHARACTERS, type Element } from '../src/data/characters';
 import { ENEMIES } from '../src/data/enemies';
+import { FORM_PRICE, buyForm, sanitize } from '../src/core/save';
 import { seeded } from './bot';
 
 const still = { x: 0, y: 0 };
@@ -208,7 +209,7 @@ describe('tiempo detenido', () => {
     for (const e of w.enemies) e.frozen = 0;
     return w;
   };
-  it('sigue al especial, dura 10 segundos y casi no deja moverse a los enemigos, pero a él sí', () => {
+  it('sigue al especial, dura 9 segundos y casi no deja moverse a los enemigos, pero a él sí', () => {
     const w = calm(halt()), e = w.enemies[0], from = e.x;
     expect(w.stasis).toBeGreaterThan(STASIS.time - 0.2);
     run(w, 1, () => {}, { x: 0, y: 1 });
@@ -217,6 +218,38 @@ describe('tiempo detenido', () => {
     const end = run(w, STASIS.time);
     expect(end.filter((f) => f.t === 'stasisEnd')).toHaveLength(1);
     expect([w.stasis, w.foePace]).toEqual([0, 1]);
+  });
+  it('al volver el tiempo cuenta hasta tres sin que nada lo hiera, y el chasquido deshace a los que se ven', () => {
+    const w = calm(halt([[300, 0], [-280, 90], [5000, 0]]));
+    run(w, w.stasis + 0.02);
+    expect([w.stasis, w.foePace]).toEqual([0, 1]);
+    const [near, , far] = w.enemies, full = (w.hp = w.stats.maxHp), from = near.x, at: number[] = [], seen: string[] = [];
+    near.damage = 50; far.speed = 0; near.frozen = 0;
+    w.charge = w.chargeNeed;
+    expect(w.useSpecial()).toBe(false);
+    w.charge = 0;
+    let t = 0;
+    for (; t < COUNT.end + 1; t += 1 / 60) {
+      w.step(1 / 60, { x: 0, y: 0 });
+      for (const f of w.fx) { seen.push(f.t); if (f.t === 'count') at.push(t); }
+      w.fx = [];
+      if (at.length === 2) expect(near.dead).toBeFalsy();
+    }
+    expect(near.x).not.toBe(from);
+    expect(at).toHaveLength(3);
+    expect(at[1] - at[0]).toBeCloseTo(1.5, 1);
+    expect(at[2] - at[1]).toBeCloseTo(2, 1);
+    expect([near.dead, near.dusted, !!far.dead, w.hp, w.charge]).toEqual([true, true, false, full, 0]);
+    expect(seen.filter((q) => q === 'dust').length).toBeGreaterThanOrEqual(2);
+    expect(w.count).toBeUndefined();
+  });
+  it('a los jefes el chasquido los hiere, pero no los deshace', () => {
+    const w = calm(halt([[300, 0]])), b = w.enemies[0];
+    b.boss = true;
+    run(w, w.stasis + COUNT.at[2] - 0.2);
+    const hp = b.hp;
+    run(w, 1);
+    expect([b.dead ?? false, b.hp < hp]).toEqual([false, true]);
   });
   it('en el último segundo embiste a todo lo que se ve, sin que nada lo hiera, y vuelve a su sitio', () => {
     const w = calm(halt());
@@ -237,5 +270,76 @@ describe('tiempo detenido', () => {
     foe(w, 60, 0).hp = 1;
     run(w, 1);
     expect([w.kills, w.charge]).toEqual([1, 0]);
+  });
+});
+
+describe('Emperatriz glacial', () => {
+  const ready = (owned = true) => { const w = scene('hielo', [[90, 0]]); w.ascends = owned; return w; };
+  const total = CHARACTERS.hielo.special.time;
+  it('sin comprarla, el especial acaba como siempre', () => {
+    const w = ready(false);
+    special(w);
+    expect(run(w, total + 1).some((f) => f.t === 'frost')).toBe(false);
+    expect(w.frost).toBe(0);
+  });
+  it('en Historia no se transforma aunque esté comprada', () => {
+    const w = Object.assign(ready(), { tale: true });
+    special(w);
+    expect(run(w, total + 1).some((f) => f.t === 'frost')).toBe(false);
+  });
+  it('llega después de romperse el cristal, dura lo suyo y vuelve a la normalidad', () => {
+    const w = ready();
+    special(w);
+    const seen = run(w, total + 0.1).map((f) => f.t);
+    expect(seen.indexOf('frost')).toBeGreaterThan(seen.indexOf('shatter'));
+    const later = run(w, FROST.time + 0.1);
+    expect(later.filter((f) => f.t === 'thaw')).toHaveLength(1);
+    expect(w.frost).toBe(0);
+  });
+  it('transformada nada la hiere, corre más, pega más seguido y no llena la barra', () => {
+    const speed = (w: World) => { const x = w.x; run(w, 0.5, undefined, { x: 1, y: 0 }); return w.x - x; };
+    const a = ready(false), b = ready();
+    special(b);
+    run(b, total + 0.1);
+    b.hp = b.stats.maxHp;
+    const hits = (w: World) => run(w, 2).filter((f) => f.t === 'slash').length;
+    expect(hits(b)).toBeGreaterThan(hits(a) * 1.5);
+    Object.assign(foe(b, 0, 0), { damage: 1e6 });
+    run(b, 1);
+    expect(b.hp).toBe(b.stats.maxHp);
+    expect(speed(b)).toBeGreaterThan(speed(a) * 1.3);
+    b.charge = b.chargeNeed;
+    expect(b.useSpecial()).toBe(false);
+  });
+  it('lanza cruces y al irse congela a los que tiene cerca', () => {
+    const w = ready();
+    special(w);
+    run(w, total + 0.1);
+    let crosses = 0;
+    run(w, 3, () => { crosses = Math.max(crosses, w.shots.filter((s) => s.cross).length); });
+    expect(crosses).toBeGreaterThan(0);
+    const e = foe(w, 200, 120);
+    run(w, FROST.time - 3.3);
+    expect(w.frost).toBeGreaterThan(0);
+    e.frozen = 0;
+    run(w, 0.4);
+    expect(e.frozen).toBeGreaterThan(1);
+  });
+});
+
+describe('transformaciones en la tienda', () => {
+  const rich = (coins: number) => ({ ...sanitize({}), coins });
+  it('se compra una vez, cobra su precio y se conserva al guardar', () => {
+    const d = buyForm(rich(60000), 'hielo');
+    expect([d.coins, d.forms]).toEqual([60000 - FORM_PRICE.hielo!, ['hielo']]);
+    expect(buyForm(d, 'hielo')).toBe(d);
+    expect(sanitize(JSON.parse(JSON.stringify(d))).forms).toEqual(['hielo']);
+  });
+  it('no se compra sin monedas ni para quien no la tiene, y un guardado raro no la regala', () => {
+    const poor = rich(100), many = rich(1e6);
+    expect(buyForm(poor, 'hielo')).toBe(poor);
+    expect(buyForm(many, 'fuego')).toBe(many);
+    expect(sanitize({ forms: ['fuego', 3, 'nadie'] }).forms).toEqual([]);
+    expect(sanitize({ forms: 'hielo' }).forms).toEqual([]);
   });
 });

@@ -1,11 +1,15 @@
 import * as Phaser from 'phaser';
+import { styleOf } from '../core/jefes';
+import { Warnings } from './avisos';
 import { ICICLES, LINGER, helixAt, type Enemy, type Fx, type Input, type World } from '../core/world';
 import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { RARITIES, XG } from '../core/gear';
 import type { Biome } from '../data/biomes';
 import { CELL, DECOR_SCALE, type Prop } from '../core/terrain';
-import { DEMON, FOOT, FREEZE_AT, SLAMS, TOSS } from '../core/world';
+import { tr, lang } from '../i18n/idioma';
+import { COUNT, LIGHT, DEMON, FOOT, FREEZE_AT, SLAMS, TOSS } from '../core/world';
 import { Demon, Remains } from './demonio';
+import { Empress } from './emperatriz';
 import { HERO_HEIGHT, keysOf, loadPacks, sizeOf, spares, spriteConfig, unload, type Pack, type Anim, type Pose, type View } from './assets';
 import { FxLayer, woven } from './fx';
 import { DAGGER, RISE, hue } from './vfx';
@@ -14,6 +18,7 @@ import { isTrio } from './tres';
 import { MONSTERS, SMALL, canvas, drawCharacter, drawGround } from './placeholders';
 import { StoryWorld } from '../story/world';
 import { StoryLayer, prepareStory } from './story';
+import { measureFrame, restartPace } from './quality';
 
 type Sprite = Phaser.GameObjects.Sprite;
 /** Dibujo animado y alto en pantalla de lo que cae al suelo, menos los cofres. */
@@ -76,6 +81,8 @@ class Pool<T extends object> {
   private free: Sprite[] = [];
   constructor(private scene: Phaser.Scene) {}
 
+  of(item: T): Sprite | undefined { return this.used.get(item); }
+
   sync(items: T[], setup: (s: Sprite, item: T) => void, update: (s: Sprite, item: T) => void): void {
     const alive = new Set(items);
     for (const [item, s] of this.used) {
@@ -104,10 +111,14 @@ export class GameScene extends Phaser.Scene {
   onFx: (fx: Fx) => void = () => {};
   onFrame: (dt: number) => void = () => {};
   onReady: () => void = () => {};
+  /** El modo automático acaba de bajar la calidad. */
+  onLighter: () => void = () => {};
   onLoading: (part: number) => void = () => {};
 
   private ground?: Phaser.GameObjects.TileSprite;
   private story?: StoryLayer;
+  private warnings?: Warnings;
+  private warned = new Set<string>();
   /** Bioma que se está cargando. */
   private coming?: Biome;
   private biome?: Biome;
@@ -144,6 +155,7 @@ export class GameScene extends Phaser.Scene {
   private before = { anim: '', key: '', frame: '' as string | number, w: 1, h: 1, flip: false };
   private tossed?: Sprite;
   private demon?: Demon;
+  private empress?: Empress;
   private remains = new Remains();
   private volleys = 0;
   /** Segundos quieto y sin disparar. */
@@ -166,7 +178,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Trae lo que necesita una partida y suelta lo de la anterior. */
   async prepare(world: World): Promise<void> {
-    const packs: Pack[] = ['base', 'enemigos', `jefe/${world.nextBoss.id}`, `heroe/${world.element}`, `bioma/${world.biome.id}`];
+    const packs: Pack[] = ['base', 'enemigos', `jefe/${world.nextBoss.id}`, `heroe/${world.element}`, `bioma/${world.biome.id}`, ...(world instanceof StoryWorld && world.stormy ? ['tormenta' as const] : [])];
     const old = spares(packs);
     if (old.length) {
       this.clear();
@@ -183,6 +195,7 @@ export class GameScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.ground = undefined;
     this.story = undefined;
+    this.warnings = undefined; this.warned.clear();
   }
 
   private addPlaceholders(): void {
@@ -197,6 +210,7 @@ export class GameScene extends Phaser.Scene {
 
   start(world: World): void {
     this.clear();
+    restartPace();
     this.world = world;
     this.bossIds = new Set([world.nextBoss.id]);
     this.paused = false;
@@ -205,13 +219,14 @@ export class GameScene extends Phaser.Scene {
     this.fxLayer = new FxLayer(this, this.add.graphics().setDepth(GROUND_DEPTH + 1), CHARACTERS[world.element].color);
     this.acting = false;
     this.view = this.headed = this.goal = '_abajo';
-    this.blend = this.tossed = this.demon = undefined;
+    this.blend = this.tossed = this.demon = this.empress = undefined;
     this.before.anim = '';
     this.remains = new Remains();
     this.aiming = this.rest = this.volleys = this.flash = this.steps = this.turning = this.dashing = this.conjuring = this.conjureIn = this.still = 0;
     this.pools = { enemies: new Pool(this), shots: new Pool(this), pickups: new Pool(this), blades: new Pool(this), embers: new Pool(this), zones: new Pool(this), dials: new Pool(this), crusts: new Pool(this), seals: new Pool(this), beams: new Pool(this), cores: new Pool(this), decor: new Pool(this) };
     this.enter(world.biome);
     if (world instanceof StoryWorld) this.story = new StoryLayer(this, world);
+    this.warnings = new Warnings(this, GROUND_DEPTH, OVER_DEPTH);
     this.decorAlpha = 1;
     this.numbers = Array.from({ length: 48 }, () =>
       this.add.text(0, 0, '', { fontFamily: 'Bahnschrift, "Arial Narrow", sans-serif', fontSize: '22px', color: '#fff', stroke: '#12101c', strokeThickness: 4 })
@@ -297,12 +312,14 @@ export class GameScene extends Phaser.Scene {
     const still = e.frozen > 0;
     s.anims.timeScale = still ? 0 : w.foePace * (e.slowed > 0 ? LINGER.pace : 1);
     const k = ((e.r * 2.7) / s.frame.height) * (cfg.escala ?? 1);
-    const t = still ? m.seed : w.foeTime * (4 + e.speed * 0.05) + m.seed, floats = FLOATERS.has(e.type.id), walks = pose === 'caminar';
+    const t = still ? m.seed : w.foeTime * (4 + e.speed * 0.05) + m.seed, floats = FLOATERS.has(e.type.id), walks = pose === 'caminar' && e.type.id !== 'nido';
     const hop = floats ? (0.5 + 0.5 * Math.sin(t * 0.6)) * e.r * 0.4 : walks ? Math.abs(Math.sin(t)) * e.r * 0.16 : 0;
     const squash = walks ? Math.cos(t * 2) * 0.03 : 0;
     s.setOrigin(0.5, cfg.pie! / cfg.alto!).setScale(k * (1 + squash), k * (1 - squash)).setRotation(walks ? Math.sin(floats ? t * 0.6 : t) * (e.boss ? 0.025 : 0.05) : 0);
-    s.setPosition(e.x, e.y + e.r * 0.85 - hop).setDepth(e.y).setFlipX(pose === 'herido' && dx > 0);
-    this.shadows.fillEllipse(e.x, e.y + e.r * 0.85, e.r * (floats ? 1.5 : 1.9), e.r * 0.6, 14);
+    const lift = e.mind?.lift ?? 0;
+    s.setPosition(e.x, e.y + e.r * 0.85 - hop - lift).setDepth(e.y + lift).setFlipX(pose === 'herido' && dx > 0);
+    const far = 1 - lift / 420;
+    this.shadows.fillEllipse(e.x, e.y + e.r * 0.85, e.r * (floats ? 1.5 : 1.9) * far, e.r * 0.6 * far, 14);
   }
 
   private fit(): void {
@@ -346,7 +363,8 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, ms: number): void {
     const w = this.world;
-    if (!w) return;
+    // Sin partida también avisa: así se apagan el ambiente y el clima del mapa que se acaba de dejar.
+    if (!w) { this.onFrame(0); return; }
     const dt = Math.min(ms / 1000, 0.05);
     const running = !this.paused && w.state === 'playing';
     if (running) {
@@ -355,11 +373,13 @@ export class GameScene extends Phaser.Scene {
       w.fx.length = 0;
     }
     this.herald(w);
-    this.draw(w, running ? dt : 0);
+    // Los menús y las viñetas tapan la partida: ahí no se mide.
+    if (running && measureFrame(ms)) this.onLighter();
+    this.draw(w, running ? dt : 0, dt);
     this.onFrame(running ? dt : 0);
   }
 
-  private draw(w: World, dt: number): void {
+  private draw(w: World, dt: number, real: number): void {
     // Se parte cada vez de la medida sin igualar. Si un ataque acaba de cambiar la postura, ya lo está.
     if (this.hero.scaleY === this.levelled) this.hero.setScale(this.hero.scaleX / this.grown, this.hero.scaleY / this.grown);
     this.cameras.main.centerOn(w.x, w.y);
@@ -367,7 +387,7 @@ export class GameScene extends Phaser.Scene {
     this.decorAlpha = Math.min(1, this.decorAlpha + dt / 1.4);
     this.shadows.clear().fillStyle(0x080612, 0.3).fillEllipse(w.x, w.y + FEET - 20, 40, 13, 16);
     this.scatter(w);
-    this.story?.update(this.shadows);
+    this.story?.update(this.shadows, real);
     const ground = this.ground!, tw = ground.frame.width, th = ground.frame.height;
     ground.setPosition(Math.round(w.x / tw) * tw, Math.round(w.y / th) * th);
 
@@ -419,6 +439,8 @@ export class GameScene extends Phaser.Scene {
     } else if (dashes) {
       this.view = this.headed;
       this.look(this.hero, folder, this.toward(folder, 'dash', this.view), HERO_HEIGHT);
+    } else if (w.count !== undefined && w.count > COUNT.at[2] - 0.12) {
+      this.conjure(w, folder, 'chasquido');
     } else if (this.conjuring > 0 && this.gesture) {
       this.conjure(w, folder, this.gesture);
     } else if (!busy) {
@@ -448,6 +470,7 @@ export class GameScene extends Phaser.Scene {
     this.level(dt);
     this.drawLegs(w, folder, dt);
     this.throwing(w, folder);
+    if (w.frost > 0) (this.empress ??= new Empress(this.fxLayer.v, this.hero, w)).pose(this.hero, this.legs, w, this.view, dt);
     this.melt(w, dt);
     this.remains.update(dt);
     // Con dibujo de daño no hace falta teñirlo de rojo.
@@ -480,6 +503,8 @@ export class GameScene extends Phaser.Scene {
       const size = Math.max(54, e.r * 3.1) / s.width;
       s.setPosition(e.x, e.y + e.r * 0.8).setScale(size, size * 0.62).setAlpha(w.stasis ? 0.7 * Math.min(1, w.stasis / 0.4) : 0.9 * Math.min(1, e.slowed / 0.5));
     });
+    this.warnings?.sync(w);
+    if (w.boss && !this.warned.has(w.boss.type.id)) { this.warned.add(w.boss.type.id); this.warnings?.ready(styleOf(w.boss.type.id).look); }
     this.pools.shots.sync(w.shots, (s, o) => {
       const shot = o as World['shots'][number];
       if (shot.look) {
@@ -709,7 +734,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Unas posturas están dibujadas más bajas que otras: las iguala, y pasa de una medida a otra sin saltos. */
   private level(dt: number): void {
-    const h = this.hero, goal = sizeOf(h.anims.getName());
+    const h = this.hero, goal = sizeOf(h.anims.getName()) * (this.world!.frost > 0 ? Empress.SIZE : 1);
     this.grown += (goal - this.grown) * Math.min(1, dt * 22);
     h.setScale(h.scaleX * this.grown, h.scaleY * this.grown);
     this.levelled = h.scaleY;
@@ -810,6 +835,7 @@ export class GameScene extends Phaser.Scene {
 
   private show(f: Fx): void {
     this.fxLayer.add(f, this.world!);
+    this.story?.flare(f);
     this.onFx(f);
     const cam = this.cameras.main;
     if (f.t === 'attack' && this.world) {
@@ -827,23 +853,32 @@ export class GameScene extends Phaser.Scene {
     } else if (f.t === 'demon' && this.world) {
       this.demon = new Demon(this, this.fxLayer.v, this.world);
       cam.shake(420, 0.012);
-    } else if (f.t === 'undemon') { this.demon?.fade(this.hero, this.world!, this.remains); this.demon = undefined; }
+    } else if (f.t === 'frost') cam.shake(380, 0.011);
+    else if (f.t === 'thaw') { this.empress?.burst(this.world!); this.empress = undefined; cam.shake(300, 0.01, true); }
+    else if (f.t === 'undemon') { this.demon?.fade(this.hero, this.world!, this.remains); this.demon = undefined; }
 
     else if (f.t === 'barrel') cam.shake(320, 0.011, true);
+    else if (f.t === 'pillar') cam.shake(420, 0.014, true);
+    else if (f.t === 'thunder') cam.shake(110, 0.004);
     else if (f.t === 'claw') cam.shake(45, 0.0025);
     else if (f.t === 'hit') this.number(f);
     else if (f.t === 'dash') { this.dashing = 0.1; this.conjuring = 0; if (this.world?.demon && this.demon) this.demon.fly(this.world); else this.ghost(f); }
     else if (f.t === 'special') { if (['hielo', 'luz', 'tierra', 'tiempo', 'metal', 'flora', 'astral'].includes(this.world?.element ?? '')) cam.shake(220, 0.005); else cam.shake(f.life * 800, 0.008); }
     else if (f.t === 'slam') cam.shake(f.n === SLAMS.length - 1 ? 700 : 220, f.n === SLAMS.length - 1 ? 0.021 : 0.011, true);
     else if (f.t === 'stasis') cam.shake(260, 0.006);
+    else if (f.t === 'count') { cam.shake(f.n === 3 ? 620 : 70, f.n === 3 ? 0.018 : 0.003, true); this.cry(['いち…', 'に…', 'さん！！'][f.n - 1], ['Uno…', 'Dos…', '¡¡Tres!!'][f.n - 1], f.n === 3 ? 38 : 27, f.n === 3 ? 0.95 : 1.15, '#f1e4ff', '#43207e'); }
+    else if (f.t === 'dust') this.crumble(f.enemy);
+    else if (f.t === 'hasten') this.cry('スピードを上げましょう！！', '¡¡Subamos la velocidad!!', 27, 1.35, '#fff6cf', '#8a5200');
+    else if (f.t === 'swift') cam.shake(260, 0.012, true);
+    else if (f.t === 'cheer') this.cry('ああ、楽しかったです！', '¡Qué divertido!', 20, 1.9, '#fff6cf', '#8a5200');
     else if (f.t === 'press') cam.shake(380, 0.012, true);
     else if (f.t === 'dusk') cam.shake(300, 0.006, true);
     else if (f.t === 'planet') this.time.delayedCall(f.delay * 1000, () => cam.shake(90, 0.005));
     else if (f.t === 'stasisEnd') { this.hero.setRotation(0); cam.shake(520, 0.014, true); }
     else if (f.t === 'rift') cam.shake(60, 0.004, true);
     else if (f.t === 'cut') cam.shake(70, 0.004);
-    // Luz da sesenta embestidas seguidas: cada golpe sacude menos.
-    else if (f.t === 'edge') cam.shake(95, this.world?.element === 'luz' ? 0.0048 : 0.0085, true);
+    // Luz da casi cien embestidas seguidas: cada golpe sacude menos.
+    else if (f.t === 'edge') cam.shake(95, this.world?.element === 'luz' ? (this.world.phantom && this.world.phantom.leg >= LIGHT.calm ? 0.0036 : 0.0048) : 0.0085, true);
     else if (f.t === 'daggers') cam.shake(260, 0.014);
     else if (f.t === 'shatter' || f.t === 'finale') cam.shake(480, 0.012);
     else if (f.t === 'hurt') {
@@ -852,7 +887,8 @@ export class GameScene extends Phaser.Scene {
       if (this.world && !this.world.toss && !this.demon && !this.world.act) this.act(`personajes/${this.world.element}`, this.anims.exists(`personajes/${this.world.element}/herido_grave`) && f.grave ? 'herido_grave' : 'herido');
     }
     else if (f.t === 'bomb') cam.shake(480, 0.013);
-    else if (f.t === 'boss' || f.t === 'bossDown') cam.shake(350, 0.007);
+    else if (f.t === 'boss' || f.t === 'bossDown' || f.t === 'furia') cam.shake(350, 0.007);
+    else if (f.t === 'caida') cam.shake(240, 0.01, true);
     else if (f.t === 'death') this.corpse(f.enemy);
   }
 
@@ -993,7 +1029,27 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: s, alpha: 0, duration: fade, onComplete: () => s.destroy() });
   }
 
+  /** Lo que dice en japonés, con su traducción debajo, sobre su cabeza. */
+  private cry(jp: string, es: string, size: number, life: number, color: string, edge: string): void {
+    const w = this.world!, t = this.add.text(w.x, w.y - 58, lang() === 'ja' ? jp : `${tr(es)}\n${jp}`, { fontFamily: 'Bahnschrift, "Yu Gothic UI", sans-serif', fontStyle: 'bold', fontSize: `${size}px`, align: 'center', color, stroke: edge, strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(1e6 + 50).setResolution(2);
+    this.remains.add(t, 0, life, (k) => t.setPosition(this.world?.x ?? w.x, (this.world?.y ?? w.y) - 58).setScale(1 + 0.5 * Math.max(0, 1 - (k * life) / 0.14)).setAlpha(Math.min(1, (1 - k) * 5)));
+  }
+
+  /** Se deshace en polvo de arriba abajo, justo como estaba. */
+  private crumble(e: Enemy): void {
+    const from = this.pools.enemies.of(e), v = this.fxLayer.v;
+    if (!from) return;
+    const s = this.add.sprite(from.x, from.y, from.texture.key, from.frame.name).setOrigin(from.originX, from.originY).setScale(from.scaleX, from.scaleY).setFlipX(from.flipX).setDepth(from.depth);
+    const fw = s.frame.width, fh = s.frame.height, top = s.y - s.originY * s.displayHeight, tone = Math.random();
+    let grain = 0;
+    this.remains.add(s, 0, 0.75, (k) => {
+      s.setCrop(0, fh * k, fw, fh * (1 - k)).setTint(Phaser.Display.Color.HSVToRGB((tone + k * 0.5) % 1, 0.25 + 0.4 * k, 1).color as number);
+      for (grain += e.boss ? 2 : 0.55; grain >= 1; grain--) v.add(Math.random() < 0.6 ? 'chispa' : 'brillo', s.x + (Math.random() - 0.5) * e.r * 2, top + s.displayHeight * k, { size: 7 + Math.random() * 12, life: 0.4 + Math.random() * 0.6, add: true, tint: hue(tone + k * 0.4 + Math.random() * 0.15), vx: (s.x >= (this.world?.x ?? 0) ? 1 : -1) * (40 + Math.random() * 110), vy: -30 - Math.random() * 90, fade: [0.05, 0.6] });
+    });
+  }
+
   private corpse(e: Enemy): void {
+    if (e.dusted) return;
     const folder = enemyFolder(e);
     if (!this.anims.exists(`${folder}/morir`)) return;
     const cfg = spriteConfig(folder), right = e.x > (this.world?.x ?? 0);
@@ -1057,7 +1113,7 @@ export class GameScene extends Phaser.Scene {
 
   private number(f: Extract<Fx, { t: 'hit' }>): void {
     // Tiempo golpea tan seguido que sus números taparían a los enemigos: salen menos y más pequeños.
-    const flurry = this.world!.element === 'tiempo' || isTrio(this.world!.element) || this.world!.raging;
+    const flurry = this.world!.element === 'tiempo' || this.world!.element === 'hielo' || isTrio(this.world!.element) || this.world!.raging;
     if (flurry && Math.random() < (this.world!.stats.attackSpeed > 4 ? 0.88 : 0.6)) return;
     const t = this.numbers[this.nextNumber];
     // Con todos los números ocupados, solo los críticos quitan el sitio a otro.

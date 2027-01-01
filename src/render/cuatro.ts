@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { SLAMS, STASIS, type Form, type World } from '../core/world';
+import { COUNT, SLAMS, STASIS, type Form, type World } from '../core/world';
 import { CHARACTERS, type Element } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
 import { OVER, TILT, anywhere, hue, pop, rings, rnd, sparks, type Vfx } from './vfx';
@@ -403,4 +403,24 @@ export function resume(v: Vfx, w: World): void {
   [1, 0.7, 0.42].forEach((r, i) => wave(v, 'tiempo', x, y, reach * r, 0.8, i * 0.07));
   v.add('golpe_tiempo', x, y, { size: w.view.h * 1.9, life: 0.7, layer: 'suelo' });
   for (let i = 0; i < 46; i++) { const a = (i / 46) * TAU, f = rnd(260, 820); v.add('chispa', x, y - 10, { size: rnd(14, 32), life: rnd(0.6, 1.1), add: true, tint: hue(i / 46), vx: Math.cos(a) * f, vy: Math.sin(a) * f * 0.75, fade: [0, 0.6] }); }
+}
+
+/** Tiempo cuenta: cada número es un latido de reloj. Con el tres, la onda sale de sus dedos y barre la pantalla. */
+export function count(v: Vfx, w: World, n: number): void {
+  const { x, y } = w, hand = { x: x - 34, y: y - 44 }, reach = Math.hypot(w.view.w, w.view.h) + 120;
+  const dial = (size: number, life: number, delay: number, alpha: number, spin: number) => v.add('circulo_tiempo', x, y + 14, { size: size * TILT, w: size, life, delay, layer: 'suelo', alpha, fade: [0.1, 0.5], step: (s, k) => { const g = pop(Math.min(1, k * 4)); s.setScale(s.scaleX * g, s.scaleY * g).setFlipX(spin < 0); } });
+  if (n < 3) {
+    dial(210 + 90 * n, 0.9, 0, 0.8, n % 2 ? 1 : -1);
+    wave(v, 'tiempo', x, y, 120 + 70 * n, 0.6, 0, 0.7);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; v.add('chispa', x + Math.cos(a) * 70, y + Math.sin(a) * 40, { size: rnd(14, 24), life: 0.55, add: true, tint: hue(i / 12), vx: -Math.cos(a) * 90, vy: -Math.sin(a) * 50 - 30, fade: [0.1, 0.5] }); }
+    return;
+  }
+  v.add('brillo', hand.x, hand.y, { size: 260, life: 0.3, add: true, tint: 0xfff2c0, fade: [0, 0.9] });
+  sparks(v, hand.x, hand.y, 22, 0xffe39a, 460, 26);
+  v.add('brillo', x, y, { size: reach * 2.2, life: 0.35, add: true, tint: 0xd8c4ff, alpha: 0.75, fade: [0, 0.95] });
+  dial(620, 1.1, 0, 1, 1);
+  // El frente avanza a la misma velocidad que deshace a los enemigos, y cada anillo es de un color.
+  const life = reach / COUNT.speed;
+  for (let i = 0; i < 5; i++) v.add('onda_tiempo', x, y, { size: 10, life, delay: i * 0.055, frame: 8, origin: [0.5, 0.56], tint: i ? hue(0.62 + i * 0.13) : 0xffffff, alpha: 0.95 - i * 0.13, add: i > 0, step: (s, k, age) => { const d = 2 * Math.max(30, age * COUNT.speed); s.setFrame(7 + (Math.floor(age * 16 + i) % 3)).setDisplaySize(d / 0.84, d / 0.62).setAlpha((0.95 - i * 0.13) * Math.min(1, (1 - k) * 3)); } });
+  for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU; v.add('chispa', x, y - 6, { size: rnd(16, 34), life: life * rnd(0.6, 1), add: true, tint: hue(i / 60), vx: Math.cos(a) * COUNT.speed * rnd(0.75, 1), vy: Math.sin(a) * COUNT.speed * rnd(0.75, 1), fade: [0, 0.4] }); }
 }

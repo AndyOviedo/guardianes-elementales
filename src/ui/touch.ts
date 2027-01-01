@@ -47,14 +47,24 @@ export function joystick(area: HTMLElement, active: () => boolean): { value: { x
   return { value, release };
 }
 
+/** Momento del último toque que ya se atendió al apoyar el dedo. */
+let spent = -Infinity;
+addEventListener('pointerdown', () => { spent = -Infinity; }, true);
+// Al levantar el dedo el navegador manda además un `click`, y lo recibe lo que haya entonces en ese sitio:
+// si el toque cambió de pantalla, caería en un botón que nadie pulsó.
+addEventListener('click', (e) => {
+  if (e.timeStamp - spent > 2500) return;
+  spent = -Infinity;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, true);
+
 /** Pulsación que también responde al segundo dedo: el navegador solo manda `click` con el primero. */
 export function tap(el: HTMLElement, fn: () => void): void {
-  let touched = -Infinity;
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;
-    touched = e.timeStamp;
+    spent = e.timeStamp;
     fn();
   });
-  // Tras el toque llega además un `click`, que no debe contar dos veces.
-  el.addEventListener('click', (e) => { if (e.timeStamp - touched > 1500) fn(); });
+  el.addEventListener('click', fn);
 }

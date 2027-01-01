@@ -5,10 +5,11 @@ import { CHARACTERS, ELEMENTS, type Element } from '../data/characters';
 import { backdrop, click, css, panel } from './common';
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const USES: Record<string, string> = { menu: 'Menú', tienda: 'Tienda', combate: 'Combate', jefe: 'Jefes', calma: 'Calma', victoria: 'Victoria' };
+const USES: Record<string, string> = { menu: 'Menú', tienda: 'Tienda', combate: 'Combate', jefe: 'Jefes', calma: 'Calma', victoria: 'Victoria',
+  aldea: 'Alborada', pradera: 'Pradera', forja: 'Forja Brasa', ceniza: 'Camino de ceniza', puerto: 'Puerto Bruma', marisma: 'Marisma', raizalta: 'Raízalta', callado: 'Bosque callado', encrucijada: 'La Encrucijada', llanura: 'Llanura Rota', hondo: 'Cuevas y ruinas', fogata: 'Hoguera' };
 const isHero = (u: string): u is Element => ELEMENTS.includes(u as Element);
 const origin = (s: Song) => (isHero(s.uso) ? `Tema de ${CHARACTERS[s.uso].title}` : USES[s.uso] ?? s.uso);
-const tone = (s: Song) => (isHero(s.uso) ? css(CHARACTERS[s.uso].color) : ({ menu: '#b48cff', tienda: '#ffc95a', combate: '#ff6a5a', jefe: '#ff3f7a', calma: '#7fd6ff', victoria: '#ffe08a' } as Record<string, string>)[s.uso]);
+const tone = (s: Song) => (isHero(s.uso) ? css(CHARACTERS[s.uso].color) : ({ menu: '#b48cff', tienda: '#ffc95a', combate: '#ff6a5a', jefe: '#ff3f7a', calma: '#7fd6ff', victoria: '#ffe08a' } as Record<string, string>)[s.uso] ?? '#8fe0a8');
 const title = (id?: string) => SONGS.find((s) => s.id === id)?.titulo ?? 'Automática';
 
 /** Todas las canciones, para oírlas y decidir cuál suena en cada lugar. */

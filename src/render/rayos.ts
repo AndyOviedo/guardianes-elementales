@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 const pop = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
 /** Rayo grueso, con contorno y ramas, entre dos puntos. Cambia de forma mientras dura. */
-function link(v: Vfx, a: Spot, b: Spot, thick: number, life: number, delay: number, gold: boolean, bend = 0): void {
+export function link(v: Vfx, a: Spot, b: Spot, thick: number, life: number, delay: number, gold: boolean, bend = 0): void {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
   if (len < 14) return;
   const beat = 0.075, seed = Math.floor(rnd(0, 8)), angle = Math.atan2(dy, dx), key = gold ? 'rayo3d_b_rayo' : 'rayo3d_a_rayo';

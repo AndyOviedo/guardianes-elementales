@@ -147,14 +147,14 @@ Cataclysme igné
 Une mer de feu ravage l'écran et de son aura naît un dragon qui charge tout le monde avant de redevenir feu.
 Épéiste de Glace
 Dagues doubles
-Des coupes en X qui accumulent le froid jusqu'à geler.
+Combos de dagues qui accumulent le froid jusqu’au gel.
 Zéro absolu
 Elle arrête le monde, traverse l'écran en traçant une étoile de taillades et le brise comme du verre avec deux dagues géantes.
 Lancière de Lumière
 Lance sacrée
 La plus rapide. Ses lances de lumière traversent des rangs entiers.
 Jugement céleste
-Elle lève sa lance, déploie ses ailes et charge pendant 10 secondes à la vitesse de la lumière dans tout l'écran, laissant des plumes qui deviennent poussière dorée. Elle te soigne aussi.
+Elle lève sa lance, déploie ses ailes et charge pendant 7 secondes à la vitesse de la lumière dans tout l'écran. Les 3 dernières, elle va presque trois fois plus vite. Elle te soigne aussi.
 Demi-vampire Obscure
 Faux d'ombres
 Elle déchire l'espace et réduit ses ennemis en cendres.
@@ -184,7 +184,7 @@ Gardien du Temps
 Dagues intemporelles
 Il maîtrise le temps : il enchaîne des taillades de formes variées, et leur écho frappe à nouveau.
 Fin du temps
-Il arrête le temps et saute de faille en faille en laissant taillades et dagues suspendues dans l'air. Quand l'horloge repart, la réalité se brise et tout frappe à la fois. Les ennemis restent figés 10 secondes de plus et, à la dernière, il les charge à la vitesse du temps.
+Il arrête le temps et saute de faille en faille en laissant taillades et dagues suspendues dans l'air. Quand l'horloge repart, la réalité se brise et tout frappe à la fois. Les ennemis restent figés 9 secondes de plus. Puis le temps revient, il compte jusqu'à trois et, d'un claquement de doigts, réduit en poussière tous ceux qui sont en vue.
 ## enemies
 Slime
 Champignon grognon
@@ -863,3 +863,73 @@ Industrielle et magnétique
 Florissante et vaillante
 Cosmique et écrasante
 Magnétisme
+Graphismes
+Qualité
+Basse
+Moyenne
+Haute
+Netteté
+Lumières de nuit
+Particules de lumière
+Menu animé
+Afficher les FPS
+Oui
+Non
+Actuellement : {}.
+S’ajuste toute seule : si ton appareil n’est pas fluide, la qualité baisse.
+Pour les téléphones modestes : 30 FPS, moins d’effets et sans lumières.
+Équilibrée : tous les détails, avec moins de netteté et d’étincelles.
+Netteté maximale, avec tous les effets et les lumières.
+Qualité personnalisée, à ton goût.
+Qualité ajustée pour garder le jeu fluide
+Assez de bois ? Aujourd’hui, tout brûle !
+Si tu as froid, approche. Mais si tu te brûles, je n’y suis pour rien !
+Silence. On entend la glace craquer.
+Ne t’échauffe pas. C’est le calme qui gagne.
+Seule l’aube est plus rapide que moi !
+Peur du noir ? Pas d’inquiétude, je suis là !
+Tiens, tu me choisis ? Quel bon goût.
+Viens, entre dans mon ombre.
+Ne cligne pas des yeux. J’ai déjà fini !
+Gauche ou droite : quel pistolet préfères-tu ?
+La marée n’attend pas. Allons-y.
+Respire à fond. On plonge !
+Le vent m’a apporté ton nom.
+Pas besoin de carte. Il suffit de demander au vent.
+Les montagnes ne bougent pas ? Alors je les déplace !
+Tu as mangé ? On ne se bat pas le ventre vide !
+C’est la troisième fois que nous avons cette conversation.
+Rien ne presse. Du temps, il y en a. Pour moi, du moins.
+Ne t’en fais pas. Attirer les ennuis, c’est mon rayon.
+L’acier ne rompt jamais. Moi non plus.
+Si tu marches sur mes fleurs, je me fâche, hein ?
+Je crois que mes petites plantes ont faim !
+Lève les yeux. Cette étoile aussi est à moi.
+As-tu encore les pieds sur terre ?
+Un…
+Deux…
+Trois !!
+On accélère !!
+C’était amusant !
+Le temps reprend son cours
+Aperçu des graphismes
+Météo
+Villages
+Chemins
+Impératrice glaciale !
+Impératrice glaciale : {} s
+Impératrice glaciale
+Transformation
+Transformations
+Acheter la transformation
+Elles s’achètent une seule fois et ne servent qu’en Hordes.
+Après Zéro absolu, pendant 9 secondes
+Ailes et couronne de glace : rien ne la blesse
+Court et enchaîne les coups bien plus vite
+Lance des croix qui gèlent tout sur leur passage
+À la fin, ses ailes éclatent
+Hordes uniquement. Elle ne se transforme pas en Histoire.
+Obtenez d’abord ce personnage.
+{} : à vous pour toujours.
+Achetée
+Pour {}

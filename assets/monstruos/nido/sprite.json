@@ -1,0 +1,1 @@
+{"pixel": false, "ancho": 176, "alto": 176, "pie": 158, "escala": 1.15, "fps": {"caminar": 9, "atacar": 9, "herido": 8, "morir": 14}, "animaciones": {"caminar": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "atacar": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "herido": [12, 13], "morir": [14, 15, 16, 17, 18, 19, 20, 21]}}

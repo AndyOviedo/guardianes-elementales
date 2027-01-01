@@ -1,6 +1,7 @@
 import INFO_JSON from '../../assets/interfaz/menu/vivos.json';
 import { CHARACTERS, type Element } from '../data/characters';
 import { art } from './common';
+import { look } from '../render/quality';
 
 /** Medidas de una ilustración viva, en partes de su ancho y alto. Las genera `herramientas/menu/vivos.py`. */
 interface Living {
@@ -149,7 +150,7 @@ export function showLiving(host: HTMLElement, e: Element): void {
   const still = host.querySelector('img') ?? host.appendChild(new Image());
   still.alt = '';
   still.src = art(e);
-  if (!start()) return;
+  if (!look.living || !start()) return;
   load(e).then((a) => {
     if (turn !== running || !gl || !canvas || !host.isConnected) return;
     const g = gl, c = canvas, color = CHARACTERS[e].color;

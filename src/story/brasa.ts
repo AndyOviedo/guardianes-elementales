@@ -82,7 +82,7 @@ const CENIZA: Zone = scatter({
 }, 77, 46, ['f_arbol', 'f_pino', 'f_pino', 'f_roca', 'f_arbusto', 'f_roca_b', 'f_arbusto']);
 
 const MINA: Zone = scatter({
-  id: 'mina', place: 'Mina Honda', biome: 'cristal', road: 'camino_ceniza', wood: ['f_roca', 'roca_lava', 'f_roca'], air: 'brasas',
+  id: 'mina', place: 'Mina Honda', cave: true, biome: 'cristal', road: 'camino_ceniza', wood: ['f_roca', 'roca_lava', 'f_roca'], air: 'brasas',
   bounds: { x0: 0, y0: -900, x1: 3300, y1: 900 }, town: { x0: 0, y0: -130, x1: 330, y1: 170 }, start: { x: 160, y: 20 },
   roads: [{ width: 80, points: [{ x: 0, y: 0 }, { x: 600, y: 60 }, { x: 1100, y: -260 }, { x: 1700, y: 40 }, { x: 2300, y: -120 }, { x: 3300, y: 0 }] }, { width: 56, points: [{ x: 600, y: 60 }, { x: 820, y: 560 }] }, { width: 56, points: [{ x: 1700, y: 40 }, { x: 1760, y: 580 }] }, { width: 56, points: [{ x: 1100, y: -260 }, { x: 1240, y: -640 }] }],
   paved: [], lakes: [{ x: 1300, y: 420, rx: 260, ry: 150, kind: 'lava' }, { x: 2200, y: -560, rx: 280, ry: 160, kind: 'lava', flip: true }, { x: 2480, y: 560, rx: 280, ry: 160, kind: 'lava' }],

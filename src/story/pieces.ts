@@ -39,6 +39,11 @@ export const PIECES: Record<string, Piece> = Object.fromEntries([
   ...set('v_banco', { s: 0.495, w: 100, d: 28 }), ...set('orbe', { s: 0.645, w: 52, d: 28 }), ...set('v_cartel', { s: 0.66, w: 26, d: 14 }), ...set('v_cajas v_cajas_b', { s: 0.495, w: 118, d: 40 }), ...set('v_plata v_plata_b', { s: 0.62, w: 60, d: 26 }), ...set('v_sagrado v_sagrado_b', { s: 0.7, w: 100, d: 36 }), ...set('flor_viento', { s: 0.468 }), ...set('v_flores v_flores_b v_hierba', { s: 0.561 }),
   ...set('ciervo ciervo_b', { s: 0.527 }), ...set('ave ave_b', { s: 0.306 }), ...set('zorro zorro_b', { s: 0.357 }), ...set('mariposa mariposa_b', { s: 0.204 }),
   ...set('carbon martillo mapa red anillo pluma flauta', { s: 0.62 }),
+  ...set('hoguera_3 hoguera_5', { s: 0.9 }), ...set('pilar_trueno', { s: 0.72, w: 120, d: 52 }), ...set('pilar_roto', { s: 0.72 }), ...set('campana_tierra campana_agua campana_fuego campana_viento', { s: 0.5, w: 50, d: 18 }),
   ...set('trigo', { s: 0.5 }), ...set('calabaza', { s: 0.5 }), ...set('arco_norte', { s: 0.8, w: 140, d: 60 }), ...set('arco_sur', { s: 0.8, w: 140, d: 60 }), ...set('muralla', { s: 0.8, w: 84, d: 122 }), ...set('derrumbe', { s: 0.95, w: 150, d: 50 }), ...set('madriguera', { s: 1.05, w: 120, d: 40 }), ...set('tablon', { s: 0.55, w: 66, d: 14 }), ...set('lena', { s: 0.6 }),
+  // Umbría y el camino hasta allí.
+  ...set('risco', { s: 1.25, w: 168, d: 56 }), ...set('risco_b', { s: 0.95, w: 58, d: 24 }), ...set('hoja_carta', { s: 0.62 }), ...set('losa_hielo', { s: 1 }),
+  ...set('v_sagrado_seco v_sagrado_b_seco', { s: 0.7, w: 100, d: 36 }), ...set('mangle_seco', { s: 0.55, w: 130, d: 40 }), ...set('zarza', { s: 0.62, w: 230, d: 50 }), ...set('zarza_b', { s: 0.62, w: 130, d: 86 }),
+  ...set('seta_luz seta_luz_b', { s: 0.5, w: 46, d: 20 }), ...set('capullo capullo_b', { s: 0.5, w: 44, d: 22 }), ...set('telarana', { s: 0.6 }),
 ]);
 export const pieceOf = (art: string): Piece => PIECES[art] ?? { s: 0.6 };

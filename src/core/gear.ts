@@ -87,6 +87,8 @@ export function itemBonus(item: ItemRoll, wearer: Element): Bonus {
   return total;
 }
 
+/** Tiempo no pasa de aquí, ni con el conjunto XG: más rápido ya no se controla. */
+export const TIEMPO_TOP_SPEED = 450;
 export function applyGear(stats: Stats, items: ItemRoll[], wearer: Element): Stats {
   const total: Bonus = {};
   for (const i of items) addInto(total, itemBonus(i, wearer), 1);
@@ -99,6 +101,7 @@ export function applyGear(stats: Stats, items: ItemRoll[], wearer: Element): Sta
   }
   out.maxHp = Math.round(out.maxHp);
   out.critChance = Math.min(1, out.critChance);
+  if (wearer === 'tiempo') out.moveSpeed = Math.min(TIEMPO_TOP_SPEED, out.moveSpeed);
   return out;
 }
 

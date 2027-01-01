@@ -1,8 +1,9 @@
+import { EFFECTS, look } from './quality';
 import { want } from './assets';
 import * as Phaser from 'phaser';
 import { RARITIES, XG } from '../core/gear';
 import { SLOW_SECONDS } from '../core/cards';
-import { LIGHT, STAR, STASIS, ZERO, lightSpot, type World } from '../core/world';
+import { LIGHT, STAR, STASIS, ZERO, legAt, legTime, lightSpot, type World } from '../core/world';
 import { CHARACTERS } from '../data/characters';
 import { PIECE, PIECES } from './vidrio';
 import { rip } from './demonio';
@@ -34,7 +35,6 @@ export interface Part {
 interface Live extends Part { s?: Sprite; key: string; x: number; y: number; age: number; offset: number }
 
 export const UNDER = -1e6 + 4, OVER = 1e6 - 2;
-const MAX = 1500;
 
 /** Tamaño del dibujo de las dagas de Tiempo respecto a su radio: las de sus habilidades y las de su conjunto. */
 export const DAGGER = { skill: 6.2, set: 6.4 };
@@ -54,7 +54,10 @@ export class Vfx {
   }
 
   add(key: string, x: number, y: number, p: Part): void {
-    if (this.live.length < MAX && this.has(key)) this.live.push({ ...p, key: `efectos/${key}`, x, y, age: -(p.delay ?? 0), offset: Math.random() * 60 });
+    const { max, sparks } = EFFECTS[look.effects];
+    // Con menos calidad salen menos chispas; lo que marca un golpe se dibuja siempre.
+    if (key === 'chispa' && sparks < 1 && Math.random() > sparks) return;
+    if (this.live.length < max && this.has(key)) this.live.push({ ...p, key: `efectos/${key}`, x, y, age: -(p.delay ?? 0), offset: Math.random() * 60 });
   }
 
   /** Deja algo para después: así lo que aún no se ve no ocupa sitio. */
@@ -390,24 +393,35 @@ function lightRush(v: Vfx, w: World): void {
   v.add('brillo', x, y - 20, { size: 560, life: 0.2, delay: from - 0.05, add: true, tint: 0xfff0b0, fade: [0.2, 0.8] });
 
   // 2. Cada embestida deja una lanza de luz que se afina y se apaga, y golpea el borde.
-  for (let i = 0; i < legs; i++) v.later(from + i * LIGHT.leg - 0.02, () => {
-    const a = at(i), b = at(i + 1), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx), delay = 0.02, hit = delay + LIGHT.leg * LIGHT.rush, last = i === legs - 1;
-    v.add('estela_luz', b.x, b.y - 14, { size: 150, w: len * 1.04, life: 0.52, delay, angle, origin: [0.985, 0.5], step: (s, _k, age) => {
-      const run = Math.min(1, age / (LIGHT.leg * LIGHT.rush)), rest = Math.max(0, age - 0.1) / 0.42;
+  for (let i = 0; i < legs; i++) v.later(legAt(i) - 0.02, () => {
+    const time = legTime(i), fast = i >= LIGHT.calm, fade = fast ? 0.26 : 0.42;
+    const a = at(i), b = at(i + 1), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx), delay = 0.02, hit = delay + time * LIGHT.rush, last = i === legs - 1;
+    v.add('estela_luz', b.x, b.y - 14, { size: 150, w: len * 1.04, life: fade + 0.1, delay, angle, origin: [0.985, 0.5], step: (s, _k, age) => {
+      const run = Math.min(1, age / (time * LIGHT.rush)), rest = Math.max(0, age - 0.1) / fade;
       s.setPosition(a.x + dx * run, a.y - 14 + dy * run); s.scaleX *= run; s.scaleY *= (1 - rest) ** 1.6 + 0.05; s.setAlpha(1 - rest ** 3);
     } });
     v.add('brillo', (a.x + b.x) / 2, (a.y + b.y) / 2 - 14, { size: 190, w: len * 1.25, life: 0.3, delay: delay + 0.03, angle, add: true, tint: 0xffc84a, alpha: 0.6, fade: [0.1, 0.8] });
-    if (!last) {
+    // Va tan deprisa que se ven a la vez varias carreras: hilos finos que cruzan por otros sitios.
+    if (fast) for (let q = 0; q < 2; q++) {
+      const p = anywhere(w), turn = angle + rnd(-0.35, 0.35);
+      v.add('estela_luz', p.x + Math.cos(turn) * W, p.y + Math.sin(turn) * W, { size: rnd(26, 54), w: W * 2, life: 0.17, delay: q * 0.02, angle: turn, origin: [0.985, 0.5], tint: q ? 0xfff6d8 : undefined, alpha: 0.85, step: (s, k) => { s.scaleX *= Math.min(1, k * 3); s.scaleY *= 1 - k; } });
+    }
+    if (!last && (!fast || i % 3 === 0)) {
       v.add('golpe_luz', b.x, b.y, { size: 330, w: 210, life: 0.4, delay: hit, origin: [0.5, 0.86], angle: angle - Math.PI / 2 });
       v.add('impacto_luz', b.x, b.y - 14, { size: 230, life: 0.34, delay: hit, angle: rnd(0, 6) });
       sparks(v, b.x, b.y - 14, 5, 0xffe28a, 420, 24, hit);
     }
     // 3. Plumas que se desprenden, planean y se posan. Al acabar se vuelven polvo.
-    if (i % 2 === 0) {
+    if (i % (fast ? 6 : 2) === 0) {
       const u = rnd(0.12, 0.9), px = a.x + dx * u, floor = Math.max(y - H * 0.86, Math.min(y + H * 0.9, a.y + dy * u + rnd(10, 60)));
-      feather(v, px, a.y + dy * u - 20, floor, delay + u * LIGHT.leg * LIGHT.rush, end - from - i * LIGHT.leg + rnd(0.35, 0.95));
+      feather(v, px, a.y + dy * u - 20, floor, delay + u * time * LIGHT.rush, end - legAt(i) + rnd(0.35, 0.95));
     }
   });
+
+  // Al acelerar estalla la luz y se rompe la barrera: anillos que salen del centro.
+  const swift = legAt(LIGHT.calm);
+  v.add('brillo', x, y, { size: Math.hypot(W, H) * 2.2, life: 0.3, delay: swift, add: true, tint: 0xfff2c0, alpha: 0.75, fade: [0, 0.95] });
+  for (let i = 0; i < 4; i++) v.add('nova_luz', x, y + 14, { size: H * (2.6 - i * 0.5) * TILT, w: H * (2.6 - i * 0.5) * 1.35, life: 0.5, delay: swift + i * 0.07, layer: 'suelo' });
 
   // 4. Vuelve al centro y despliega las alas por última vez: se deshacen en plumas y luz.
   wings(end - 0.16, 0.9, 380, true);
@@ -693,7 +707,7 @@ export class Dust {
 }
 
 /** Onda que recorre el suelo; cada elemento tiene la suya. */
-function groundWave(v: Vfx, el: string, x: number, y: number, r: number, life: number, delay = 0, alpha = 0.85): void {
+export function groundWave(v: Vfx, el: string, x: number, y: number, r: number, life: number, delay = 0, alpha = 0.85): void {
   const flat = el !== 'luz' && el !== 'oscuridad';
   v.add(flat ? `onda_${el}` : `nova_${el}`, x, y, { size: r * 2.3 * (flat ? 1 : TILT), w: r * 2.3, life, delay, alpha, origin: flat ? [0.5, 0.56] : [0.5, 0.5], layer: 'suelo' });
 }

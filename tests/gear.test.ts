@@ -357,5 +357,9 @@ it('el equipo XG de Chronos es solo de Tiempo y triplica sus atributos al comple
   const base = CHARACTERS.tiempo.stats, bare = applyGear(base, set.slice(1), 'tiempo'), full = applyGear(base, set, 'tiempo');
   expect(full.critChance).toBe(1);
   expect(bare.critChance).toBeLessThan(1);
-  for (const k of ['maxHp', 'attack', 'defense', 'attackSpeed', 'moveSpeed'] as const) expect(full[k]).toBeGreaterThanOrEqual(base[k] * 3);
+  for (const k of ['maxHp', 'attack', 'defense', 'attackSpeed'] as const) expect(full[k]).toBeGreaterThanOrEqual(base[k] * 3);
+  // La velocidad se queda en 450, con o sin el conjunto y por mucho nivel que tenga.
+  expect(full.moveSpeed).toBe(450);
+  expect(applyGear({ ...base, moveSpeed: 900 }, [], 'tiempo').moveSpeed).toBe(450);
+  expect(applyGear({ ...base, moveSpeed: 900 }, [], 'luz').moveSpeed).toBe(900);
 });

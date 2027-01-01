@@ -1,6 +1,6 @@
 import { SPECIAL_CARDS, SPECIAL_MAX } from './core/progression';
 import * as Phaser from 'phaser';
-import { closeBox, say, setDuck, setMood, sfx, soundOf } from './audio/audio';
+import { closeBox, quip, say, setDuck, setMood, sfx, shush, soundOf, campfire, placeSound, weatherSound } from './audio/audio';
 import { configured, type Cloud } from './cloud/firebase';
 import { BACKUP_URL, withBackup } from './core/backup';
 import { CloudSync, type Link } from './core/cloud';
@@ -13,10 +13,12 @@ import { mixPlan } from './core/waves';
 import { CHARACTERS, ELEMENTS, type Element } from './data/characters';
 import { assetUrl } from './render/assets';
 import { density } from './render/density';
+import { SHARP, look, onLook, setGraphics, settings } from './render/quality';
 import { GameScene } from './render/scene';
 import { STATUS_TEXT, askWhich, showAccount, showErase, showSetup, showSignIn } from './ui/account';
 import { showCutIn } from './ui/cutin';
 import { askToTurn } from './ui/fullscreen';
+import { showGraphics } from './ui/graphics';
 import { itemName, rarityColor, setName, showGear } from './ui/gear';
 import { showJukebox } from './ui/jukebox';
 import { showLab } from './ui/lab';
@@ -26,12 +28,17 @@ import { showStats } from './ui/stats';
 import { startLang } from './i18n/idioma';
 import { isTouch, joystick } from './ui/touch';
 import * as ui from './ui/ui';
-import { CHAPTERS } from './story/chapters';
+import { CHAPTERS, LATER, PROLOGUES } from './story/chapters';
+import { showBells, showJoin, showParty } from './ui/grupo';
+import { SHARE, gain, joinAt, storyStats } from './story/progress';
+import { outfit } from './story/kit';
+import { dark } from './story/daylight';
+import { showSkills } from './ui/hoja';
 import { STORY_MAX, newHero, newRun, stale } from './story/progress';
 import { isOpen } from './story/roster';
-import { everyone, type Villager } from './story/types';
+import { everyone, hostsOf, partyOf, type Villager } from './story/types';
 import { StoryWorld } from './story/world';
-import { dressHud, gains, notice, showCounter, showEnd, showFallen, showFishing, showForge, showJournal, showModes, showApparition, showPaths, showSkills, showTalk, tally, updateQuest } from './ui/story';
+import { dressHud, gains, notice, showCounter, showEnd, showFallen, showFishing, showForge, showJournal, showModes, showApparition, showPaths, showTalk, tally, updateQuest } from './ui/story';
 
 const local: Store = {
   getItem: (k) => localStorage.getItem(k),
@@ -79,6 +86,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyH') toggleLab();
     if (e.code === 'KeyK') toggleSkills();
     if (e.code === 'KeyJ') toggleJournal();
+    if (e.code === 'KeyG') toggleParty();
     // La misma tecla habla con quien esté cerca y, si no hay nadie, usa el imán.
     if (e.code === 'KeyE' && tale()?.near) return act();
     if (e.code === 'KeyF') useSpecial();
@@ -131,6 +139,8 @@ async function play(element: Element): Promise<void> {
   const next = starting = new World(element, before.level, Math.random, wornBy(wardrobe(element), element), ownedBy(save, element));
   // La prueba sigue con los niveles de la vez anterior.
   if (trial) { for (const [id, n] of tuned[element]?.levels ?? []) next.tune(id, n); next.specialCards = tuned[element]?.special ?? 0; }
+  // En la prueba se ve aunque no esté comprada.
+  next.ascends = trial || save.forms.includes(element);
   next.plan = mixPlan(Math.random);
   next.bombs = save.supplies.bomba;
   await Promise.all([scene.prepare(next), ui.warmCards(element, cardIds(element))]);
@@ -204,7 +214,8 @@ function toggleGear(): void {
     if (now?.active && (!had?.active || had.family !== now.family || had.rarity !== now.rarity)) cheer(now, '¡activado!');
   };
   showGear({
-    bare: story && (() => story.bare),
+    bare: story && ((e) => talePure(story, e)),
+    heroes: story?.party,
     get: () => (story ? taleSave(story) : wardrobe(mine.element)),
     set: (d) => {
       if (story) return keepTale(story, d);
@@ -213,7 +224,7 @@ function toggleGear(): void {
       mine.wear(wornBy(d, mine.element), ownedBy(save, mine.element));
     },
     back,
-  }, mine.element, undefined, trial ? 'Piezas prestadas para la prueba. Tu inventario no cambia.' : 'La partida está en pausa. Lo que te pongas cuenta desde ya.', trial);
+  }, mine.element, story && story.party.length > 1 ? () => undefined : undefined, trial ? 'Piezas prestadas para la prueba. Tu inventario no cambia.' : 'La partida está en pausa. Lo que te pongas cuenta desde ya.', trial);
 }
 
 // --- Modo de prueba: habilidades y conjuntos a elegir -----------------------------------------
@@ -358,7 +369,7 @@ function menu(): void {
 /** Hordas: se elige con quién y se confirma. */
 function select(): void {
   ui.showSelect(save, last, {
-    pick: remember, play: pick, back: menu,
+    pick: remember, play: (e) => { shush(); pick(e); }, back: () => { shush(); menu(); }, speak: (e, n) => void quip(e, n),
     stats: (e) => showStats(save, e, select),
     gear: (e) => showGear({ ...shell, back: select }, e, remember),
     story: paths,
@@ -370,6 +381,8 @@ function select(): void {
 const tale = (): StoryWorld | undefined => (world instanceof StoryWorld ? world : undefined);
 /** Hay una conversación o un mostrador en pantalla: las teclas del combate esperan. */
 let talking = false;
+/** Segundos que le quedan a la música de combate en Historia. */
+let battle = 0;
 
 function modes(): void { showModes(save, { story: paths, horde: select, back: menu }); }
 function paths(): void { showPaths(save, { back: modes, play: (id, again) => void playTale(id, again) }); }
@@ -384,9 +397,15 @@ function keepTale(w: StoryWorld, { items, equipped, nextId, bag, coins, supplies
   w.purse = save.coins - banked.coins;
   ui.updateSupplies(save);
 }
+/** Atributos sin equipo de cualquiera del grupo. */
+const talePure = (w: StoryWorld, e: Element) => (e === w.element ? w.bare : storyStats(e, save.story.heroes[e] ?? newHero()));
 function bankTale(w: StoryWorld): void {
+  w.stow();
   const { items, equipped, nextId, bag } = addItems(taleSave(w), w.loot.slice(banked.loot), w.element);
-  save = { ...save, coins: save.coins + w.coins - banked.coins, story: { ...save.story, heroes: { ...save.story.heroes, [w.element]: { ...w.hero, level: Math.min(STORY_MAX, w.level), xp: Math.floor(w.xp) } }, runs: { ...save.story.runs, [w.chapter.id]: structuredClone(w.run) }, gear: { items, equipped, nextId, bag } } };
+  // Quien no pelea también aprende, a medias.
+  const xp = w.earned * SHARE, rest = Object.fromEntries(w.party.filter((e) => e !== w.element).map((e) => [e, gain(e, save.story.heroes[e] ?? joinAt(e, 1), xp, Math.max(w.level, save.story.heroes[e]?.level ?? 1))]));
+  w.earned = 0;
+  save = { ...save, coins: save.coins + w.coins - banked.coins, story: { ...save.story, heroes: { ...save.story.heroes, ...rest, [w.element]: { ...w.hero, level: Math.min(STORY_MAX, w.level), xp: Math.floor(w.xp) } }, runs: { ...save.story.runs, [w.chapter.id]: structuredClone(w.run) }, gear: { items, equipped, nextId, bag } } };
   banked = { xp: 0, coins: w.coins, loot: w.loot.length };
   w.purse = save.coins - w.coins;
   sinceBank = 0;
@@ -396,11 +415,14 @@ function bankTale(w: StoryWorld): void {
 
 async function playTale(id: string, again = false): Promise<void> {
   if (starting) return;
-  const c = CHAPTERS[id], who = c.hero, old = save.story.runs[id];
+  const c = CHAPTERS[id], old = save.story.runs[id];
   banked = { xp: 0, coins: 0, loot: 0 };
   shown = undefined;
   trial = talking = false;
   const run = again || !old || stale(c, old) ? newRun(old?.prized, c.v) : structuredClone(old);
+  const party = partyOf(c, run.step);
+  if (c.party) save = outfit(save, party);
+  const who = run.hero && party.includes(run.hero) ? run.hero : party[0];
   const next = new StoryWorld(c, save.story.heroes[who] ?? newHero(), run, wornBy({ ...save, ...save.story.gear }, who));
   starting = next;
   next.bombs = save.supplies.bomba;
@@ -409,10 +431,11 @@ async function playTale(id: string, again = false): Promise<void> {
   world = next;
   scene.start(next);
   ui.showHud(next, { supply: useSupply, objects: toggleObjects, special: useSpecial, dash, stats: toggleStats, gear: toggleGear, lab: toggleLab, pause: togglePause });
-  dressHud(next, { act, skills: toggleSkills, journal: toggleJournal });
+  dressHud(next, { act, skills: toggleSkills, journal: toggleJournal, party: toggleParty });
   ui.updateSupplies(save);
   charged = false;
-  setMood('tienda', who);
+  battle = 0;
+  setMood(Math.abs(next.zone.town.x1 - next.zone.town.x0) > 1200 ? 'pueblo' : 'campo', who, next.zone.id);
   bankTale(next);
   if (away || upright()) togglePause();
 }
@@ -428,7 +451,7 @@ function tell(w: StoryWorld): void {
   if (e.t === 'talk') {
     scene.paused = talking = true;
     stick.release();
-    showTalk(everyone(w.chapter), w.element, heroName(save, w.element), e.lines, (pick) => { if (world !== w) return; e.then?.(pick); hush(); bankTale(w); }, e.choices);
+    showTalk([...everyone(w.chapter), ...hostsOf(w.chapter), ...ELEMENTS.map((e) => ({ id: e, name: heroName(save, e), role: '', x: 0, y: 0, look: `h_${e}`, idle: [] }))], w.element, heroName(save, w.element), e.lines, (pick) => { if (world !== w) return; e.then?.(pick); hush(); bankTale(w); }, e.choices);
   } else if (e.t === 'comic') {
     scene.paused = talking = true;
     stick.release();
@@ -443,6 +466,19 @@ function tell(w: StoryWorld): void {
   else if (e.t === 'fail') { notice({ title: e.name, lines: [e.text] }); sfx('golpe', { vol: 0.4 }); }
   else if (e.t === 'forge') { scene.paused = talking = true; stick.release(); showForge(e.n, w.element, (ok) => { if (world !== w) return; e.then(ok); hush(); }); }
   else if (e.t === 'fish') { scene.paused = talking = true; stick.release(); showFishing(e, w.element, (ok) => { if (world !== w) return; e.then(ok); hush(); }); }
+  else if (e.t === 'song') { scene.paused = talking = true; stick.release(); showBells(e.lengths, w.element, (ok) => { if (world !== w) return; e.then(ok); hush(); }); }
+  else if (e.t === 'camp') campfire(e.on);
+  else if (e.t === 'blink') scene.cameras.main.fadeIn(420, 8, 22, 16);
+  else if (e.t === 'need') party(w, e.who);
+  else if (e.t === 'join') {
+    const { who } = e, level = Math.min(...w.party.filter((x) => x !== who).map((x) => (x === w.element ? w.level : save.story.heroes[x]?.level ?? 1)));
+    commit({ ...save, unlocked: ELEMENTS.filter((x) => x === who || save.unlocked.includes(x)), story: { ...save.story, heroes: { ...save.story.heroes, [who]: joinAt(who, level, save.story.heroes[who]) } } });
+    commit(outfit(save, [who]));
+    bankTale(w);
+    scene.paused = talking = true;
+    stick.release();
+    showJoin(who, heroName(save, who), () => { if (world === w) hush(); });
+  }
   else if (e.t === 'step') bankTale(w);
   else if (e.t === 'travel') { bankTale(w); void playTale(w.chapter.id); }
   else if (e.t === 'end') {
@@ -452,15 +488,35 @@ function tell(w: StoryWorld): void {
     bankTale(w);
     closeTale();
     setMood('victoria');
-    // El siguiente sin completar; con todos hechos, el que viene en la lista.
-    const ids = Object.keys(CHAPTERS), at = ids.indexOf(w.chapter.id), after = [...ids.slice(at + 1), ...ids.slice(0, at)], left = after.filter((id) => !save.story.runs[id]?.done), next = left[0] ?? after[0];
-    showEnd(w, prize, left.length, CHAPTERS[next], { next: () => void playTale(next, !left.length), modes: () => { setMood('menu'); modes(); }, menu });
+    // El siguiente prólogo sin completar; con los cuatro hechos, el capítulo que los reúne.
+    const ids = PROLOGUES.map((c) => c.id), from = ids.indexOf(w.chapter.id), left = [...ids.slice(from + 1), ...ids.slice(0, from)].filter((id) => !save.story.runs[id]?.done), chapter = LATER.find((c) => !save.story.runs[c.id]?.done), next = w.chapter.party ? LATER[LATER.indexOf(w.chapter) + 1] : left[0] ? CHAPTERS[left[0]] : chapter;
+    showEnd(w, prize, left.length, next, { next: () => void playTale(next!.id), modes: () => { setMood('menu'); modes(); }, menu });
   }
+}
+
+/** Elegir con quién se sigue: se vuelve a entrar en el mismo sitio con el otro. */
+function party(w: StoryWorld, needs?: Element): void {
+  if (!w.canSwap) { ui.banner('Ahora no puedes cambiar de personaje'); return; }
+  scene.paused = talking = true;
+  stick.release();
+  const back = () => { ui.closePanel(); hush(); };
+  // Lo recogido entra en la mochila antes de mirarla.
+  bankTale(w);
+  const open = (first?: Element) => showParty(w, () => save, { close: back, gear: (e) => showGear({ bare: (x) => talePure(w, x), heroes: w.party, get: () => taleSave(w), set: (d) => keepTale(w, d), back: () => open(at) }, at = e, (x) => { at = x; }), pick: (who) => { if (world !== w || !w.swap(who)) return back(); ui.closePanel(); talking = false; bankTale(w); void playTale(w.chapter.id); } }, needs, first);
+  let at = w.element;
+  open();
+}
+function toggleParty(): void {
+  const w = tale();
+  if (!w || w.state !== 'playing' || !w.chapter.party) return;
+  if (scene.paused) { if (document.querySelector('.panel.party')) { ui.closePanel(); hush(); } return; }
+  party(w);
 }
 
 function act(): void {
   const w = tale();
-  if (!w || scene.paused) return;
+  // Recién llegado, la puerta de vuelta espera un instante: un toque de más no te devuelve.
+  if (!w || scene.paused || starting || (w.near?.kind === 'gate' && w.time < 0.8)) return;
   const seller = w.interact();
   if (!seller) return;
   // El saludo primero, y después el mostrador.
@@ -473,9 +529,11 @@ function counter(w: StoryWorld, seller: Villager): void {
   const again = () => counter(w, seller);
   showCounter(seller, w.element, {
     get: () => taleSave(w),
+    known: () => w.hero.skills,
+    learn: (id, cost) => { if (save.coins < cost || w.hero.skills[id]) return; keepTale(w, { ...taleSave(w), coins: save.coins - cost }); w.learn(id); bankTale(w); },
     buyItem: (i) => { const d = taleSave(w), cost = price(i); if (d.coins >= cost && canHold(d, w.element, i)) keepTale(w, addItems({ ...d, coins: d.coins - cost }, [i], w.element)); },
     buySupply: (s) => { keepTale(w, buySupply(taleSave(w), s)); w.bombs = save.supplies.bomba; },
-    gear: () => showGear({ bare: () => w.bare, get: () => taleSave(w), set: (d) => keepTale(w, d), back: again }, w.element),
+    gear: () => showGear({ bare: (e) => talePure(w, e), heroes: w.party, get: () => taleSave(w), set: (d) => keepTale(w, d), back: again }, w.element, w.party.length > 1 ? () => undefined : undefined),
     close: () => { ui.closePanel(); hush(); bankTale(w); },
   });
 }
@@ -484,7 +542,7 @@ function toggleSkills(): void {
   if (!w || w.state !== 'playing') return;
   if (scene.paused) return togglePause();
   scene.paused = true;
-  showSkills(w, () => { togglePause(); bankTale(w); });
+  showSkills(w, save, () => { togglePause(); bankTale(w); });
 }
 /** Diario: todas las misiones, y cuál señala la flecha. */
 function toggleJournal(): void {
@@ -506,6 +564,7 @@ function leaveTale(): void {
 function options(): void {
   ui.showOptions(heroName(save, last), {
     sound: () => ui.showSound(options),
+    graphics: () => showGraphics(options),
     music: () => showJukebox(() => { closeBox(); options(); }),
     rename: () => nameHero(last, 'Guardar', menu),
     player: namePlayer,
@@ -617,7 +676,12 @@ scene.onFx = (f) => {
   if (f.t === 'boss') ui.banner(f.lord ? `¡Jefe de dominio: ${f.name}!` : `¡Se acerca ${f.name}!`, f.lord ? '#ff6a6a' : '');
   if (world instanceof StoryWorld) {
     // En Historia el botín va a su propia mochila.
-    if (f.t === 'loot') { bankRun(); ui.feedItem(f.item, world.element); return; }
+    if (f.t === 'loot') {
+      bankRun(); ui.feedItem(f.item, world.element);
+      const now = world.set, done = readySets(taleSave(world), world.element).find((s) => !s.worn && !s.outside && s.family === f.item.family && s.rarity === f.item.rarity);
+      if (done && (!now?.active || done.rarity > now.rarity)) cheer(done, isTouch() ? '¡completo! Póntelo en Equipo' : '¡completo! Pulsa B para ponértelo');
+      return;
+    }
   }
   if (f.t === 'loot' && world) {
     const had = stackOf(save, world.element, f.item)?.n ?? 0;
@@ -640,16 +704,27 @@ scene.onFx = (f) => {
   if (f.t === 'biome') ui.banner(f.biome.name);
   // La viñeta del golpe final se va trayendo mientras dura la forma.
   if (f.t === 'demon') { ui.banner('¡Forma demonio!', '#ff5a9a'); new Image().src = assetUrl('personajes/oscuridad/especial_demonio') ?? ''; }
-  if (f.t === 'rage' || f.t === 'blitz') rage = world;
+  if (f.t === 'frost') { ui.banner('¡Emperatriz glacial!', '#a8ecff'); setTimeout(() => say('hielo', 'danza_'), 120); }
+  if (f.t === 'furia' || f.t === 'blitz') rage = world;
   if (f.t === 'stasis') ui.banner('¡Tiempo detenido!', '#d9b8ff');
+  if (f.t === 'count') say('tiempo', (['uno_', 'dos_', 'tres_'] as const)[f.n - 1]);
+  if (f.t === 'hasten') say('luz', 'prisa_');
+  if (f.t === 'cheer') say('luz', 'fin_');
   if (f.t === 'dusk') say('astral', 'danza_');
   if (f.t === 'undemon') setTimeout(() => say('oscuridad', 'agotada_'), 250);
+  if (f.t === 'furia') ui.banner(`¡${f.name} se enfurece!`, '#ff8a4a');
   if (f.t === 'bossDown') ui.banner(f.lord ? '¡Dominio conquistado! Recoge el tesoro' : `${f.name} derrotado`, f.lord ? '#ffd76a' : '');
 };
 scene.onFrame = (dt) => {
   setDuck(!!world && (scene.paused || world.state === 'cards' || world.state === 'special'));
+  const outside = world && world.state !== 'dead' ? tale() : undefined;
+  weatherSound(outside && !outside.zone.cave && look.weather && !away ? outside.climate : undefined);
+  placeSound(outside && !away ? outside.zone.id : undefined, outside && { night: outside.zone.cave ? 1 : dark(outside.hour), wet: ['lluvia', 'tormenta', 'nieve'].includes(outside.climate.kind) && look.weather ? outside.climate.k : 0, fire: Math.min(9999, ...outside.zone.fires.map((f) => Math.hypot(f.x - outside.x, f.y - outside.y))) });
   if (!world) return;
-  if (world.state !== 'dead') setMood(world.boss ? 'jefe' : tale()?.peaceful ? 'tienda' : 'partida', world.element);
+  const t = tale();
+  // Tras una pelea, la música tarda un poco en calmarse.
+  if (t?.fighting) battle = 6; else battle = Math.max(0, battle - dt);
+  if (world.state !== 'dead') setMood(world.boss ? 'jefe' : t && !battle ? (Math.abs(t.zone.town.x1 - t.zone.town.x0) > 1200 ? 'pueblo' : 'campo') : 'partida', world.element, t && !battle && !world.boss ? t.zone.id : '');
   // Si justo se abrieron las cartas de nivel, la viñeta espera a que se elija.
   if (rage === world && world.hold()) rampage(world);
   const ready = world.charge >= world.chargeNeed;
@@ -675,7 +750,7 @@ ui.showLoading(0);
 
 /** El lienzo tiene los píxeles reales de la pantalla y se encoge al tamaño de la página. */
 function measure(): { width: number; height: number; zoom: number } {
-  const d = density(innerWidth, innerHeight, devicePixelRatio);
+  const d = density(innerWidth, innerHeight, devicePixelRatio, SHARP[look.sharp]);
   return { width: Math.round(innerWidth * d), height: Math.round(innerHeight * d), zoom: 1 / d };
 }
 const game = new Phaser.Game({
@@ -690,10 +765,34 @@ const game = new Phaser.Game({
   scene,
 });
 
-addEventListener('resize', () => {
+function resize(): void {
   const { width, height, zoom } = measure();
+  if (game.scale.width === width && game.scale.height === height && game.scale.zoom === zoom) return;
   game.scale.setZoom(zoom);
   game.scale.resize(width, height);
+}
+addEventListener('resize', resize);
+
+// --- Calidad gráfica ----------------------------------------------------------
+
+/** Algo por encima del tope: así una pantalla de 60 no pierde cuadros, y una de 120 dibuja la mitad. */
+const limit = () => (look.fps === 30 ? 30.5 : 66);
+let meter: HTMLElement | undefined;
+onLook(() => {
+  game.loop.setFPSLimit(limit());
+  resize();
+  if (settings.meter && !meter) { meter = document.createElement('div'); meter.className = 'fps'; document.body.append(meter); }
+  if (!settings.meter) { meter?.remove(); meter = undefined; }
 });
+let drawn = 0, since = 0;
+game.events.on('poststep', (now: number) => {
+  drawn++;
+  if (now - since < 500) return;
+  if (meter) meter.textContent = `${Math.round((drawn * 1000) / (now - since))} FPS`;
+  drawn = 0;
+  since = now;
+});
+game.events.once('ready', () => setGraphics({}));
+scene.onLighter = () => ui.banner('Calidad ajustada para que el juego vaya fluido', '#a9f5ab');
 
 if (import.meta.env.DEV) Object.assign(window, { juego: { game, scene, play, playTale, get world() { return world; } } });

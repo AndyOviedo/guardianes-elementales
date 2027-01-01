@@ -32,6 +32,9 @@ export const ENEMIES: EnemyType[] = [
   { id: 'golem', name: 'Gólem', hp: 150, damage: 22, speed: 48, radius: 27, xp: 12, from: 250, weight: 1.5 },
 ];
 
+/** Solo en Historia: nidos que no se mueven y de los que salen crías. */
+export const NESTS: EnemyType[] = [{ id: 'nido', name: 'Nido de arañas', hp: 260, damage: 8, speed: 0, radius: 34, xp: 40, from: 0, weight: 0 }];
+
 /** Jefes normales. Su fuerza depende además de cuándo salen: ver `RANKS` en `core/waves`. */
 export const BOSSES: EnemyType[] = [
   { id: 'orco', name: 'Orco Verdugo', hp: 1000, damage: 25, speed: 74, radius: 42, xp: 300, from: 0, weight: 0 },

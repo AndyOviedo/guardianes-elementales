@@ -147,14 +147,14 @@ Igneous cataclysm
 A sea of fire sweeps the screen, and from her aura a dragon is born that charges everyone before turning back into fire.
 Ice Swordswoman
 Twin daggers
-X-shaped cuts that build up cold until they freeze.
+Dagger combos that build up cold until foes freeze.
 Absolute zero
 She stops the world, crosses the screen tracing a star of slashes and shatters it like glass with two giant daggers.
 Light Lancer
 Sacred spear
 The fastest. Her spears of light pierce whole lines.
 Heavenly judgment
-She raises her spear, spreads her wings and for 10 seconds charges across the whole screen at the speed of light, leaving feathers that turn to golden dust. It also heals you.
+She raises her spear, spreads her wings and for 7 seconds charges across the whole screen at the speed of light. In the last 3 she goes almost three times faster. It also heals you.
 Dark Half-Vampire
 Scythe of shadows
 She tears space apart and turns her enemies to ash.
@@ -184,7 +184,7 @@ Guardian of Time
 Timeless daggers
 Master of time: he chains slashes of many shapes, and their echo strikes again.
 End of time
-He stops time and leaps from rift to rift, leaving slashes and daggers hanging in the air. When the clock runs again, reality breaks and everything strikes at once. Enemies stay frozen 10 more seconds and, in the last one, he charges them at the speed of time.
+He stops time and leaps from rift to rift, leaving slashes and daggers hanging in the air. When the clock runs again, reality breaks and everything strikes at once. Enemies stay frozen 9 more seconds. Then time returns, he counts to three and, with a snap, turns everyone in sight to dust.
 ## enemies
 Slime
 Grumpy mushroom
@@ -863,3 +863,73 @@ Industrial and magnetic
 Blooming and brave
 Cosmic and overwhelming
 Magnetism
+Graphics
+Quality
+Low
+Medium
+High
+Sharpness
+Night lights
+Light particles
+Animated menu
+Show FPS
+Yes
+No
+Now: {}.
+Adjusts itself: if your device isn’t running smoothly, quality goes down.
+For basic phones: 30 FPS, fewer effects and no lights.
+Balanced: every detail, with less sharpness and fewer sparks.
+Maximum sharpness, with all effects and lights.
+Custom quality, just how you like it.
+Quality adjusted to keep the game smooth
+Got enough firewood? Today everything burns!
+If you’re cold, come closer. But if you get burned, that’s on you!
+Quiet. You can hear the ice crack.
+Don’t get heated. Whoever stays cool wins.
+Only the sunrise is faster than me!
+Afraid of the dark? Don’t worry, I’m here!
+Oh my, you choose me? What good taste.
+Come, step into my shadow.
+Don’t blink. I’m already done!
+Left or right: which gun do you prefer?
+The tide waits for no one. Let’s go.
+Take a deep breath. We’re diving!
+The wind brought me your name.
+No map needed. Just ask the wind.
+Mountains don’t move? Then I’ll move them!
+Have you eaten? You can’t fight on an empty stomach!
+This is the third time we’ve had this conversation.
+No rush. There’s plenty of time. For me, at least.
+Don’t worry. Attracting trouble is my specialty.
+Steel never breaks. Neither do I.
+Step on my flowers and I’ll get angry, okay?
+I think my little plants are hungry!
+Look up. That star is mine too.
+Are your feet still on the ground?
+One…
+Two…
+Three!!
+Let’s speed things up!!
+That was fun!
+Time is flowing again
+Graphics preview
+Weather
+Towns
+Roads
+Glacial Empress!
+Glacial Empress: {} s
+Glacial Empress
+Transformation
+Transformations
+Buy transformation
+Bought only once, and they only work in Hordes.
+After Absolute Zero, for 9 seconds
+Ice wings and crown: nothing can hurt her
+Runs and chains slashes much faster
+Throws crosses that freeze everything in their path
+When it ends, her wings shatter
+Hordes only. She does not transform in Story.
+Get this character first.
+{}: yours forever.
+Bought
+For {}

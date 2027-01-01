@@ -147,14 +147,14 @@ Cataclismo ígneo
 Um mar de fogo arrasa a tela, e da aura dela nasce um dragão que investe contra todos antes de voltar a ser fogo.
 Espadachim de Gelo
 Adagas duplas
-Cortes em X que acumulam frio até congelar.
+Combos de adagas que acumulam frio até congelar.
 Zero absoluto
 Ela detém o mundo, cruza a tela traçando uma estrela de cortes e a quebra como cristal com duas adagas gigantes.
 Lanceira de Luz
 Lança sagrada
 A mais veloz. Suas lanças de luz atravessam fileiras inteiras.
 Juízo celestial
-Ela ergue a lança, abre as asas e por 10 segundos investe à velocidade da luz por toda a tela, deixando penas que viram pó dourado. Também cura você.
+Ela ergue a lança, abre as asas e por 7 segundos investe à velocidade da luz por toda a tela. Nos últimos 3 acelera quase ao triplo. Também cura você.
 Semivampira Sombria
 Foice de sombras
 Rasga o espaço e transforma seus inimigos em cinzas.
@@ -184,7 +184,7 @@ Guardião do Tempo
 Adagas atemporais
 Domina o tempo: encadeia cortes de várias formas, e o eco deles volta a golpear.
 Fim do tempo
-Detém o tempo e salta de fenda em fenda deixando cortes e adagas suspensos no ar. Quando o relógio volta a andar, a realidade se quebra e tudo golpeia de uma vez. Os inimigos seguem detidos por mais 10 segundos e, no último, ele investe contra eles à velocidade do tempo.
+Detém o tempo e salta de fenda em fenda deixando cortes e adagas suspensos no ar. Quando o relógio volta a andar, a realidade se quebra e tudo golpeia de uma vez. Os inimigos seguem detidos por mais 9 segundos. Depois o tempo volta, ele conta até três e, com um estalo, desfaz todos os que estão à vista.
 ## enemies
 Slime
 Cogumelo rabugento
@@ -863,3 +863,73 @@ Industrial e magnética
 Florescente e valente
 Cósmica e avassaladora
 Magnetismo
+Gráficos
+Qualidade
+Baixa
+Média
+Alta
+Nitidez
+Luzes noturnas
+Partículas de luz
+Menu animado
+Mostrar FPS
+Sim
+Não
+Agora: {}.
+Ajusta-se sozinha: se o seu aparelho não rodar bem, a qualidade diminui.
+Para celulares simples: 30 FPS, menos efeitos e sem luzes.
+Equilibrada: todos os detalhes, com menos nitidez e menos faíscas.
+Nitidez máxima, com todos os efeitos e luzes.
+Qualidade personalizada, do seu jeito.
+Qualidade ajustada para o jogo rodar bem
+Tem lenha de sobra? Hoje tudo queima!
+Se está com frio, chegue perto. Mas se se queimar, não sei de nada!
+Silêncio. Dá para ouvir o gelo estalar.
+Não esquente a cabeça. Vence quem mantém a calma.
+Só o amanhecer é mais rápido que eu!
+Medo do escuro? Calma, eu estou aqui!
+Ora, você me escolhe? Que bom gosto.
+Venha, entre na minha sombra.
+Não pisque. Eu já terminei!
+Esquerda ou direita: qual pistola você prefere?
+A maré não espera. Vamos.
+Respire fundo. Vamos mergulhar!
+O vento me trouxe o seu nome.
+Não precisa de mapa. Basta perguntar ao vento.
+As montanhas não se movem? Então eu as movo!
+Já comeu? Com fome não se luta!
+É a terceira vez que temos esta conversa.
+Sem pressa. Tempo é o que não falta. Pelo menos para mim.
+Não se preocupe. Atrair problemas é comigo mesmo.
+O aço nunca se quebra. Eu também não.
+Se pisar nas minhas flores, eu fico brava, viu?
+Acho que as minhas plantinhas estão com fome!
+Olhe para cima. Aquela estrela também é minha.
+Seus pés ainda estão no chão?
+Um…
+Dois…
+Três!!
+Vamos acelerar!!
+Que divertido!
+O tempo volta a correr
+Prévia dos gráficos
+Clima
+Vilas
+Caminhos
+Imperatriz glacial!
+Imperatriz glacial: {} s
+Imperatriz glacial
+Transformação
+Transformações
+Comprar transformação
+Compram-se uma única vez e só servem em Hordas.
+Depois de Zero absoluto, durante 9 segundos
+Asas e coroa de gelo: nada a fere
+Corre e encadeia cortes muito mais rápido
+Lança cruzes que congelam tudo no caminho
+Ao terminar, suas asas explodem
+Só em Hordas. Em História ela não se transforma.
+Primeiro consiga este personagem.
+{}: já é sua para sempre.
+Comprada
+Para {}

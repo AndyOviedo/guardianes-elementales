@@ -16,6 +16,8 @@ export const BAG_STEP = 12;
 /** Precio de cada ampliación, que vale para todos los personajes. Con la última caben todas las piezas distintas. */
 export const BAG_PRICES = [1000, 2000, 3500, 5500, 8000, 11000, 15000, 20000];
 export const STACK_MAX = 99;
+/** Transformaciones que se venden. */
+export const FORM_PRICE: Partial<Record<Element, number>> = { hielo: 50000 };
 /** Ventas que se pueden deshacer. */
 export const SOLD_MAX = 6;
 export const STOCK_SIZE = 6;
@@ -48,6 +50,8 @@ export interface SaveData {
   /** Últimas ventas, la más reciente primero. */
   sold: SoldLot[];
   nextId: number;
+  /** Transformaciones compradas, por personaje. Solo valen en Hordas. */
+  forms: Element[];
   /** Personajes que ya se pueden usar en Hordas. */
   unlocked: Element[];
   /** Avance del modo Historia, con su propio equipo. */
@@ -117,6 +121,7 @@ function basics(raw: any): Omit<SaveData, 'unlocked' | 'story'> {
   return {
     player: cleanName(raw?.player), names,
     coins: num(raw?.coins, 0, 1e12, 0), bestTime: num(raw?.bestTime, 0, 1e9, 0),
+    forms: ELEMENTS.filter((e) => FORM_PRICE[e] && list(raw?.forms).includes(e)),
     characters, items, equipped, supplies, stock, bag: num(raw?.bag, 0, BAG_PRICES.length, 0), sold, nextId: Math.max(0, ...items.map((i) => i.id)) + 1,
   };
 }
@@ -347,6 +352,11 @@ export function buyItem(d: SaveData, index: number, who: Element): SaveData {
   return addItems({ ...d, stock, coins: d.coins - price(entry.item) }, [entry.item], who);
 }
 
+/** Transformación que llega tras el especial. */
+export const buyForm = (d: SaveData, who: Element): SaveData => {
+  const cost = FORM_PRICE[who];
+  return !cost || d.forms.includes(who) || d.coins < cost ? d : { ...d, coins: d.coins - cost, forms: [...d.forms, who] };
+};
 export function buyBag(d: SaveData): SaveData {
   const cost = BAG_PRICES[d.bag];
   return cost === undefined || d.coins < cost ? d : { ...d, coins: d.coins - cost, bag: d.bag + 1 };
